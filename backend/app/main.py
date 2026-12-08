@@ -1,6 +1,7 @@
 """CropGuard FastAPI application entrypoint."""
 
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.db.firebase_app import is_emulator_mode, is_firebase_configured
@@ -18,6 +19,15 @@ def create_app() -> FastAPI:
             "Using AI, Weather, Soil and Insect Data"
         ),
         version="0.3.0",
+    )
+
+    # Allow Flutter Web (dev Chrome/Brave) and local tooling to call API
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     api_v1 = APIRouter(prefix="/api/v1")

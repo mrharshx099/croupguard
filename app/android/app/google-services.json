@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "529712426938",
+    "project_id": "cropguard-6f5d3",
+    "storage_bucket": "cropguard-6f5d3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:529712426938:android:1cd81ab3052ba32148b783",
+        "android_client_info": {
+          "package_name": "com.cropguard.cropguard_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "529712426938-aql42hdrc71nlus2dl21do5oi24gu306.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cropguard.cropguard_app",
+            "certificate_hash": "5b34fd88e8edbebefd8a542a2af87aeb13d22a6f"
+          }
+        },
+        {
+          "client_id": "529712426938-oud9iteivdo6d9v32l3vagsfpssgebsk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAip35eOFLFMkergyoLcISAVtMGJswX5ME"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "529712426938-oud9iteivdo6d9v32l3vagsfpssgebsk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
