@@ -1,0 +1,50 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime settings for CropGuard backend.
+
+    All secrets are supplied via environment variables or a local `.env` file
+    (never committed to Git).
+    """
+
+    app_env: str = "development"
+    host: str = "0.0.0.0"
+    port: int = 8000
+
+    # Firebase Admin SDK
+    firebase_credentials_path: str = "./secrets/firebase-adminsdk.json"
+    firebase_project_id: str = ""
+
+    # OpenWeatherMap
+    openweather_api_key: str = ""
+    weather_cache_ttl_minutes: int = 30
+
+    # Pluggable Leaf Image Storage (no Firebase Storage)
+    image_storage_backend: str = "local"
+    local_image_storage_dir: str = "./storage/leaf_images"
+    max_leaf_image_bytes: int = 5 * 1024 * 1024  # 5 MB
+
+    # Risk Fusion Engine thresholds (0-100)
+    risk_low_max: int = 39
+    risk_medium_max: int = 69
+    min_available_weight_ratio: float = 0.5
+
+    # Alerts & scheduling
+    alert_cooldown_hours: int = 24
+    scheduler_interval_minutes: int = 60
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings."""
+    return Settings()

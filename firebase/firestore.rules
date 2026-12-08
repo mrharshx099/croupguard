@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isFarmOwner(farmId) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/farms/$(farmId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Users collection: users can manage their own profile, but cannot self-assign admin role
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'farmer';
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+      allow write: if isAdmin();
+    }
+
+    // Farms & subcollections
+    match /farms/{farmId} {
+      allow read: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      // Readings: owners/admins can read; manual readings can be created by owner
+      match /readings/{readingId} {
+        allow read: if isFarmOwner(farmId) || isAdmin();
+        allow create: if isFarmOwner(farmId) && request.resource.data.source == 'manual';
+        allow update, delete: if isAdmin();
+      }
+
+      // Leaf image metadata: written by FastAPI backend (Admin SDK), readable by owner/admin
+      match /leaf_images/{imageId} {
+        allow read: if isFarmOwner(farmId) || isAdmin();
+        allow write: if false;
+      }
+
+      // Assessments: written by FastAPI backend (Admin SDK), readable by owner/admin
+      match /assessments/{assessmentId} {
+        allow read: if isFarmOwner(farmId) || isAdmin();
+        allow write: if false;
+      }
+
+      // Alerts: written by backend; owner can only mark 'read'
+      match /alerts/{alertId} {
+        allow read: if isFarmOwner(farmId) || isAdmin();
+        allow update: if isFarmOwner(farmId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create, delete: if false;
+      }
+    }
+
+    // Devices: apiKeyHash stays server/admin protected
+    match /devices/{deviceId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Disease rules: readable by any signed-in user, writable only by admin claim
+    match /disease_rules/{ruleId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Weather cache: backend-only via Admin SDK
+    match /weather_cache/{gridKey} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,61 @@
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+
+# Firebase service account credentials
+*firebase-adminsdk*.json
+serviceAccount*.json
+service-account*.json
+firebase-service-account*.json
+credentials*.json
+
+# ESP32 firmware secrets
+firmware/**/secrets.h
+secrets.h
+
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local leaf image uploads (stored outside git)
+backend/storage/leaf_images/*
+!backend/storage/leaf_images/.gitkeep
+
+# ML datasets and large artifacts
+ml/data/
+ml/datasets/
+*.pt
+*.pth
+*.h5
+*.ckpt
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+app/android/.gradle/
+app/android/local.properties
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+
+# Node / Firebase Emulator
+node_modules/
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# OS
+.DS_Store

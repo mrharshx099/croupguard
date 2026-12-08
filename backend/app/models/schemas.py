@@ -1,0 +1,92 @@
+"""Pydantic schemas defining the CropGuard v1 API contract."""
+
+from datetime import date, datetime, timezone
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator
+
+
+CropType = Literal["cotton", "onion", "turmeric", "groundnut"]
+LanguageCode = Literal["en", "mr", "hi"]
+PestLevel = Literal["none", "low", "high"]
+RiskLevel = Literal["low", "medium", "high", "insufficient_data"]
+
+# Minimum valid NTP timestamp (prevents accepting unsynced 1970/2000 ESP32 clocks)
+MIN_VALID_NTP_TIMESTAMP = datetime(2025, 1, 1, tzinfo=timezone.utc)
+
+
+class HealthResponse(BaseModel):
+    status: str
+    service: str
+    version: str
+    environment: str
+
+
+class UserSyncRequest(BaseModel):
+    language: LanguageCode = "en"
+    fcm_token: Optional[str] = Field(default=None, alias="fcmToken")
+
+
+class UserProfileResponse(BaseModel):
+    uid: str
+    email: Optional[str] = None
+    display_name: Optional[str] = Field(default=None, alias="displayName")
+    role: Literal["farmer", "admin"] = "farmer"
+    language: LanguageCode = "en"
+
+
+class SoilNpk(BaseModel):
+    n: Optional[float] = Field(default=None, ge=0, le=2000)
+    p: Optional[float] = Field(default=None, ge=0, le=2000)
+    k: Optional[float] = Field(default=None, ge=0, le=5000)
+
+
+class FarmCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    crop: CropType
+    sowing_date: date = Field(alias="sowingDate")
+    district: str = Field(min_length=2, max_length=60)
+    latitude: float = Field(ge=-90.0, le=90.0)
+    longitude: float = Field(ge=-180.0, le=180.0)
+    soil_npk: Optional[SoilNpk] = Field(default=None, alias="soilNpk")
+
+
+class SensorIngestRequest(BaseModel):
+    """Payload sent by ESP32 over Wi-Fi with NTP-synced timestamp."""
+
+    air_temp_c: Optional[float] = Field(default=None, ge=-10.0, le=65.0, alias="airTempC")
+    air_humidity_pct: Optional[float] = Field(
+        default=None, ge=0.0, le=100.0, alias="airHumidityPct"
+    )
+    soil_moisture_pct: Optional[float] = Field(
+        default=None, ge=0.0, le=100.0, alias="soilMoisturePct"
+    )
+    soil_ph: Optional[float] = Field(default=None, ge=0.0, le=14.0, alias="soilPh")
+    recorded_at: datetime = Field(alias="recordedAt")
+    firmware_version: str = Field(default="1.0.0", alias="firmwareVersion")
+
+    @field_validator("recorded_at")
+    @classmethod
+    def validate_ntp_timestamp(cls, value: datetime) -> datetime:
+        """Ensure ESP32 supplied a timezone-aware NTP-synced timestamp."""
+        if value.tzinfo is None:
+            raise ValueError("recordedAt must include timezone info (UTC ISO-8601).")
+        if value.astimezone(timezone.utc) < MIN_VALID_NTP_TIMESTAMP:
+            raise ValueError("recordedAt appears unsynced (before 2025-01-01).")
+        return value.astimezone(timezone.utc)
+
+
+class AssessRiskRequest(BaseModel):
+    insect_reports: dict[str, PestLevel] = Field(
+        default_factory=dict, alias="insectReports"
+    )
+    leaf_image_id: Optional[str] = Field(default=None, alias="leafImageId")
+
+
+class LeafAnalysisResponse(BaseModel):
+    image_id: str = Field(alias="imageId")
+    accepted: bool
+    predicted_label: Optional[str] = Field(default=None, alias="predictedLabel")
+    confidence: float = Field(ge=0.0, le=1.0)
+    model_version: str = Field(alias="modelVersion")
+    reason: Optional[str] = None
