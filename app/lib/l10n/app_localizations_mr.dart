@@ -240,4 +240,36 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get aboutPrivacy =>
       'तुमची शेत माहिती सुरक्षित आहे. ठिकाण आणि कॅमेरा तुमच्या संमतीनेच वापरले जातात.';
+
+  @override
+  String get simulatedModeTitle => 'सिम्युलेटेड माती सेन्सर मोड';
+
+  @override
+  String get simulatedModeSubtitle =>
+      'ESP32 हार्डवेअरशिवाय मातीतील ओलावा आणि pH डेमो';
+
+  @override
+  String get sendSimulatedReading => 'सिम्युलेटेड माती नोंद पाठवा';
+
+  @override
+  String get weatherTitle => 'स्थानिक हवामान';
+
+  @override
+  String get weatherSource => 'स्रोत: Weather API';
+
+  @override
+  String get weatherCachedLabel => 'कॅश केलेले';
+
+  @override
+  String get weatherStaleLabel => 'कॅश केलेले (जुने)';
+
+  @override
+  String get weatherUnavailable =>
+      'Weather API उपलब्ध नाही — तापमान, आर्द्रता व पाऊस गहाळ म्हणून नोंदवले आहेत.';
+
+  @override
+  String get lastUpdated => 'शेवटचे अपडेट';
+
+  @override
+  String get soilSourceLabel => 'स्रोत';
 }

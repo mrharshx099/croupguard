@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/maharashtra_districts.dart';
 import '../l10n/app_localizations.dart';
+import '../models/assessment_model.dart';
 import '../models/farm_model.dart';
+import '../models/reading_model.dart';
 import '../state/app_state.dart';
 import '../widgets/disease_risk_card.dart';
 import 'farm_setup_screen.dart';
@@ -20,6 +22,129 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final Map<String, String> _pestSelections = {};
+
+  String _formatTimestamp(dynamic raw) {
+    if (raw == null) return '--';
+    final str = raw.toString();
+    final dt = DateTime.tryParse(str);
+    if (dt == null) return str;
+    final local = dt.toLocal();
+    final y = local.year.toString().padLeft(4, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$y-$m-$d $hh:$mm';
+  }
+
+  Widget _buildWeatherCard(BuildContext context, AssessmentModel assessment) {
+    final l10n = AppLocalizations.of(context)!;
+    final w = assessment.weatherSnapshot;
+    final status = (w['status'] ?? 'live').toString();
+    final isCached = (w['cached'] as bool?) ?? false;
+    final isStale = (w['stale'] as bool?) ?? false;
+
+    if (status == 'unavailable') {
+      return Card(
+        color: Colors.amber.shade50,
+        child: ListTile(
+          leading: Icon(Icons.cloud_off, color: Colors.amber.shade900),
+          title: Text(l10n.weatherTitle),
+          subtitle: Text('${l10n.weatherUnavailable}\n${l10n.weatherSource}'),
+        ),
+      );
+    }
+
+    final temp = w['tempC'];
+    final hum = w['humidityPct'];
+    final rain = w['rain24hMm'] ?? 0;
+    final fcRain = w['forecastRainMm'];
+    final fetchedAt = _formatTimestamp(w['fetchedAt']);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.wb_sunny_outlined, color: Color(0xFF1B6B3A)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.weatherTitle,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                ),
+                if (isStale)
+                  Chip(
+                    label: Text(l10n.weatherStaleLabel),
+                    backgroundColor: Colors.amber.shade100,
+                  )
+                else if (isCached)
+                  Chip(
+                    label: Text(l10n.weatherCachedLabel),
+                    backgroundColor: Colors.blueGrey.shade50,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Temp: ${temp ?? '--'} °C  •  Humidity: ${hum ?? '--'}%  •  Rain: $rain mm${fcRain != null ? ' (48h: $fcRain mm)' : ''}',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${l10n.weatherSource}  •  ${l10n.lastUpdated}: $fetchedAt',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSoilCard(
+    BuildContext context,
+    SensorReadingModel? reading,
+    AssessmentModel? assessment,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final snap = assessment?.sensorSnapshot ?? const <String, dynamic>{};
+    final moisture = reading?.soilMoisturePct ?? snap['soilMoisturePct'];
+    final ph = reading?.soilPh ?? snap['soilPh'];
+    final rawSource = reading?.source ?? snap['source']?.toString();
+    final recordedAt = reading?.recordedAt ?? snap['recordedAt'];
+
+    if (moisture == null && ph == null && rawSource == null) {
+      return const SizedBox.shrink();
+    }
+
+    final sourceLabel = rawSource == 'esp32'
+        ? 'Soil sensor'
+        : (rawSource == 'simulated' ? 'Simulated' : 'Manual');
+
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          rawSource == 'esp32'
+              ? Icons.sensors
+              : (rawSource == 'simulated' ? Icons.science : Icons.water_drop),
+          color: const Color(0xFF1B6B3A),
+        ),
+        title: Text(
+          'Moisture: ${moisture ?? '--'}%  •  pH: ${ph ?? '--'}',
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        ),
+        subtitle: Text(
+          '${l10n.soilSourceLabel}: $sourceLabel  •  ${l10n.lastUpdated}: ${_formatTimestamp(recordedAt)}',
+        ),
+      ),
+    );
+  }
 
   Future<void> _openPestAndAssessDialog(FarmModel farm) async {
     final l10n = AppLocalizations.of(context)!;
@@ -203,18 +328,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            if (state.latestReading != null)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.water_drop),
-                  title: Text(
-                    'Moisture: ${state.latestReading!.soilMoisturePct ?? '--'}%  •  pH: ${state.latestReading!.soilPh ?? '--'}',
-                  ),
-                  subtitle: Text(
-                    'Source: ${state.latestReading!.source} • ${state.latestReading!.recordedAt ?? ''}',
-                  ),
-                ),
-              ),
+            if (state.latestAssessment != null) ...[
+              _buildWeatherCard(context, state.latestAssessment!),
+              const SizedBox(height: 8),
+            ],
+            _buildSoilCard(context, state.latestReading, state.latestAssessment),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: state.isBusy ? null : () => _openPestAndAssessDialog(farm),

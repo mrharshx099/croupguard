@@ -242,4 +242,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutPrivacy =>
       'Your farm data is private to your account. Location and camera are used only with your consent.';
+
+  @override
+  String get simulatedModeTitle => 'Simulated Soil Sensor Mode';
+
+  @override
+  String get simulatedModeSubtitle =>
+      'Demo soil moisture & pH without ESP32 hardware';
+
+  @override
+  String get sendSimulatedReading => 'Generate & Send Simulated Soil Reading';
+
+  @override
+  String get weatherTitle => 'Local Weather';
+
+  @override
+  String get weatherSource => 'Source: Weather API';
+
+  @override
+  String get weatherCachedLabel => 'Cached';
+
+  @override
+  String get weatherStaleLabel => 'Cached (Stale)';
+
+  @override
+  String get weatherUnavailable =>
+      'Weather API unavailable — temperature, humidity & rainfall marked as missing.';
+
+  @override
+  String get lastUpdated => 'Last updated';
+
+  @override
+  String get soilSourceLabel => 'Source';
 }

@@ -82,17 +82,23 @@ class PairDeviceRequest(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-class ManualReadingRequest(BaseModel):
-    air_temp_c: Optional[float] = Field(default=None, ge=-10.0, le=65.0, alias="airTempC")
-    air_humidity_pct: Optional[float] = Field(
-        default=None, ge=0.0, le=100.0, alias="airHumidityPct"
-    )
+class SoilOnlyReadingBase(BaseModel):
+    """Soil-only reading payload (soil moisture and soil pH; no air temp/humidity)."""
+
     soil_moisture_pct: Optional[float] = Field(
         default=None, ge=0.0, le=100.0, alias="soilMoisturePct"
     )
     soil_ph: Optional[float] = Field(default=None, ge=0.0, le=14.0, alias="soilPh")
 
-    model_config = {"populate_by_name": True}
+    model_config = {"populate_by_name": True, "extra": "forbid"}
+
+
+class ManualReadingRequest(SoilOnlyReadingBase):
+    """Manual soil moisture and pH entered by the farmer."""
+
+
+class SimulatedReadingRequest(SoilOnlyReadingBase):
+    """Simulated soil moisture and pH sent via the same soil ingest interface."""
 
 
 class DeviceCreateRequest(BaseModel):
@@ -103,17 +109,9 @@ class DeviceCreateRequest(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-class SensorIngestRequest(BaseModel):
-    """Payload sent by ESP32 over Wi-Fi with NTP-synced timestamp."""
+class SensorIngestRequest(SoilOnlyReadingBase):
+    """Payload sent by ESP32 over Wi-Fi with NTP-synced timestamp (soil moisture & pH only)."""
 
-    air_temp_c: Optional[float] = Field(default=None, ge=-10.0, le=65.0, alias="airTempC")
-    air_humidity_pct: Optional[float] = Field(
-        default=None, ge=0.0, le=100.0, alias="airHumidityPct"
-    )
-    soil_moisture_pct: Optional[float] = Field(
-        default=None, ge=0.0, le=100.0, alias="soilMoisturePct"
-    )
-    soil_ph: Optional[float] = Field(default=None, ge=0.0, le=14.0, alias="soilPh")
     recorded_at: datetime = Field(alias="recordedAt")
     firmware_version: str = Field(default="1.0.0", alias="firmwareVersion")
 

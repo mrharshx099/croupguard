@@ -76,6 +76,28 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
     }
   }
 
+  Future<void> _sendSimulated() async {
+    final state = context.read<AppState>();
+    final sample = await state.sendSimulatedSoilReading(
+      farmId: widget.farm.farmId,
+    );
+    if (!mounted) return;
+    if (sample != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Simulated reading saved: Moisture ${sample.soilMoisturePct}%, pH ${sample.soilPh}',
+          ),
+        ),
+      );
+      Navigator.of(context).pop();
+    } else if (state.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.errorMessage!)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -87,116 +109,159 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _manualFormKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.edit_note, size: 28),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.manualEntryTitle,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _moistureCtrl,
-                      decoration: InputDecoration(
-                        labelText: l10n.soilMoisturePct,
-                        prefixIcon: const Icon(Icons.water_drop_outlined),
-                      ),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      validator: InputValidators.validateMoisture,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _phCtrl,
-                      decoration: InputDecoration(
-                        labelText: l10n.soilPh,
-                        prefixIcon: const Icon(Icons.science_outlined),
-                      ),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      validator: InputValidators.validatePh,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: state.isBusy ? null : _saveManual,
-                      icon: const Icon(Icons.save),
-                      label: Text(l10n.saveReading),
-                    ),
-                  ],
-                ),
-              ),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.science),
+              title: Text(l10n.simulatedModeTitle),
+              subtitle: Text(l10n.simulatedModeSubtitle),
+              value: state.simulatedSensorMode,
+              onChanged: (val) => state.setSimulatedSensorMode(val),
             ),
           ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _pairFormKey,
+          const SizedBox(height: 12),
+          if (state.simulatedSensorMode)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.sensors, size: 28),
+                        const Icon(Icons.memory, size: 28),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            l10n.pairDeviceBtn,
+                            l10n.simulatedModeTitle,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                         ),
                       ],
                     ),
-                    if (widget.farm.pairedDeviceId != null) ...[
-                      const SizedBox(height: 8),
-                      Chip(
-                        avatar: const Icon(Icons.link),
-                        label: Text('Paired: ${widget.farm.pairedDeviceId}'),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _deviceIdCtrl,
-                      decoration: InputDecoration(
-                        labelText: l10n.esp32DeviceId,
-                        prefixIcon: const Icon(Icons.memory),
-                      ),
-                      validator: (v) =>
-                          (v == null || v.trim().length < 3) ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _deviceKeyCtrl,
-                      decoration: InputDecoration(
-                        labelText: l10n.esp32DeviceKey,
-                        prefixIcon: const Icon(Icons.key),
-                      ),
-                      obscureText: true,
-                      validator: (v) =>
-                          (v == null || v.trim().length < 8) ? 'Min 8 chars' : null,
-                    ),
+                    const SizedBox(height: 8),
+                    Text(l10n.simulatedModeSubtitle),
                     const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: state.isBusy ? null : _pairEsp32,
-                      icon: const Icon(Icons.link),
-                      label: Text(l10n.pairDeviceBtn),
+                    FilledButton.icon(
+                      onPressed: state.isBusy ? null : _sendSimulated,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(l10n.sendSimulatedReading),
                     ),
                   ],
                 ),
               ),
+            )
+          else ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _manualFormKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.edit_note, size: 28),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10n.manualEntryTitle,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _moistureCtrl,
+                        decoration: InputDecoration(
+                          labelText: l10n.soilMoisturePct,
+                          prefixIcon: const Icon(Icons.water_drop_outlined),
+                        ),
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        validator: InputValidators.validateMoisture,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _phCtrl,
+                        decoration: InputDecoration(
+                          labelText: l10n.soilPh,
+                          prefixIcon: const Icon(Icons.science_outlined),
+                        ),
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        validator: InputValidators.validatePh,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: state.isBusy ? null : _saveManual,
+                        icon: const Icon(Icons.save),
+                        label: Text(l10n.saveReading),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _pairFormKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.sensors, size: 28),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.pairDeviceBtn,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (widget.farm.pairedDeviceId != null) ...[
+                        const SizedBox(height: 8),
+                        Chip(
+                          avatar: const Icon(Icons.link),
+                          label: Text('Paired: ${widget.farm.pairedDeviceId}'),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _deviceIdCtrl,
+                        decoration: InputDecoration(
+                          labelText: l10n.esp32DeviceId,
+                          prefixIcon: const Icon(Icons.memory),
+                        ),
+                        validator: (v) =>
+                            (v == null || v.trim().length < 3) ? 'Required' : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _deviceKeyCtrl,
+                        decoration: InputDecoration(
+                          labelText: l10n.esp32DeviceKey,
+                          prefixIcon: const Icon(Icons.key),
+                        ),
+                        obscureText: true,
+                        validator: (v) =>
+                            (v == null || v.trim().length < 8) ? 'Min 8 chars' : null,
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: state.isBusy ? null : _pairEsp32,
+                        icon: const Icon(Icons.link),
+                        label: Text(l10n.pairDeviceBtn),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

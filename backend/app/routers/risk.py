@@ -40,18 +40,27 @@ def run_risk_assessment(
     farm = get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
     settings = get_settings()
 
+    weather_error: str | None = None
     try:
         weather = WeatherService(repo).get_weather(farm["latitude"], farm["longitude"])
+        weather_status = "cached" if weather.get("cached") else "live"
     except MissingConfigurationError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
     except ExternalServiceError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
+        # Weather API failed and no cached weather exists:
+        # leave temp/humidity/rainfall as None so Risk Engine marks them "missing".
+        weather = {
+            "current": {},
+            "forecastSummary": {},
+            "fetchedAt": None,
+            "cached": False,
+            "stale": False,
+        }
+        weather_status = "unavailable"
+        weather_error = str(exc)
 
     latest_reading = repo.get_latest_reading(farm_id) or {}
     npk = farm.get("soilNpk") or {}
@@ -75,17 +84,10 @@ def run_risk_assessment(
     current_w = weather.get("current") or {}
     forecast_w = weather.get("forecastSummary") or {}
 
-    air_temp = latest_reading.get("airTempC")
-    if air_temp is None:
-        air_temp = current_w.get("tempC")
-
-    air_hum = latest_reading.get("airHumidityPct")
-    if air_hum is None:
-        air_hum = current_w.get("humidityPct")
-
+    # Temperature, humidity, and rainfall come ONLY from OpenWeatherMap weatherSnapshot.
     readings_map = {
-        "air_temp_c": air_temp,
-        "air_humidity_pct": air_hum,
+        "air_temp_c": current_w.get("tempC"),
+        "air_humidity_pct": current_w.get("humidityPct"),
         "rain_24h_mm": current_w.get("rain24hMm"),
         "forecast_max_humidity_pct": forecast_w.get("maxHumidityPct"),
         "forecast_rain_mm": forecast_w.get("rainMm"),
@@ -119,6 +121,9 @@ def run_risk_assessment(
         "cropStage": crop_stage,
         "triggeredBy": "manual",
         "weatherSnapshot": {
+            "source": "Weather API",
+            "status": weather_status,
+            "error": weather_error,
             "tempC": current_w.get("tempC"),
             "humidityPct": current_w.get("humidityPct"),
             "rain24hMm": current_w.get("rain24hMm"),
@@ -129,8 +134,6 @@ def run_risk_assessment(
             "stale": weather.get("stale", False),
         },
         "sensorSnapshot": {
-            "airTempC": latest_reading.get("airTempC"),
-            "airHumidityPct": latest_reading.get("airHumidityPct"),
             "soilMoisturePct": latest_reading.get("soilMoisturePct"),
             "soilPh": latest_reading.get("soilPh"),
             "recordedAt": latest_reading.get("recordedAt"),

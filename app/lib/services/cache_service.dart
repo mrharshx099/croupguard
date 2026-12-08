@@ -8,8 +8,19 @@ import '../models/farm_model.dart';
 class CacheService {
   static const _keyLanguage = 'cropguard_language';
   static const _keyBackendUrl = 'cropguard_backend_url';
+  static const _keySimulatedSensor = 'cropguard_simulated_sensor';
   static const _keyFarms = 'cropguard_cached_farms';
   static const _keyAssessmentPrefix = 'cropguard_last_assessment_';
+
+  Future<bool> loadSimulatedSensorMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keySimulatedSensor) ?? false;
+  }
+
+  Future<void> saveSimulatedSensorMode(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keySimulatedSensor, enabled);
+  }
 
   Future<String?> loadLanguage() async {
     final prefs = await SharedPreferences.getInstance();

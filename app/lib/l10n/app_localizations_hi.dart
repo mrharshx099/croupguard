@@ -242,4 +242,36 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get aboutPrivacy =>
       'आपका खेत डेटा निजी है। स्थान और कैमरा केवल आपकी सहमति से उपयोग होते हैं।';
+
+  @override
+  String get simulatedModeTitle => 'सिमुलेटेड मिट्टी सेंसर मोड';
+
+  @override
+  String get simulatedModeSubtitle =>
+      'ESP32 हार्डवेयर के बिना मिट्टी नमी व pH डेमो';
+
+  @override
+  String get sendSimulatedReading => 'सिमुलेटेड मिट्टी रीडिंग भेजें';
+
+  @override
+  String get weatherTitle => 'स्थानीय मौसम';
+
+  @override
+  String get weatherSource => 'स्रोत: Weather API';
+
+  @override
+  String get weatherCachedLabel => 'कैश्ड';
+
+  @override
+  String get weatherStaleLabel => 'कैश्ड (पुराना)';
+
+  @override
+  String get weatherUnavailable =>
+      'Weather API उपलब्ध नहीं — तापमान, नमी और वर्षा छूटी हुई मानी गई हैं।';
+
+  @override
+  String get lastUpdated => 'अंतिम अपडेट';
+
+  @override
+  String get soilSourceLabel => 'स्रोत';
 }

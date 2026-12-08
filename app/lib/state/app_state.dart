@@ -11,6 +11,7 @@ import '../models/reading_model.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/cache_service.dart';
+import '../services/soil_sensor_source.dart';
 import '../services/tts_service.dart';
 
 class AppState extends ChangeNotifier {
@@ -18,12 +19,14 @@ class AppState extends ChangeNotifier {
   final CropGuardApiClient apiClient;
   final CacheService cacheService;
   final TtsService ttsService;
+  final SoilSensorInterface simulatedSoilSensor;
 
   StreamSubscription<AuthUser?>? _authSub;
 
   AuthUser? _user;
   String _languageCode = 'en';
   String _backendUrl = AppConfig.defaultBackendBaseUrl;
+  bool _simulatedSensorMode = false;
 
   List<FarmModel> _farms = [];
   String? _selectedFarmId;
@@ -41,8 +44,9 @@ class AppState extends ChangeNotifier {
     required this.apiClient,
     required this.cacheService,
     required this.ttsService,
+    SoilSensorInterface? simulatedSoilSensor,
     bool listenAuth = true,
-  }) {
+  }) : simulatedSoilSensor = simulatedSoilSensor ?? SimulatedSoilSensor() {
     _user = authRepo.currentUser;
     if (listenAuth) {
       _authSub = authRepo.authStateChanges().listen((user) {
@@ -59,6 +63,7 @@ class AppState extends ChangeNotifier {
   Locale get locale => Locale(_languageCode);
   String get languageCode => _languageCode;
   String get backendUrl => _backendUrl;
+  bool get simulatedSensorMode => _simulatedSensorMode;
   List<FarmModel> get farms => _farms;
   FarmModel? get selectedFarm {
     if (_farms.isEmpty) return null;
@@ -85,6 +90,13 @@ class AppState extends ChangeNotifier {
     if (savedUrl != null && savedUrl.trim().isNotEmpty) {
       _backendUrl = AppConfig.normalizeUrl(savedUrl);
     }
+    _simulatedSensorMode = await cacheService.loadSimulatedSensorMode();
+    notifyListeners();
+  }
+
+  Future<void> setSimulatedSensorMode(bool enabled) async {
+    _simulatedSensorMode = enabled;
+    await cacheService.saveSimulatedSensorMode(enabled);
     notifyListeners();
   }
 
@@ -274,8 +286,6 @@ class AppState extends ChangeNotifier {
     required String farmId,
     double? soilMoisturePct,
     double? soilPh,
-    double? airTempC,
-    double? airHumidityPct,
   }) async {
     _setBusy(true);
     _errorMessage = null;
@@ -287,8 +297,6 @@ class AppState extends ChangeNotifier {
         farmId,
         soilMoisturePct: soilMoisturePct,
         soilPh: soilPh,
-        airTempC: airTempC,
-        airHumidityPct: airHumidityPct,
       );
       await _loadFarmDetails(token, farmId);
       notifyListeners();
@@ -296,6 +304,32 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       _errorMessage = e.toString();
       return false;
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  Future<SoilSample?> sendSimulatedSoilReading({
+    required String farmId,
+  }) async {
+    _setBusy(true);
+    _errorMessage = null;
+    try {
+      final sample = await simulatedSoilSensor.readSoil();
+      final token = await authRepo.getIdToken();
+      await apiClient.addSimulatedReading(
+        _backendUrl,
+        token,
+        farmId,
+        soilMoisturePct: sample.soilMoisturePct,
+        soilPh: sample.soilPh,
+      );
+      await _loadFarmDetails(token, farmId);
+      notifyListeners();
+      return sample;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return null;
     } finally {
       _setBusy(false);
     }

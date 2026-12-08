@@ -5,8 +5,10 @@ import 'package:cropguard_app/main.dart';
 import 'package:cropguard_app/services/api_client.dart';
 import 'package:cropguard_app/services/auth_service.dart';
 import 'package:cropguard_app/services/cache_service.dart';
+import 'package:cropguard_app/services/soil_sensor_source.dart';
 import 'package:cropguard_app/services/tts_service.dart';
 import 'package:cropguard_app/state/app_state.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -48,13 +50,30 @@ class NoOpTtsService extends TtsService {
   Future<void> stop() async {}
 }
 
+class FixedSimulatedSoilSensor implements SoilSensorInterface {
+  @override
+  String get sourceType => 'simulated';
+
+  @override
+  Future<SoilSample> readSoil() async => SoilSample(
+        soilMoisturePct: 64.2,
+        soilPh: 6.5,
+        recordedAt: DateTime.utc(2026, 12, 8, 9, 30),
+      );
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Login language switch and insufficient/unconfigured dashboard flow',
+  testWidgets(
+      'Dashboard shows Weather API (cached), Simulated soil source, and Why this risk',
       (WidgetTester tester) async {
+    var currentSource = 'manual';
+    var currentMoisture = 55.0;
+    var currentPh = 6.3;
+
     final mockHttp = MockClient((req) async {
       final path = req.url.path;
       if (path.endsWith('/users/me/sync')) {
@@ -78,8 +97,37 @@ void main() {
           200,
         );
       }
+      if (path.endsWith('/readings/simulated')) {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(decoded.containsKey('airTempC'), isFalse);
+        expect(decoded.containsKey('airHumidityPct'), isFalse);
+        currentSource = 'simulated';
+        currentMoisture = (decoded['soilMoisturePct'] as num).toDouble();
+        currentPh = (decoded['soilPh'] as num).toDouble();
+        return http.Response(
+          jsonEncode({
+            'readingId': 'r-sim-1',
+            'farmId': 'farm-1',
+            'source': 'simulated',
+            'recordedAt': '2026-12-08T09:30:00Z',
+          }),
+          201,
+        );
+      }
       if (path.endsWith('/readings/latest')) {
-        return http.Response(jsonEncode({'reading': null}), 200);
+        return http.Response(
+          jsonEncode({
+            'reading': {
+              'readingId': 'r-1',
+              'source': currentSource,
+              'soilMoisturePct': currentMoisture,
+              'soilPh': currentPh,
+              'recordedAt': '2026-12-08T09:30:00Z',
+            },
+            'ageMinutes': 1.0,
+          }),
+          200,
+        );
       }
       if (path.endsWith('/alerts')) {
         return http.Response(jsonEncode([]), 200);
@@ -91,10 +139,25 @@ void main() {
               'assessmentId': 'assess-1',
               'crop': 'cotton',
               'cropStage': 'vegetative',
-              'weatherSnapshot': {},
-              'sensorSnapshot': {},
+              'weatherSnapshot': {
+                'source': 'Weather API',
+                'status': 'cached',
+                'tempC': 29.0,
+                'humidityPct': 82.0,
+                'rain24hMm': 1.5,
+                'forecastRainMm': 4.0,
+                'fetchedAt': '2026-12-08T09:00:00Z',
+                'cached': true,
+                'stale': true,
+              },
+              'sensorSnapshot': {
+                'source': currentSource,
+                'soilMoisturePct': currentMoisture,
+                'soilPh': currentPh,
+                'recordedAt': '2026-12-08T09:30:00Z',
+              },
               'highestLevel': 'insufficient_data',
-              'createdAt': '2026-12-08T09:00:00Z',
+              'createdAt': '2026-12-08T09:31:00Z',
               'results': [
                 {
                   'rule_id': 'cotton__bacterial_blight',
@@ -142,6 +205,7 @@ void main() {
       apiClient: CropGuardApiClient(client: mockHttp),
       cacheService: CacheService(),
       ttsService: NoOpTtsService(),
+      simulatedSoilSensor: FixedSimulatedSoilSensor(),
       listenAuth: false,
     );
 
@@ -157,14 +221,34 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
-    // Sign in and verify insufficient_data + unconfigured rules NEVER show as LOW RISK
+    // Sign in and verify Weather API card (with Cached (Stale)) and Soil source label
     await tester.tap(find.text('Sign in with Google'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bacterial Blight'), findsOneWidget);
+    expect(find.text('Local Weather'), findsOneWidget);
+    expect(find.text('Cached (Stale)'), findsOneWidget);
+    expect(find.textContaining('Temp: 29.0 °C'), findsOneWidget);
+    expect(find.textContaining('Source: Weather API'), findsOneWidget);
+    expect(find.textContaining('Source: Manual'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('NOT ENOUGH DATA'), 200);
+    await tester.pumpAndSettle();
     expect(find.text('NOT ENOUGH DATA'), findsOneWidget);
     expect(find.text('Rules not configured yet'), findsOneWidget);
     expect(find.textContaining('LOW RISK'), findsNothing);
+
+    // Scroll back up to tap Sensor & Soil Entry
+    await tester.scrollUntilVisible(find.text('Sensor & Soil Entry'), -200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sensor & Soil Entry'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generate & Send Simulated Soil Reading'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Source: Simulated'), findsOneWidget);
+    expect(find.textContaining('Moisture: 64.2%'), findsOneWidget);
 
     // Open "Why this risk?"
     await tester.ensureVisible(find.text('Why this risk?'));

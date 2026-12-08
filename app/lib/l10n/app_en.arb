@@ -74,5 +74,15 @@
   "cropOnion": "Onion",
   "cropTurmeric": "Turmeric",
   "cropGroundnut": "Groundnut",
-  "aboutPrivacy": "Your farm data is private to your account. Location and camera are used only with your consent."
+  "aboutPrivacy": "Your farm data is private to your account. Location and camera are used only with your consent.",
+  "simulatedModeTitle": "Simulated Soil Sensor Mode",
+  "simulatedModeSubtitle": "Demo soil moisture & pH without ESP32 hardware",
+  "sendSimulatedReading": "Generate & Send Simulated Soil Reading",
+  "weatherTitle": "Local Weather",
+  "weatherSource": "Source: Weather API",
+  "weatherCachedLabel": "Cached",
+  "weatherStaleLabel": "Cached (Stale)",
+  "weatherUnavailable": "Weather API unavailable — temperature, humidity & rainfall marked as missing.",
+  "lastUpdated": "Last updated",
+  "soilSourceLabel": "Source"
 }

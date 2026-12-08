@@ -549,6 +549,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your farm data is private to your account. Location and camera are used only with your consent.'**
   String get aboutPrivacy;
+
+  /// No description provided for @simulatedModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated Soil Sensor Mode'**
+  String get simulatedModeTitle;
+
+  /// No description provided for @simulatedModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo soil moisture & pH without ESP32 hardware'**
+  String get simulatedModeSubtitle;
+
+  /// No description provided for @sendSimulatedReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate & Send Simulated Soil Reading'**
+  String get sendSimulatedReading;
+
+  /// No description provided for @weatherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Weather'**
+  String get weatherTitle;
+
+  /// No description provided for @weatherSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: Weather API'**
+  String get weatherSource;
+
+  /// No description provided for @weatherCachedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached'**
+  String get weatherCachedLabel;
+
+  /// No description provided for @weatherStaleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached (Stale)'**
+  String get weatherStaleLabel;
+
+  /// No description provided for @weatherUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather API unavailable — temperature, humidity & rainfall marked as missing.'**
+  String get weatherUnavailable;
+
+  /// No description provided for @lastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated'**
+  String get lastUpdated;
+
+  /// No description provided for @soilSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get soilSourceLabel;
 }
 
 class _AppLocalizationsDelegate

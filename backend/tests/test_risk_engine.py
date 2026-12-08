@@ -349,3 +349,53 @@ def test_crop_stage_computation() -> None:
     assert compute_crop_stage(date(2026, 5, 1), ref) == "reproductive"
     assert compute_crop_stage(date(2026, 3, 1), ref) == "maturity"
     assert compute_crop_stage(None, ref) is None
+
+
+def test_missing_weather_parameters_excluded_and_soil_temperature_ignored() -> None:
+    # Weather parameters (temp, humidity, rain) absent -> marked missing, never safe.
+    rule = DiseaseRule(
+        rule_id="cotton__alternaria_leaf_spot",
+        crop="cotton",
+        disease_id="alternaria_leaf_spot",
+        disease_name="Alternaria Leaf Spot",
+        verified=False,
+        source="",
+        parameters=(
+            ParameterRule(
+                key="air_temp_c",
+                label="Air Temperature",
+                param_type="numeric",
+                unit="°C",
+                min_value=24.0,
+                max_value=32.0,
+                weight=35.0,
+            ),
+            ParameterRule(
+                key="air_humidity_pct",
+                label="Air Relative Humidity",
+                param_type="numeric",
+                unit="%",
+                min_value=75.0,
+                max_value=95.0,
+                weight=35.0,
+            ),
+            ParameterRule(
+                key="soil_moisture_pct",
+                label="Soil Moisture",
+                param_type="numeric",
+                unit="%",
+                min_value=50.0,
+                max_value=80.0,
+                weight=30.0,
+            ),
+        ),
+    )
+
+    result = RiskFusionEngine().evaluate_disease(
+        rule,
+        FarmReadings({"soil_moisture_pct": 62.0}),
+    )
+    assert result.level == "insufficient_data"
+    assert result.score is None
+    assert {m.key for m in result.missing} == {"air_temp_c", "air_humidity_pct"}
+    assert [m.key for m in result.matched] == ["soil_moisture_pct"]

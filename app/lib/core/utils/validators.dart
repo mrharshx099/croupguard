@@ -1,4 +1,4 @@
-/// Input validators matching backend FastAPI constraints.
+/// Input validators matching backend FastAPI constraints (soil & NPK only).
 class InputValidators {
   static String? optionalRange(
     String? raw, {
@@ -22,12 +22,6 @@ class InputValidators {
 
   static String? validateMoisture(String? raw) =>
       optionalRange(raw, min: 0, max: 100, label: 'Soil moisture');
-
-  static String? validateHumidity(String? raw) =>
-      optionalRange(raw, min: 0, max: 100, label: 'Air humidity');
-
-  static String? validateTemp(String? raw) =>
-      optionalRange(raw, min: -10, max: 65, label: 'Air temperature');
 
   static String? validateNpk(String? raw, String nutrient, {double max = 2000}) =>
       optionalRange(raw, min: 0, max: max, label: nutrient);

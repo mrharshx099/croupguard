@@ -63,17 +63,15 @@ Provisioned by Admin; authenticates ESP32 uploads using `X-Device-Id` + `X-Devic
 ---
 
 ### `farms/{farmId}/readings/{readingId}`
-Time-series readings from paired ESP32 or manual farmer entry.
+Time-series soil readings from paired ESP32, manual farmer entry, or simulated soil sensor mode (no temperature or humidity sensor).
 
 | Field | Type | Notes |
 | :--- | :--- | :--- |
-| `source` | `string` | `"esp32"` or `"manual"` |
+| `source` | `string` | `"esp32"`, `"manual"`, or `"simulated"` |
 | `deviceId` | `string \| null` | Present when `source == "esp32"` |
-| `airTempC` | `number \| null` | Valid range `-10` to `65` °C |
-| `airHumidityPct` | `number \| null` | Valid range `0` to `100` % |
 | `soilMoisturePct` | `number \| null` | Valid range `0` to `100` % |
 | `soilPh` | `number \| null` | Valid range `0` to `14` |
-| `recordedAt` | `timestamp` | NTP-synced capture time from ESP32 (or farmer submission time) |
+| `recordedAt` | `timestamp` | NTP-synced capture time from ESP32 (or farmer/simulator submission time) |
 | `receivedAt` | `timestamp` | Backend ingestion server timestamp |
 
 ---
@@ -103,8 +101,8 @@ Full explainable risk evaluation output.
 | `crop` | `string` | Evaluated crop |
 | `cropStage` | `string` | Derived from `sowingDate` |
 | `triggeredBy` | `string` | `"manual"` or `"scheduled"` |
-| `weatherSnapshot` | `map` | `{ tempC, humidityPct, rain24hMm, forecastMaxHumidityPct, forecastRainMm, fetchedAt, cached }` |
-| `sensorSnapshot` | `map` | `{ airTempC, airHumidityPct, soilMoisturePct, soilPh, recordedAt, source }` |
+| `weatherSnapshot` | `map` | `{ source: "Weather API", status: "live"\|"cached"\|"unavailable", error, tempC, humidityPct, rain24hMm, forecastMaxHumidityPct, forecastRainMm, fetchedAt, cached, stale }` |
+| `sensorSnapshot` | `map` | `{ soilMoisturePct, soilPh, recordedAt, source }` |
 | `npkSnapshot` | `map` | `{ n, p, k, updatedAt }` |
 | `insectReports` | `map<string, string>` | `{ pestId: "none" \| "low" \| "high" }` |
 | `leafImageId` | `string \| null` | References `farms/{farmId}/leaf_images/{imageId}` |

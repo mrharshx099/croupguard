@@ -74,5 +74,15 @@
   "cropOnion": "प्याज",
   "cropTurmeric": "हल्दी",
   "cropGroundnut": "मूंगफली",
-  "aboutPrivacy": "आपका खेत डेटा निजी है। स्थान और कैमरा केवल आपकी सहमति से उपयोग होते हैं।"
+  "aboutPrivacy": "आपका खेत डेटा निजी है। स्थान और कैमरा केवल आपकी सहमति से उपयोग होते हैं।",
+  "simulatedModeTitle": "सिमुलेटेड मिट्टी सेंसर मोड",
+  "simulatedModeSubtitle": "ESP32 हार्डवेयर के बिना मिट्टी नमी व pH डेमो",
+  "sendSimulatedReading": "सिमुलेटेड मिट्टी रीडिंग भेजें",
+  "weatherTitle": "स्थानीय मौसम",
+  "weatherSource": "स्रोत: Weather API",
+  "weatherCachedLabel": "कैश्ड",
+  "weatherStaleLabel": "कैश्ड (पुराना)",
+  "weatherUnavailable": "Weather API उपलब्ध नहीं — तापमान, नमी और वर्षा छूटी हुई मानी गई हैं।",
+  "lastUpdated": "अंतिम अपडेट",
+  "soilSourceLabel": "स्रोत"
 }

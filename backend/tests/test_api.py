@@ -485,14 +485,36 @@ def test_leaf_upload_owner_only_and_device_provisioning(test_context) -> None:
     ingest = client.post(
         "/api/v1/sensors/ingest",
         json={
-            "airTempC": 27.5,
-            "airHumidityPct": 72.0,
             "soilMoisturePct": 58.0,
             "soilPh": 6.4,
             "recordedAt": "2026-12-08T08:45:00Z",
         },
     )
     assert ingest.status_code == 201
+    assert ingest.json()["source"] == "esp32"
+
+    # Rejects airTempC on sensor ingest
+    bad_temp_ingest = client.post(
+        "/api/v1/sensors/ingest",
+        json={
+            "airTempC": 29.0,
+            "soilMoisturePct": 58.0,
+            "recordedAt": "2026-12-08T08:46:00Z",
+        },
+    )
+    assert bad_temp_ingest.status_code == 422
+
+    # Simulated soil sensor mode uses shared soil ingest pipeline (soil moisture & pH only)
+    sim = client.post(
+        f"/api/v1/farms/{farm_id}/readings/simulated",
+        json={"soilMoisturePct": 62.5, "soilPh": 6.6},
+    )
+    assert sim.status_code == 201
+    assert sim.json()["source"] == "simulated"
+    latest = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
+    assert latest.status_code == 200
+    assert latest.json()["reading"]["source"] == "simulated"
+    assert "airTempC" not in latest.json()["reading"]
 
     active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
     assert client.post("/api/v1/admin/devices/esp32-1/revoke").status_code == 200
@@ -503,3 +525,183 @@ def test_leaf_upload_owner_only_and_device_provisioning(test_context) -> None:
         ).status_code
         == 403
     )
+
+
+def test_weather_failure_without_cache_marks_weather_params_missing(
+    test_context,
+) -> None:
+    client, repo, _, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Sangli Turmeric",
+            "crop": "turmeric",
+            "sowingDate": "2026-06-10",
+            "district": "Sangli",
+            "latitude": 16.85,
+            "longitude": 74.58,
+        },
+    ).json()["farmId"]
+
+    # Provide soil reading only (no weather available)
+    assert (
+        client.post(
+            f"/api/v1/farms/{farm_id}/readings/manual",
+            json={"soilMoisturePct": 72.0, "soilPh": 6.3},
+        ).status_code
+        == 201
+    )
+
+    repo.upsert_rule(
+        "turmeric__rhizome_rot",
+        {
+            "crop": "turmeric",
+            "diseaseId": "rhizome_rot",
+            "names": {"en": "Rhizome Rot"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 24.0,
+                    "max": 32.0,
+                    "weight": 30.0,
+                },
+                {
+                    "key": "air_humidity_pct",
+                    "label": {"en": "Air Relative Humidity"},
+                    "type": "numeric",
+                    "unit": "%",
+                    "min": 75.0,
+                    "max": 95.0,
+                    "weight": 30.0,
+                },
+                {
+                    "key": "rain_24h_mm",
+                    "label": {"en": "24h Rainfall"},
+                    "type": "numeric",
+                    "unit": "mm",
+                    "min": 5.0,
+                    "max": 80.0,
+                    "weight": 20.0,
+                },
+                {
+                    "key": "soil_moisture_pct",
+                    "label": {"en": "Soil Moisture"},
+                    "type": "numeric",
+                    "unit": "%",
+                    "min": 65.0,
+                    "max": 90.0,
+                    "weight": 20.0,
+                },
+            ],
+        },
+    )
+
+    def failing_owm(self, lat: float, lon: float, api_key: str):
+        raise RuntimeError("OpenWeatherMap timeout")
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", failing_owm)
+
+    assess_resp = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert assess_resp.status_code == 201
+    data = assess_resp.json()
+
+    assert data["weatherSnapshot"]["source"] == "Weather API"
+    assert data["weatherSnapshot"]["status"] == "unavailable"
+    assert data["weatherSnapshot"]["tempC"] is None
+    assert data["sensorSnapshot"]["source"] == "manual"
+    assert "airTempC" not in data["sensorSnapshot"]
+
+    res = data["results"][0]
+    assert res["level"] == "insufficient_data"
+    assert res["score"] is None
+    missing_keys = {m["key"] for m in res["missing"]}
+    assert missing_keys == {"air_temp_c", "air_humidity_pct", "rain_24h_mm"}
+
+
+def test_temperature_reads_from_weather_and_stale_cache_is_labeled(
+    test_context,
+) -> None:
+    client, repo, _, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Pune Onion",
+            "crop": "onion",
+            "sowingDate": "2026-10-01",
+            "district": "Pune",
+            "latitude": 18.52,
+            "longitude": 73.86,
+        },
+    ).json()["farmId"]
+
+    # Seed an expired weather cache entry, then fail live OWM -> must return stale cached weather
+    past = datetime.now(timezone.utc) - timedelta(hours=2)
+    repo.save_weather_cache(
+        "18.52_73.86",
+        {
+            "lat": 18.52,
+            "lon": 73.86,
+            "current": {
+                "tempC": 27.0,
+                "humidityPct": 80.0,
+                "rain24hMm": 4.0,
+                "description": "clouds",
+            },
+            "forecastSummary": {
+                "minTempC": 22.0,
+                "maxTempC": 29.0,
+                "maxHumidityPct": 85.0,
+                "rainMm": 6.0,
+            },
+            "fetchedAt": past,
+            "expiresAt": past + timedelta(minutes=30),
+        },
+    )
+
+    repo.upsert_rule(
+        "onion__purple_blotch",
+        {
+            "crop": "onion",
+            "diseaseId": "purple_blotch",
+            "names": {"en": "Purple Blotch"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 21.0,
+                    "max": 30.0,
+                    "weight": 100.0,
+                }
+            ],
+        },
+    )
+
+    def failing_owm(self, lat: float, lon: float, api_key: str):
+        raise RuntimeError("No internet")
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", failing_owm)
+
+    resp = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["weatherSnapshot"]["source"] == "Weather API"
+    assert body["weatherSnapshot"]["cached"] is True
+    assert body["weatherSnapshot"]["stale"] is True
+    assert body["weatherSnapshot"]["fetchedAt"] is not None
+    assert body["results"][0]["matched"][0]["actual_value"] == 27.0
+    assert body["results"][0]["score"] == 100.0

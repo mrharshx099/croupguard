@@ -145,18 +145,43 @@ class CropGuardApiClient {
     String farmId, {
     double? soilMoisturePct,
     double? soilPh,
-    double? airTempC,
-    double? airHumidityPct,
+  }) async {
+    await _postSoilReading(
+      '$baseUrl/farms/$farmId/readings/manual',
+      token,
+      soilMoisturePct: soilMoisturePct,
+      soilPh: soilPh,
+    );
+  }
+
+  Future<void> addSimulatedReading(
+    String baseUrl,
+    String token,
+    String farmId, {
+    required double soilMoisturePct,
+    required double soilPh,
+  }) async {
+    await _postSoilReading(
+      '$baseUrl/farms/$farmId/readings/simulated',
+      token,
+      soilMoisturePct: soilMoisturePct,
+      soilPh: soilPh,
+    );
+  }
+
+  Future<void> _postSoilReading(
+    String url,
+    String token, {
+    double? soilMoisturePct,
+    double? soilPh,
   }) async {
     final resp = await _client
         .post(
-          Uri.parse('$baseUrl/farms/$farmId/readings/manual'),
+          Uri.parse(url),
           headers: _headers(token),
           body: jsonEncode({
             'soilMoisturePct': soilMoisturePct,
             'soilPh': soilPh,
-            'airTempC': airTempC,
-            'airHumidityPct': airHumidityPct,
           }),
         )
         .timeout(const Duration(seconds: 12));

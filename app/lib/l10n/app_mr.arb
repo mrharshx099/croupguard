@@ -74,5 +74,15 @@
   "cropOnion": "कांदा",
   "cropTurmeric": "हळद",
   "cropGroundnut": "भुईमूग",
-  "aboutPrivacy": "तुमची शेत माहिती सुरक्षित आहे. ठिकाण आणि कॅमेरा तुमच्या संमतीनेच वापरले जातात."
+  "aboutPrivacy": "तुमची शेत माहिती सुरक्षित आहे. ठिकाण आणि कॅमेरा तुमच्या संमतीनेच वापरले जातात.",
+  "simulatedModeTitle": "सिम्युलेटेड माती सेन्सर मोड",
+  "simulatedModeSubtitle": "ESP32 हार्डवेअरशिवाय मातीतील ओलावा आणि pH डेमो",
+  "sendSimulatedReading": "सिम्युलेटेड माती नोंद पाठवा",
+  "weatherTitle": "स्थानिक हवामान",
+  "weatherSource": "स्रोत: Weather API",
+  "weatherCachedLabel": "कॅश केलेले",
+  "weatherStaleLabel": "कॅश केलेले (जुने)",
+  "weatherUnavailable": "Weather API उपलब्ध नाही — तापमान, आर्द्रता व पाऊस गहाळ म्हणून नोंदवले आहेत.",
+  "lastUpdated": "शेवटचे अपडेट",
+  "soilSourceLabel": "स्रोत"
 }
