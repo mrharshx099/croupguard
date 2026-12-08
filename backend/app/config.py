@@ -1,5 +1,6 @@
 """Application configuration loaded from environment variables."""
 
+import os
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -46,5 +47,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """Return cached application settings."""
+    """Return cached application settings (skips .env when CROPGUARD_IGNORE_DOTENV=1)."""
+    if os.getenv("CROPGUARD_IGNORE_DOTENV") == "1":
+        return Settings(_env_file=None)
     return Settings()

@@ -25,13 +25,14 @@ def create_app() -> FastAPI:
     @api_v1.get("/health", response_model=HealthResponse, tags=["health"])
     def health_check() -> HealthResponse:
         """Liveness and configuration readiness check."""
+        current_settings = get_settings()
         return HealthResponse(
             status="ok",
             service="cropguard-api",
             version="0.3.0",
-            environment=settings.app_env,
+            environment=current_settings.app_env,
             firebaseConfigured=is_firebase_configured(),
-            openweatherConfigured=bool(settings.openweather_api_key.strip()),
+            openweatherConfigured=bool(current_settings.openweather_api_key.strip()),
             emulatorMode=is_emulator_mode(),
         )
 

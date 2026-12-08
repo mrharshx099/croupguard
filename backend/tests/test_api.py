@@ -248,7 +248,7 @@ def test_missing_keys_return_explicit_errors_never_fake_data(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     app.dependency_overrides.clear()
-    monkeypatch.delenv("OPENWEATHER_API_KEY", raising=False)
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "")
     monkeypatch.delenv("FIRESTORE_EMULATOR_HOST", raising=False)
     monkeypatch.delenv("FIREBASE_AUTH_EMULATOR_HOST", raising=False)
     monkeypatch.setenv("FIREBASE_CREDENTIALS_PATH", "./nonexistent-sa.json")
