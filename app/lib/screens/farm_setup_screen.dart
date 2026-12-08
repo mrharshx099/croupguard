@@ -151,7 +151,7 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                 prefixIcon: const Icon(Icons.agriculture),
               ),
               validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
             ),
             const SizedBox(height: 16),
             Text(l10n.selectCrop, style: Theme.of(context).textTheme.titleMedium),
@@ -214,7 +214,10 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Coordinates: ${_lat.toStringAsFixed(4)}, ${_lon.toStringAsFixed(4)}',
+              l10n.coordinatesLabel(
+                _lat.toStringAsFixed(4),
+                _lon.toStringAsFixed(4),
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
@@ -228,7 +231,7 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _nCtrl,
-                    decoration: const InputDecoration(labelText: 'N (kg/ha)'),
+                    decoration: InputDecoration(labelText: l10n.nitrogenLabel),
                     keyboardType: TextInputType.number,
                     validator: (v) => InputValidators.validateNpk(v, 'N'),
                   ),
@@ -237,7 +240,7 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _pCtrl,
-                    decoration: const InputDecoration(labelText: 'P (kg/ha)'),
+                    decoration: InputDecoration(labelText: l10n.phosphorusLabel),
                     keyboardType: TextInputType.number,
                     validator: (v) => InputValidators.validateNpk(v, 'P'),
                   ),
@@ -246,7 +249,7 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _kCtrl,
-                    decoration: const InputDecoration(labelText: 'K (kg/ha)'),
+                    decoration: InputDecoration(labelText: l10n.potassiumLabel),
                     keyboardType: TextInputType.number,
                     validator: (v) =>
                         InputValidators.validateNpk(v, 'K', max: 5000),

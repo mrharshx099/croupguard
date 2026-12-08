@@ -49,6 +49,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get refreshLabel => 'Refresh';
+
+  @override
   String get setupFarm => 'Farm & Crop Setup';
 
   @override
@@ -76,7 +79,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectDistrict => 'Or Select Maharashtra District';
 
   @override
+  String coordinatesLabel(String lat, String lon) {
+    return 'Coordinates: $lat, $lon';
+  }
+
+  @override
   String get soilHealthCard => 'Soil Health Card (Optional N-P-K)';
+
+  @override
+  String get nitrogenLabel => 'N (kg/ha)';
+
+  @override
+  String get phosphorusLabel => 'P (kg/ha)';
+
+  @override
+  String get potassiumLabel => 'K (kg/ha)';
 
   @override
   String get saveFarm => 'Save Farm';
@@ -94,7 +111,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairDeviceBtn => 'Pair ESP32 Sensor';
 
   @override
+  String get devicePairedSuccess => 'ESP32 sensor paired!';
+
+  @override
+  String get devicePairFailed => 'Failed to pair sensor';
+
+  @override
+  String pairedLabel(String deviceId) {
+    return 'Paired: $deviceId';
+  }
+
+  @override
+  String get requiredField => 'Required';
+
+  @override
+  String get minEightChars => 'Minimum 8 characters';
+
+  @override
   String get manualEntryTitle => 'Manual Soil Reading';
+
+  @override
+  String get enterSoilReadingHint => 'Enter soil moisture or soil pH.';
 
   @override
   String get soilMoisturePct => 'Soil Moisture (%)';
@@ -170,8 +207,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get preventiveActions => 'Preventive Actions';
 
   @override
-  String get noPreventiveActions =>
-      'No verified preventive actions entered yet.';
+  String get noPreventiveActions => 'No preventive actions entered yet.';
 
   @override
   String get dataCompleteness => 'Data completeness';
@@ -186,8 +222,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseFromGallery => 'Choose from Gallery';
 
   @override
-  String get leafModelNotReady =>
-      'Leaf image saved on backend. AI leaf model is not trained yet (Phase 6).';
+  String get comingSoonLabel => 'Coming soon';
+
+  @override
+  String get leafModelComingSoon =>
+      'Leaf image saved with your check. AI leaf analysis: Coming soon.';
+
+  @override
+  String leafImageSavedId(String imageId) {
+    return 'Saved image ID: $imageId';
+  }
+
+  @override
+  String get leafPhotoAttached => 'Leaf photo attached (AI: Coming soon)';
+
+  @override
+  String get leafPhotoSavedBadge => 'Leaf photo saved';
 
   @override
   String get consentLocationTitle => 'Location Permission';
@@ -221,10 +271,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noAssessmentsYet => 'No risk checks recorded yet.';
 
   @override
+  String get noChartScoresYet =>
+      'No numeric risk scores recorded yet (rules unconfigured or insufficient data).';
+
+  @override
   String get noAlertsYet => 'No verified High-risk alerts yet.';
 
   @override
+  String get markRead => 'Mark read';
+
+  @override
+  String sentLabel(String time) {
+    return 'Sent: $time';
+  }
+
+  @override
   String get signOut => 'Sign Out';
+
+  @override
+  String get farmerFallbackName => 'Farmer';
 
   @override
   String get cropCotton => 'Cotton';
@@ -239,10 +304,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cropGroundnut => 'Groundnut';
 
   @override
-  String get aboutPrivacy =>
-      'Your farm data is private to your account. Location and camera are used only with your consent.';
-
-  @override
   String get simulatedModeTitle => 'Simulated Soil Sensor Mode';
 
   @override
@@ -251,6 +312,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendSimulatedReading => 'Generate & Send Simulated Soil Reading';
+
+  @override
+  String simulatedReadingSaved(String moisture, String ph) {
+    return 'Simulated reading saved: Moisture $moisture%, pH $ph';
+  }
 
   @override
   String get weatherTitle => 'Local Weather';
@@ -277,4 +343,202 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soilSourceLabel => 'Source';
+
+  @override
+  String get sourceSoilSensor => 'Soil sensor';
+
+  @override
+  String get sourceManual => 'Manual';
+
+  @override
+  String get sourceSimulated => 'Simulated';
+
+  @override
+  String weatherMetricsLine(String temp, String humidity, String rain) {
+    return 'Temp: $temp °C • Humidity: $humidity% • Rain: $rain mm';
+  }
+
+  @override
+  String forecastRainAddon(String rain) {
+    return ' (48h: $rain mm)';
+  }
+
+  @override
+  String soilMetricsLine(String moisture, String ph) {
+    return 'Moisture: $moisture% • pH: $ph';
+  }
+
+  @override
+  String get stageLabel => 'Stage';
+
+  @override
+  String sourceLabel(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get aboutPrivacyTitle => 'About & Privacy';
+
+  @override
+  String get aboutPrivacySubtitle =>
+      'Project details, data ownership & disclaimers';
+
+  @override
+  String get aboutPrivacy =>
+      'Your farm data is private to your account. Location and camera are used only with your consent.';
+
+  @override
+  String get aboutProjectDescription =>
+      'CropGuard is an explainable early-warning system predicting crop disease risk using Weather API, soil readings, crop stage, and insect activity for farmers in Maharashtra.';
+
+  @override
+  String get aboutPrivacyDetails =>
+      '1. Only you can view or edit your farms, sensor readings, history, and leaf photos.\n2. Location is requested only with your consent to fetch OpenWeatherMap forecasts.\n3. Camera or gallery access is requested only with your consent when attaching a leaf photo.\n4. Unverified rules show \'Demo data, not farming advice\' until replaced with cited university advisories.';
+
+  @override
+  String get diseaseBacterialBlight => 'Bacterial Blight';
+
+  @override
+  String get diseaseAlternariaLeafSpot => 'Alternaria Leaf Spot';
+
+  @override
+  String get diseasePurpleBlotch => 'Purple Blotch';
+
+  @override
+  String get diseaseStemphyliumBlight => 'Stemphylium Blight';
+
+  @override
+  String get diseaseLeafBlotch => 'Leaf Blotch';
+
+  @override
+  String get diseaseRhizomeRot => 'Rhizome Rot';
+
+  @override
+  String get diseaseEarlyLeafSpot => 'Early Leaf Spot (Tikka)';
+
+  @override
+  String get diseaseLateLeafSpot => 'Late Leaf Spot (Tikka)';
+
+  @override
+  String get diseaseRust => 'Rust';
+
+  @override
+  String get paramAirTemp => 'Air Temperature';
+
+  @override
+  String get paramAirHumidity => 'Air Relative Humidity';
+
+  @override
+  String get paramRain24h => '24h Rainfall';
+
+  @override
+  String get paramForecastHumidity => '48h Forecast Max Humidity';
+
+  @override
+  String get paramForecastRain => '48h Forecast Rainfall';
+
+  @override
+  String get paramSoilMoisture => 'Soil Moisture';
+
+  @override
+  String get paramSoilPh => 'Soil pH';
+
+  @override
+  String get paramSoilN => 'Soil Nitrogen (N)';
+
+  @override
+  String get paramSoilP => 'Soil Phosphorus (P)';
+
+  @override
+  String get paramSoilK => 'Soil Potassium (K)';
+
+  @override
+  String get paramCropStage => 'Crop Growth Stage';
+
+  @override
+  String get paramLeafMatch => 'Leaf Photo CNN Match';
+
+  @override
+  String get pestWhitefly => 'Whitefly Activity';
+
+  @override
+  String get pestBollworm => 'Bollworm Activity';
+
+  @override
+  String get pestJassid => 'Jassid Activity';
+
+  @override
+  String get pestThrips => 'Thrips Activity';
+
+  @override
+  String get pestCaterpillar => 'Caterpillar Activity';
+
+  @override
+  String get pestRhizomeFly => 'Rhizome Fly Activity';
+
+  @override
+  String get pestShootBorer => 'Shoot Borer Activity';
+
+  @override
+  String get pestAphid => 'Aphid Activity';
+
+  @override
+  String get pestLeafMiner => 'Leaf Miner Activity';
+
+  @override
+  String get stagePreSowing => 'Pre-sowing';
+
+  @override
+  String get stageEstablishment => 'Establishment';
+
+  @override
+  String get stageVegetative => 'Vegetative';
+
+  @override
+  String get stageReproductive => 'Reproductive';
+
+  @override
+  String get stageMaturity => 'Maturity';
+
+  @override
+  String riskSummaryText(
+    String disease,
+    String level,
+    String score,
+    int matchedCount,
+    int unmatchedCount,
+    String completeness,
+  ) {
+    return '$disease: $level ($score/100) — $matchedCount matched, $unmatchedCount unmatched ($completeness% data)';
+  }
+
+  @override
+  String insufficientSummaryText(String disease, String completeness) {
+    return 'Not enough data for $disease: $completeness% of rule weight available (minimum 50% required).';
+  }
+
+  @override
+  String noRulesConfiguredSummaryText(String disease) {
+    return 'No configured rules exist for $disease yet.';
+  }
+
+  @override
+  String paramMatchedReason(String label, String actual, String expected) {
+    return '$label is $actual, within favourable range ($expected).';
+  }
+
+  @override
+  String paramUnmatchedReason(String label, String actual, String expected) {
+    return '$label is $actual, outside favourable range ($expected).';
+  }
+
+  @override
+  String paramMissingReason(String label) {
+    return '$label is missing, so it was excluded rather than treated as safe.';
+  }
+
+  @override
+  String paramNotConfiguredReason(String label) {
+    return '$label rule is not configured yet.';
+  }
 }

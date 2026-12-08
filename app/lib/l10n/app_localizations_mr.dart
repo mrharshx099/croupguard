@@ -49,6 +49,9 @@ class AppLocalizationsMr extends AppLocalizations {
   String get settings => 'सेटिंग्ज';
 
   @override
+  String get refreshLabel => 'रीफ्रेश';
+
+  @override
   String get setupFarm => 'शेत आणि पीक माहिती';
 
   @override
@@ -76,7 +79,21 @@ class AppLocalizationsMr extends AppLocalizations {
   String get selectDistrict => 'किंवा महाराष्ट्रातील जिल्हा निवडा';
 
   @override
+  String coordinatesLabel(String lat, String lon) {
+    return 'अक्षांश/रेखांश: $lat, $lon';
+  }
+
+  @override
   String get soilHealthCard => 'मृदा आरोग्य पत्रिका (N-P-K ऐच्छिक)';
+
+  @override
+  String get nitrogenLabel => 'N (kg/ha)';
+
+  @override
+  String get phosphorusLabel => 'P (kg/ha)';
+
+  @override
+  String get potassiumLabel => 'K (kg/ha)';
 
   @override
   String get saveFarm => 'शेत जतन करा';
@@ -94,7 +111,27 @@ class AppLocalizationsMr extends AppLocalizations {
   String get pairDeviceBtn => 'ESP32 सेन्सर जोडा';
 
   @override
+  String get devicePairedSuccess => 'ESP32 सेन्सर जोडला गेला!';
+
+  @override
+  String get devicePairFailed => 'सेन्सर जोडणे अयशस्वी';
+
+  @override
+  String pairedLabel(String deviceId) {
+    return 'जोडलेले: $deviceId';
+  }
+
+  @override
+  String get requiredField => 'आवश्यक आहे';
+
+  @override
+  String get minEightChars => 'किमान ८ अक्षरे आवश्यक';
+
+  @override
   String get manualEntryTitle => 'हाताने माती माहिती भरा';
+
+  @override
+  String get enterSoilReadingHint => 'मातीतील ओलावा किंवा pH भरा.';
 
   @override
   String get soilMoisturePct => 'मातीतील ओलावा (%)';
@@ -170,7 +207,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get preventiveActions => 'प्रतिबंधात्मक उपाय';
 
   @override
-  String get noPreventiveActions => 'अद्याप प्रमाणित उपाय नोंदवलेले नाहीत.';
+  String get noPreventiveActions => 'अद्याप उपाय नोंदवलेले नाहीत.';
 
   @override
   String get dataCompleteness => 'माहिती पूर्णता';
@@ -185,8 +222,22 @@ class AppLocalizationsMr extends AppLocalizations {
   String get chooseFromGallery => 'गॅलरीतून निवडा';
 
   @override
-  String get leafModelNotReady =>
-      'पानाचा फोटो जतन झाला आहे. AI मॉडेल टप्पा ६ मध्ये जोडले जाईल.';
+  String get comingSoonLabel => 'लवकरच येत आहे';
+
+  @override
+  String get leafModelComingSoon =>
+      'पानाचा फोटो तपासणीसोबत जतन केला आहे. AI विश्लेषण: लवकरच येत आहे.';
+
+  @override
+  String leafImageSavedId(String imageId) {
+    return 'जतन केलेला फोटो ID: $imageId';
+  }
+
+  @override
+  String get leafPhotoAttached => 'पानाचा फोटो जोडला (AI: लवकरच येत आहे)';
+
+  @override
+  String get leafPhotoSavedBadge => 'पानाचा फोटो जतन';
 
   @override
   String get consentLocationTitle => 'ठिकाण परवानगी';
@@ -219,10 +270,25 @@ class AppLocalizationsMr extends AppLocalizations {
   String get noAssessmentsYet => 'अद्याप कोणतीही तपासणी नाही.';
 
   @override
+  String get noChartScoresYet =>
+      'अद्याप कोणतेही धोका गुण नाहीत (नियम अपूर्ण किंवा माहिती कमी).';
+
+  @override
   String get noAlertsYet => 'अद्याप कोणतीही उच्च-धोक्याची सूचना नाही.';
 
   @override
+  String get markRead => 'वाचले म्हणून खूण करा';
+
+  @override
+  String sentLabel(String time) {
+    return 'पाठवले: $time';
+  }
+
+  @override
   String get signOut => 'साइन आउट';
+
+  @override
+  String get farmerFallbackName => 'शेतकरी';
 
   @override
   String get cropCotton => 'कापूस';
@@ -237,10 +303,6 @@ class AppLocalizationsMr extends AppLocalizations {
   String get cropGroundnut => 'भुईमूग';
 
   @override
-  String get aboutPrivacy =>
-      'तुमची शेत माहिती सुरक्षित आहे. ठिकाण आणि कॅमेरा तुमच्या संमतीनेच वापरले जातात.';
-
-  @override
   String get simulatedModeTitle => 'सिम्युलेटेड माती सेन्सर मोड';
 
   @override
@@ -249,6 +311,11 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get sendSimulatedReading => 'सिम्युलेटेड माती नोंद पाठवा';
+
+  @override
+  String simulatedReadingSaved(String moisture, String ph) {
+    return 'सिम्युलेटेड नोंद जतन: ओलावा $moisture%, pH $ph';
+  }
 
   @override
   String get weatherTitle => 'स्थानिक हवामान';
@@ -275,4 +342,201 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get soilSourceLabel => 'स्रोत';
+
+  @override
+  String get sourceSoilSensor => 'माती सेन्सर';
+
+  @override
+  String get sourceManual => 'हाताने भरलेले';
+
+  @override
+  String get sourceSimulated => 'सिम्युलेटेड';
+
+  @override
+  String weatherMetricsLine(String temp, String humidity, String rain) {
+    return 'तापमान: $temp °C • आर्द्रता: $humidity% • पाऊस: $rain mm';
+  }
+
+  @override
+  String forecastRainAddon(String rain) {
+    return ' (४८ तास: $rain mm)';
+  }
+
+  @override
+  String soilMetricsLine(String moisture, String ph) {
+    return 'ओलावा: $moisture% • pH: $ph';
+  }
+
+  @override
+  String get stageLabel => 'अवस्था';
+
+  @override
+  String sourceLabel(String source) {
+    return 'स्रोत: $source';
+  }
+
+  @override
+  String get aboutPrivacyTitle => 'माहिती आणि गोपनीयता';
+
+  @override
+  String get aboutPrivacySubtitle => 'प्रकल्प माहिती, डेटा सुरक्षा आणि अटी';
+
+  @override
+  String get aboutPrivacy =>
+      'तुमची शेत माहिती सुरक्षित आहे. ठिकाण आणि कॅमेरा तुमच्या संमतीनेच वापरले जातात.';
+
+  @override
+  String get aboutProjectDescription =>
+      'क्रॉपगार्ड ही महाराष्ट्रातील शेतकऱ्यांसाठी Weather API, माती नोंदी, पीक अवस्था आणि कीड निरीक्षणावरून रोग धोका सांगणारी पूर्वइशारा प्रणाली आहे.';
+
+  @override
+  String get aboutPrivacyDetails =>
+      '१. तुमचे शेत, नोंदी, इतिहास आणि पानाचे फोटो फक्त तुमच्या खात्यासाठी खाजगी आहेत.\n२. स्थानिक हवामान अंदाजासाठी फक्त तुमच्या संमतीने ठिकाण वापरले जाते.\n३. पानाचा फोटो जोडताना फक्त तुमच्या संमतीने कॅमेरा/गॅलरी वापरली जाते.\n४. प्रमाणित कृषी सल्ला मिळेपर्यंत अप्रमाणीकृत नियमांवर \'डेमो डेटा, शेती सल्ला नाही\' अशी सूचना दिसते.';
+
+  @override
+  String get diseaseBacterialBlight => 'करपा (जिवाणूजन्य करपा)';
+
+  @override
+  String get diseaseAlternariaLeafSpot => 'अल्टरनेरिया पानांवरील ठिपके';
+
+  @override
+  String get diseasePurpleBlotch => 'जांभळा करपा';
+
+  @override
+  String get diseaseStemphyliumBlight => 'स्टेम्फिलियम करपा';
+
+  @override
+  String get diseaseLeafBlotch => 'पानांवरील करपा';
+
+  @override
+  String get diseaseRhizomeRot => 'कंदकुज';
+
+  @override
+  String get diseaseEarlyLeafSpot => 'लवकर येणारा टिक्का रोग';
+
+  @override
+  String get diseaseLateLeafSpot => 'उशिरा येणारा टिक्का रोग';
+
+  @override
+  String get diseaseRust => 'तांबेरा';
+
+  @override
+  String get paramAirTemp => 'हवेचे तापमान';
+
+  @override
+  String get paramAirHumidity => 'हवेतील आर्द्रता';
+
+  @override
+  String get paramRain24h => '२४ तासांचा पाऊस';
+
+  @override
+  String get paramForecastHumidity => '४८ तास कमाल आर्द्रता अंदाज';
+
+  @override
+  String get paramForecastRain => '४८ तास पाऊस अंदाज';
+
+  @override
+  String get paramSoilMoisture => 'मातीतील ओलावा';
+
+  @override
+  String get paramSoilPh => 'मातीचा सामू (pH)';
+
+  @override
+  String get paramSoilN => 'मातीतील नत्र (N)';
+
+  @override
+  String get paramSoilP => 'मातीतील स्फुरद (P)';
+
+  @override
+  String get paramSoilK => 'मातीतील पालाश (K)';
+
+  @override
+  String get paramCropStage => 'पीक वाढीची अवस्था';
+
+  @override
+  String get paramLeafMatch => 'पानाचा फोटो CNN जुळणी';
+
+  @override
+  String get pestWhitefly => 'पांढरी माशी प्रादुर्भाव';
+
+  @override
+  String get pestBollworm => 'बोंडअळी प्रादुर्भाव';
+
+  @override
+  String get pestJassid => 'तुडतुडे प्रादुर्भाव';
+
+  @override
+  String get pestThrips => 'फुलकिडे प्रादुर्भाव';
+
+  @override
+  String get pestCaterpillar => 'अळी प्रादुर्भाव';
+
+  @override
+  String get pestRhizomeFly => 'कंदमाशी प्रादुर्भाव';
+
+  @override
+  String get pestShootBorer => 'शेंडा अळी प्रादुर्भाव';
+
+  @override
+  String get pestAphid => 'मावा प्रादुर्भाव';
+
+  @override
+  String get pestLeafMiner => 'पाने पोखरणारी अळी';
+
+  @override
+  String get stagePreSowing => 'पेरणीपूर्व';
+
+  @override
+  String get stageEstablishment => 'उगवण अवस्था';
+
+  @override
+  String get stageVegetative => 'शाखीय वाढ';
+
+  @override
+  String get stageReproductive => 'फुलोरा व फलधारणा';
+
+  @override
+  String get stageMaturity => 'पक्वता अवस्था';
+
+  @override
+  String riskSummaryText(
+    String disease,
+    String level,
+    String score,
+    int matchedCount,
+    int unmatchedCount,
+    String completeness,
+  ) {
+    return '$disease: $level ($score/100) — $matchedCount जुळणारे, $unmatchedCount न जुळणारे ($completeness% माहिती)';
+  }
+
+  @override
+  String insufficientSummaryText(String disease, String completeness) {
+    return '$disease साठी पुरेशी माहिती नाही: $completeness% माहिती उपलब्ध (किमान ५०% आवश्यक).';
+  }
+
+  @override
+  String noRulesConfiguredSummaryText(String disease) {
+    return '$disease साठी अद्याप नियम सेट केलेले नाहीत.';
+  }
+
+  @override
+  String paramMatchedReason(String label, String actual, String expected) {
+    return '$label $actual आहे, जे अनुकूल मर्यादेत ($expected) आहे.';
+  }
+
+  @override
+  String paramUnmatchedReason(String label, String actual, String expected) {
+    return '$label $actual आहे, जे अनुकूल मर्यादेबाहेर ($expected) आहे.';
+  }
+
+  @override
+  String paramMissingReason(String label) {
+    return '$label उपलब्ध नाही, त्यामुळे सुरक्षित न मानता वगळले आहे.';
+  }
+
+  @override
+  String paramNotConfiguredReason(String label) {
+    return '$label साठी नियम अद्याप सेट केलेला नाही.';
+  }
 }

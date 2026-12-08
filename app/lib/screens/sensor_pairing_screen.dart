@@ -35,6 +35,7 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
 
   Future<void> _pairEsp32() async {
     if (!_pairFormKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context)!;
     final state = context.read<AppState>();
     final ok = await state.pairEsp32(
       farmId: widget.farm.farmId,
@@ -44,18 +45,23 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ok ? 'ESP32 sensor paired!' : (state.errorMessage ?? 'Failed')),
+        content: Text(
+          ok
+              ? l10n.devicePairedSuccess
+              : (state.errorMessage ?? l10n.devicePairFailed),
+        ),
       ),
     );
   }
 
   Future<void> _saveManual() async {
     if (!_manualFormKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context)!;
     final moisture = double.tryParse(_moistureCtrl.text.trim());
     final ph = double.tryParse(_phCtrl.text.trim());
     if (moisture == null && ph == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter soil moisture or soil pH.')),
+        SnackBar(content: Text(l10n.enterSoilReadingHint)),
       );
       return;
     }
@@ -77,6 +83,7 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
   }
 
   Future<void> _sendSimulated() async {
+    final l10n = AppLocalizations.of(context)!;
     final state = context.read<AppState>();
     final sample = await state.sendSimulatedSoilReading(
       farmId: widget.farm.farmId,
@@ -86,7 +93,10 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Simulated reading saved: Moisture ${sample.soilMoisturePct}%, pH ${sample.soilPh}',
+            l10n.simulatedReadingSaved(
+              sample.soilMoisturePct.toString(),
+              sample.soilPh.toString(),
+            ),
           ),
         ),
       );
@@ -162,9 +172,11 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                         children: [
                           const Icon(Icons.edit_note, size: 28),
                           const SizedBox(width: 8),
-                          Text(
-                            l10n.manualEntryTitle,
-                            style: Theme.of(context).textTheme.titleLarge,
+                          Expanded(
+                            child: Text(
+                              l10n.manualEntryTitle,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
                           ),
                         ],
                       ),
@@ -226,7 +238,9 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                         const SizedBox(height: 8),
                         Chip(
                           avatar: const Icon(Icons.link),
-                          label: Text('Paired: ${widget.farm.pairedDeviceId}'),
+                          label: Text(
+                            l10n.pairedLabel(widget.farm.pairedDeviceId!),
+                          ),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -236,8 +250,9 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                           labelText: l10n.esp32DeviceId,
                           prefixIcon: const Icon(Icons.memory),
                         ),
-                        validator: (v) =>
-                            (v == null || v.trim().length < 3) ? 'Required' : null,
+                        validator: (v) => (v == null || v.trim().length < 3)
+                            ? l10n.requiredField
+                            : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -247,8 +262,9 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                           prefixIcon: const Icon(Icons.key),
                         ),
                         obscureText: true,
-                        validator: (v) =>
-                            (v == null || v.trim().length < 8) ? 'Min 8 chars' : null,
+                        validator: (v) => (v == null || v.trim().length < 8)
+                            ? l10n.minEightChars
+                            : null,
                       ),
                       const SizedBox(height: 16),
                       OutlinedButton.icon(

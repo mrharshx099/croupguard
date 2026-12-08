@@ -178,6 +178,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @refreshLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshLabel;
+
   /// No description provided for @setupFarm.
   ///
   /// In en, this message translates to:
@@ -232,11 +238,35 @@ abstract class AppLocalizations {
   /// **'Or Select Maharashtra District'**
   String get selectDistrict;
 
+  /// No description provided for @coordinatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinates: {lat}, {lon}'**
+  String coordinatesLabel(String lat, String lon);
+
   /// No description provided for @soilHealthCard.
   ///
   /// In en, this message translates to:
   /// **'Soil Health Card (Optional N-P-K)'**
   String get soilHealthCard;
+
+  /// No description provided for @nitrogenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'N (kg/ha)'**
+  String get nitrogenLabel;
+
+  /// No description provided for @phosphorusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'P (kg/ha)'**
+  String get phosphorusLabel;
+
+  /// No description provided for @potassiumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'K (kg/ha)'**
+  String get potassiumLabel;
 
   /// No description provided for @saveFarm.
   ///
@@ -268,11 +298,47 @@ abstract class AppLocalizations {
   /// **'Pair ESP32 Sensor'**
   String get pairDeviceBtn;
 
+  /// No description provided for @devicePairedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'ESP32 sensor paired!'**
+  String get devicePairedSuccess;
+
+  /// No description provided for @devicePairFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to pair sensor'**
+  String get devicePairFailed;
+
+  /// No description provided for @pairedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired: {deviceId}'**
+  String pairedLabel(String deviceId);
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requiredField;
+
+  /// No description provided for @minEightChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum 8 characters'**
+  String get minEightChars;
+
   /// No description provided for @manualEntryTitle.
   ///
   /// In en, this message translates to:
   /// **'Manual Soil Reading'**
   String get manualEntryTitle;
+
+  /// No description provided for @enterSoilReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter soil moisture or soil pH.'**
+  String get enterSoilReadingHint;
 
   /// No description provided for @soilMoisturePct.
   ///
@@ -421,7 +487,7 @@ abstract class AppLocalizations {
   /// No description provided for @noPreventiveActions.
   ///
   /// In en, this message translates to:
-  /// **'No verified preventive actions entered yet.'**
+  /// **'No preventive actions entered yet.'**
   String get noPreventiveActions;
 
   /// No description provided for @dataCompleteness.
@@ -448,11 +514,35 @@ abstract class AppLocalizations {
   /// **'Choose from Gallery'**
   String get chooseFromGallery;
 
-  /// No description provided for @leafModelNotReady.
+  /// No description provided for @comingSoonLabel.
   ///
   /// In en, this message translates to:
-  /// **'Leaf image saved on backend. AI leaf model is not trained yet (Phase 6).'**
-  String get leafModelNotReady;
+  /// **'Coming soon'**
+  String get comingSoonLabel;
+
+  /// No description provided for @leafModelComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf image saved with your check. AI leaf analysis: Coming soon.'**
+  String get leafModelComingSoon;
+
+  /// No description provided for @leafImageSavedId.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved image ID: {imageId}'**
+  String leafImageSavedId(String imageId);
+
+  /// No description provided for @leafPhotoAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf photo attached (AI: Coming soon)'**
+  String get leafPhotoAttached;
+
+  /// No description provided for @leafPhotoSavedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf photo saved'**
+  String get leafPhotoSavedBadge;
 
   /// No description provided for @consentLocationTitle.
   ///
@@ -508,17 +598,41 @@ abstract class AppLocalizations {
   /// **'No risk checks recorded yet.'**
   String get noAssessmentsYet;
 
+  /// No description provided for @noChartScoresYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No numeric risk scores recorded yet (rules unconfigured or insufficient data).'**
+  String get noChartScoresYet;
+
   /// No description provided for @noAlertsYet.
   ///
   /// In en, this message translates to:
   /// **'No verified High-risk alerts yet.'**
   String get noAlertsYet;
 
+  /// No description provided for @markRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read'**
+  String get markRead;
+
+  /// No description provided for @sentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent: {time}'**
+  String sentLabel(String time);
+
   /// No description provided for @signOut.
   ///
   /// In en, this message translates to:
   /// **'Sign Out'**
   String get signOut;
+
+  /// No description provided for @farmerFallbackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer'**
+  String get farmerFallbackName;
 
   /// No description provided for @cropCotton.
   ///
@@ -544,12 +658,6 @@ abstract class AppLocalizations {
   /// **'Groundnut'**
   String get cropGroundnut;
 
-  /// No description provided for @aboutPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Your farm data is private to your account. Location and camera are used only with your consent.'**
-  String get aboutPrivacy;
-
   /// No description provided for @simulatedModeTitle.
   ///
   /// In en, this message translates to:
@@ -567,6 +675,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Generate & Send Simulated Soil Reading'**
   String get sendSimulatedReading;
+
+  /// No description provided for @simulatedReadingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated reading saved: Moisture {moisture}%, pH {ph}'**
+  String simulatedReadingSaved(String moisture, String ph);
 
   /// No description provided for @weatherTitle.
   ///
@@ -615,6 +729,343 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Source'**
   String get soilSourceLabel;
+
+  /// No description provided for @sourceSoilSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil sensor'**
+  String get sourceSoilSensor;
+
+  /// No description provided for @sourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get sourceManual;
+
+  /// No description provided for @sourceSimulated.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get sourceSimulated;
+
+  /// No description provided for @weatherMetricsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain} mm'**
+  String weatherMetricsLine(String temp, String humidity, String rain);
+
+  /// No description provided for @forecastRainAddon.
+  ///
+  /// In en, this message translates to:
+  /// **' (48h: {rain} mm)'**
+  String forecastRainAddon(String rain);
+
+  /// No description provided for @soilMetricsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Moisture: {moisture}% • pH: {ph}'**
+  String soilMetricsLine(String moisture, String ph);
+
+  /// No description provided for @stageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage'**
+  String get stageLabel;
+
+  /// No description provided for @sourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String sourceLabel(String source);
+
+  /// No description provided for @aboutPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About & Privacy'**
+  String get aboutPrivacyTitle;
+
+  /// No description provided for @aboutPrivacySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Project details, data ownership & disclaimers'**
+  String get aboutPrivacySubtitle;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your farm data is private to your account. Location and camera are used only with your consent.'**
+  String get aboutPrivacy;
+
+  /// No description provided for @aboutProjectDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'CropGuard is an explainable early-warning system predicting crop disease risk using Weather API, soil readings, crop stage, and insect activity for farmers in Maharashtra.'**
+  String get aboutProjectDescription;
+
+  /// No description provided for @aboutPrivacyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Only you can view or edit your farms, sensor readings, history, and leaf photos.\n2. Location is requested only with your consent to fetch OpenWeatherMap forecasts.\n3. Camera or gallery access is requested only with your consent when attaching a leaf photo.\n4. Unverified rules show \'Demo data, not farming advice\' until replaced with cited university advisories.'**
+  String get aboutPrivacyDetails;
+
+  /// No description provided for @diseaseBacterialBlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bacterial Blight'**
+  String get diseaseBacterialBlight;
+
+  /// No description provided for @diseaseAlternariaLeafSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternaria Leaf Spot'**
+  String get diseaseAlternariaLeafSpot;
+
+  /// No description provided for @diseasePurpleBlotch.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple Blotch'**
+  String get diseasePurpleBlotch;
+
+  /// No description provided for @diseaseStemphyliumBlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Stemphylium Blight'**
+  String get diseaseStemphyliumBlight;
+
+  /// No description provided for @diseaseLeafBlotch.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf Blotch'**
+  String get diseaseLeafBlotch;
+
+  /// No description provided for @diseaseRhizomeRot.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhizome Rot'**
+  String get diseaseRhizomeRot;
+
+  /// No description provided for @diseaseEarlyLeafSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Early Leaf Spot (Tikka)'**
+  String get diseaseEarlyLeafSpot;
+
+  /// No description provided for @diseaseLateLeafSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Late Leaf Spot (Tikka)'**
+  String get diseaseLateLeafSpot;
+
+  /// No description provided for @diseaseRust.
+  ///
+  /// In en, this message translates to:
+  /// **'Rust'**
+  String get diseaseRust;
+
+  /// No description provided for @paramAirTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Air Temperature'**
+  String get paramAirTemp;
+
+  /// No description provided for @paramAirHumidity.
+  ///
+  /// In en, this message translates to:
+  /// **'Air Relative Humidity'**
+  String get paramAirHumidity;
+
+  /// No description provided for @paramRain24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24h Rainfall'**
+  String get paramRain24h;
+
+  /// No description provided for @paramForecastHumidity.
+  ///
+  /// In en, this message translates to:
+  /// **'48h Forecast Max Humidity'**
+  String get paramForecastHumidity;
+
+  /// No description provided for @paramForecastRain.
+  ///
+  /// In en, this message translates to:
+  /// **'48h Forecast Rainfall'**
+  String get paramForecastRain;
+
+  /// No description provided for @paramSoilMoisture.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Moisture'**
+  String get paramSoilMoisture;
+
+  /// No description provided for @paramSoilPh.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil pH'**
+  String get paramSoilPh;
+
+  /// No description provided for @paramSoilN.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Nitrogen (N)'**
+  String get paramSoilN;
+
+  /// No description provided for @paramSoilP.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Phosphorus (P)'**
+  String get paramSoilP;
+
+  /// No description provided for @paramSoilK.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Potassium (K)'**
+  String get paramSoilK;
+
+  /// No description provided for @paramCropStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Growth Stage'**
+  String get paramCropStage;
+
+  /// No description provided for @paramLeafMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf Photo CNN Match'**
+  String get paramLeafMatch;
+
+  /// No description provided for @pestWhitefly.
+  ///
+  /// In en, this message translates to:
+  /// **'Whitefly Activity'**
+  String get pestWhitefly;
+
+  /// No description provided for @pestBollworm.
+  ///
+  /// In en, this message translates to:
+  /// **'Bollworm Activity'**
+  String get pestBollworm;
+
+  /// No description provided for @pestJassid.
+  ///
+  /// In en, this message translates to:
+  /// **'Jassid Activity'**
+  String get pestJassid;
+
+  /// No description provided for @pestThrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Thrips Activity'**
+  String get pestThrips;
+
+  /// No description provided for @pestCaterpillar.
+  ///
+  /// In en, this message translates to:
+  /// **'Caterpillar Activity'**
+  String get pestCaterpillar;
+
+  /// No description provided for @pestRhizomeFly.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhizome Fly Activity'**
+  String get pestRhizomeFly;
+
+  /// No description provided for @pestShootBorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoot Borer Activity'**
+  String get pestShootBorer;
+
+  /// No description provided for @pestAphid.
+  ///
+  /// In en, this message translates to:
+  /// **'Aphid Activity'**
+  String get pestAphid;
+
+  /// No description provided for @pestLeafMiner.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf Miner Activity'**
+  String get pestLeafMiner;
+
+  /// No description provided for @stagePreSowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-sowing'**
+  String get stagePreSowing;
+
+  /// No description provided for @stageEstablishment.
+  ///
+  /// In en, this message translates to:
+  /// **'Establishment'**
+  String get stageEstablishment;
+
+  /// No description provided for @stageVegetative.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetative'**
+  String get stageVegetative;
+
+  /// No description provided for @stageReproductive.
+  ///
+  /// In en, this message translates to:
+  /// **'Reproductive'**
+  String get stageReproductive;
+
+  /// No description provided for @stageMaturity.
+  ///
+  /// In en, this message translates to:
+  /// **'Maturity'**
+  String get stageMaturity;
+
+  /// No description provided for @riskSummaryText.
+  ///
+  /// In en, this message translates to:
+  /// **'{disease}: {level} ({score}/100) — {matchedCount} matched, {unmatchedCount} unmatched ({completeness}% data)'**
+  String riskSummaryText(
+    String disease,
+    String level,
+    String score,
+    int matchedCount,
+    int unmatchedCount,
+    String completeness,
+  );
+
+  /// No description provided for @insufficientSummaryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data for {disease}: {completeness}% of rule weight available (minimum 50% required).'**
+  String insufficientSummaryText(String disease, String completeness);
+
+  /// No description provided for @noRulesConfiguredSummaryText.
+  ///
+  /// In en, this message translates to:
+  /// **'No configured rules exist for {disease} yet.'**
+  String noRulesConfiguredSummaryText(String disease);
+
+  /// No description provided for @paramMatchedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is {actual}, within favourable range ({expected}).'**
+  String paramMatchedReason(String label, String actual, String expected);
+
+  /// No description provided for @paramUnmatchedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is {actual}, outside favourable range ({expected}).'**
+  String paramUnmatchedReason(String label, String actual, String expected);
+
+  /// No description provided for @paramMissingReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is missing, so it was excluded rather than treated as safe.'**
+  String paramMissingReason(String label);
+
+  /// No description provided for @paramNotConfiguredReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} rule is not configured yet.'**
+  String paramNotConfiguredReason(String label);
 }
 
 class _AppLocalizationsDelegate

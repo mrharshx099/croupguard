@@ -704,6 +704,10 @@ def test_temperature_reads_from_weather_and_stale_cache_is_labeled(
     assert body["weatherSnapshot"]["stale"] is True
     assert body["weatherSnapshot"]["fetchedAt"] is not None
     assert body["results"][0]["matched"][0]["actual_value"] == 27.0
+    assert body["results"][0]["matched"][0]["key"] == "air_temp_c"
+    assert "reason" not in body["results"][0]["matched"][0]
+    assert "summary_reason" not in body["results"][0]
+    assert "preventive_actions_localized" in body["results"][0]
     assert body["results"][0]["score"] == 100.0
 
 

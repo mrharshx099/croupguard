@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../state/app_state.dart';
 
 class AlertsScreen extends StatelessWidget {
@@ -39,6 +40,8 @@ class AlertsScreen extends StatelessWidget {
       itemCount: alerts.length,
       itemBuilder: (ctx, i) {
         final alert = alerts[i];
+        final diseaseTitle =
+            LocalizedRiskText.diseaseName(l10n, alert.diseaseId);
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
           child: ListTile(
@@ -48,18 +51,18 @@ class AlertsScreen extends StatelessWidget {
               size: 32,
             ),
             title: Text(
-              '${alert.diseaseId} • ${alert.score?.toStringAsFixed(0) ?? '--'}/100',
+              '$diseaseTitle • ${alert.score?.toStringAsFixed(0) ?? '--'}/100',
               style: TextStyle(
                 fontWeight: alert.read ? FontWeight.normal : FontWeight.bold,
               ),
             ),
-            subtitle: Text('Sent: ${alert.sentAt ?? ''}'),
+            subtitle: Text(l10n.sentLabel(alert.sentAt ?? '')),
             trailing: alert.read
                 ? const Icon(Icons.done_all, color: Colors.green)
                 : TextButton(
                     onPressed: () =>
                         state.markAlertRead(farm.farmId, alert.alertId),
-                    child: const Text('Mark read'),
+                    child: Text(l10n.markRead),
                   ),
           ),
         );

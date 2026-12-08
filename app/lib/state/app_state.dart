@@ -34,6 +34,7 @@ class AppState extends ChangeNotifier {
   AssessmentModel? _latestAssessment;
   List<AssessmentModel> _assessmentsHistory = [];
   List<AlertModel> _alerts = [];
+  String? _attachedLeafImageId;
 
   bool _isBusy = false;
   String? _errorMessage;
@@ -77,6 +78,7 @@ class AppState extends ChangeNotifier {
   AssessmentModel? get latestAssessment => _latestAssessment;
   List<AssessmentModel> get assessmentsHistory => _assessmentsHistory;
   List<AlertModel> get alerts => _alerts;
+  String? get attachedLeafImageId => _attachedLeafImageId;
   bool get isBusy => _isBusy;
   String? get errorMessage => _errorMessage;
   bool get isSpeaking => _isSpeaking;
@@ -189,6 +191,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> selectFarm(String farmId) async {
     _selectedFarmId = farmId;
+    _attachedLeafImageId = null;
     notifyListeners();
     if (_user == null) return;
     _setBusy(true);
@@ -335,6 +338,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void attachLeafImage(String? imageId) {
+    _attachedLeafImageId = imageId;
+    notifyListeners();
+  }
+
   Future<AssessmentModel?> runRiskCheck({
     required String farmId,
     required Map<String, String> insectReports,
@@ -344,13 +352,15 @@ class AppState extends ChangeNotifier {
     _errorMessage = null;
     try {
       final token = await authRepo.getIdToken();
+      final effectiveLeafId = leafImageId ?? _attachedLeafImageId;
       final result = await apiClient.runAssessment(
         _backendUrl,
         token,
         farmId,
         insectReports: insectReports,
-        leafImageId: leafImageId,
+        leafImageId: effectiveLeafId,
       );
+      _attachedLeafImageId = null;
       _latestAssessment = result;
       await cacheService.cacheLastAssessment(farmId, result);
       await _loadFarmDetails(token, farmId);
@@ -374,7 +384,7 @@ class AppState extends ChangeNotifier {
     _errorMessage = null;
     try {
       final token = await authRepo.getIdToken();
-      return await apiClient.uploadLeafPhoto(
+      final res = await apiClient.uploadLeafPhoto(
         _backendUrl,
         token,
         farmId,
@@ -382,6 +392,12 @@ class AppState extends ChangeNotifier {
         bytes: bytes,
         filename: filename,
       );
+      final id = res['imageId']?.toString();
+      if (id != null && id.isNotEmpty) {
+        _attachedLeafImageId = id;
+        notifyListeners();
+      }
+      return res;
     } catch (e) {
       _errorMessage = e.toString();
       return null;

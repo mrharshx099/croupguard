@@ -107,6 +107,10 @@ class ParameterEvaluation:
     weight: Optional[float]
     expected: str
     reason: str
+    param_type: ParameterType = "numeric"
+    min_value: Optional[float] = None
+    max_value: Optional[float] = None
+    favourable_values: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -171,6 +175,10 @@ class RiskFusionEngine:
                             f"{param.label} rule is not configured yet "
                             "(favourable range or weight missing)."
                         ),
+                        param_type=param.param_type,
+                        min_value=param.min_value,
+                        max_value=param.max_value,
+                        favourable_values=param.favourable_values,
                     )
                 )
                 continue
@@ -196,6 +204,10 @@ class RiskFusionEngine:
                             f"{param.label} reading is missing, so it was "
                             "excluded rather than treated as safe."
                         ),
+                        param_type=param.param_type,
+                        min_value=param.min_value,
+                        max_value=param.max_value,
+                        favourable_values=param.favourable_values,
                     )
                 )
                 continue
@@ -214,6 +226,10 @@ class RiskFusionEngine:
                         weight=weight,
                         expected=param.expected_description(),
                         reason=eval_reason,
+                        param_type=param.param_type,
+                        min_value=param.min_value,
+                        max_value=param.max_value,
+                        favourable_values=param.favourable_values,
                     )
                 )
             else:
@@ -227,6 +243,10 @@ class RiskFusionEngine:
                         weight=weight,
                         expected=param.expected_description(),
                         reason=eval_reason,
+                        param_type=param.param_type,
+                        min_value=param.min_value,
+                        max_value=param.max_value,
+                        favourable_values=param.favourable_values,
                     )
                 )
 

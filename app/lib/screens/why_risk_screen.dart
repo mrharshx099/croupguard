@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../models/assessment_model.dart';
 import '../state/app_state.dart';
 import '../widgets/risk_badge.dart';
@@ -11,19 +12,19 @@ class WhyRiskScreen extends StatelessWidget {
 
   const WhyRiskScreen({super.key, required this.result});
 
-  String _buildSpeechText(AppLocalizations l10n) {
+  String _buildSpeechText(AppLocalizations l10n, String lang) {
     final buffer = StringBuffer();
-    buffer.write('${result.diseaseName}. ${result.summaryReason} ');
+    buffer.write('${LocalizedRiskText.diseaseSummary(l10n, result)} ');
     if (result.matched.isNotEmpty) {
       buffer.write('${l10n.matchedFactors}: ');
       for (final item in result.matched) {
-        buffer.write('${item.reason} ');
+        buffer.write('${LocalizedRiskText.parameterReason(l10n, item)} ');
       }
     }
     if (result.preventiveActions.isNotEmpty) {
       buffer.write('${l10n.preventiveActions}: ');
       for (final action in result.preventiveActions) {
-        buffer.write('$action ');
+        buffer.write('${action.textForLanguage(lang)} ');
       }
     }
     return buffer.toString();
@@ -37,6 +38,8 @@ class WhyRiskScreen extends StatelessWidget {
     required List<ParameterEvalModel> items,
   }) {
     if (items.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -66,11 +69,11 @@ class WhyRiskScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.label,
+                      LocalizedRiskText.parameterLabel(l10n, item.key),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
-                    Text(item.reason),
+                    Text(LocalizedRiskText.parameterReason(l10n, item)),
                   ],
                 ),
               ),
@@ -85,6 +88,8 @@ class WhyRiskScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+    final diseaseTitle = LocalizedRiskText.diseaseName(l10n, result.diseaseId);
+    final summaryText = LocalizedRiskText.diseaseSummary(l10n, result);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.whyThisRisk)),
@@ -92,7 +97,7 @@ class WhyRiskScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            result.diseaseName,
+            diseaseTitle,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -108,7 +113,7 @@ class WhyRiskScreen extends StatelessWidget {
               if (state.isSpeaking) {
                 state.stopSpeaking();
               } else {
-                state.speakText(_buildSpeechText(l10n));
+                state.speakText(_buildSpeechText(l10n, state.languageCode));
               }
             },
             icon: Icon(state.isSpeaking ? Icons.stop : Icons.volume_up),
@@ -132,8 +137,8 @@ class WhyRiskScreen extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Text(
                 result.level == 'insufficient_data'
-                    ? '${result.summaryReason}\n\n${l10n.notEnoughDataExplain}'
-                    : result.summaryReason,
+                    ? '$summaryText\n\n${l10n.notEnoughDataExplain}'
+                    : summaryText,
               ),
             ),
           ),
@@ -194,7 +199,11 @@ class WhyRiskScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text('• '),
-                            Expanded(child: Text(a)),
+                            Expanded(
+                              child: Text(
+                                a.textForLanguage(state.languageCode),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -202,7 +211,7 @@ class WhyRiskScreen extends StatelessWidget {
                   if (result.source.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Source: ${result.source}',
+                      l10n.sourceLabel(result.source),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

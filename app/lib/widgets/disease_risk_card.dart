@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../models/assessment_model.dart';
 import 'risk_badge.dart';
 
@@ -18,6 +19,8 @@ class DiseaseRiskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final diseaseName = LocalizedRiskText.diseaseName(l10n, result.diseaseId);
+    final summaryText = LocalizedRiskText.diseaseSummary(l10n, result);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -30,7 +33,7 @@ class DiseaseRiskCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    result.diseaseName,
+                    diseaseName,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -76,8 +79,8 @@ class DiseaseRiskCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               result.level == 'insufficient_data'
-                  ? '${result.summaryReason}\n${l10n.notEnoughDataExplain}'
-                  : result.summaryReason,
+                  ? '$summaryText\n${l10n.notEnoughDataExplain}'
+                  : summaryText,
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 8),

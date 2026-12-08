@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cropguard_app/core/utils/validators.dart';
 import 'package:cropguard_app/main.dart';
@@ -42,9 +43,15 @@ class FakeAuthRepo implements AuthRepository {
   }
 }
 
-class NoOpTtsService extends TtsService {
+class RecordingTtsService extends TtsService {
+  String? lastSpokenText;
+  String? lastLanguageCode;
+
   @override
-  Future<void> speak(String text, String languageCode) async {}
+  Future<void> speak(String text, String languageCode) async {
+    lastSpokenText = text;
+    lastLanguageCode = languageCode;
+  }
 
   @override
   Future<void> stop() async {}
@@ -62,149 +69,206 @@ class FixedSimulatedSoilSensor implements SoilSensorInterface {
       );
 }
 
+http.Response _jsonResponse(Object data, [int status = 200]) {
+  return http.Response.bytes(
+    utf8.encode(jsonEncode(data)),
+    status,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+}
+
+MockClient _buildMockHttp({
+  required List<String?> capturedLeafIdsOnAssess,
+  bool includeScoredResult = true,
+}) {
+  var currentSource = 'manual';
+  var currentMoisture = 55.0;
+  var currentPh = 6.3;
+  final assessments = <Map<String, dynamic>>[
+    if (includeScoredResult)
+      {
+        'assessmentId': 'assess-1',
+        'crop': 'cotton',
+        'cropStage': 'vegetative',
+        'leafImageId': 'leaf-img-1',
+        'weatherSnapshot': {
+          'source': 'Weather API',
+          'status': 'cached',
+          'tempC': 29.0,
+          'humidityPct': 82.0,
+          'rain24hMm': 1.5,
+          'forecastRainMm': 4.0,
+          'fetchedAt': '2026-12-08T09:00:00Z',
+          'cached': true,
+          'stale': true,
+        },
+        'sensorSnapshot': {
+          'source': 'manual',
+          'soilMoisturePct': 55.0,
+          'soilPh': 6.3,
+          'recordedAt': '2026-12-08T09:30:00Z',
+        },
+        'highestLevel': 'medium',
+        'createdAt': '2026-12-08T09:31:00Z',
+        'results': [
+          {
+            'rule_id': 'cotton__bacterial_blight',
+            'crop': 'cotton',
+            'disease_id': 'bacterial_blight',
+            'score': 55.0,
+            'level': 'medium',
+            'data_completeness_pct': 80.0,
+            'available_weight': 80.0,
+            'total_configured_weight': 100.0,
+            'verified_rule': false,
+            'source': '',
+            'matched': [
+              {
+                'key': 'air_temp_c',
+                'status': 'matched',
+                'actual_value': 29.0,
+                'unit': '°C',
+                'weight': 20.0,
+                'param_type': 'numeric',
+                'min_value': 24.0,
+                'max_value': 33.0,
+                'favourable_values': [],
+              },
+            ],
+            'unmatched': [
+              {
+                'key': 'soil_ph',
+                'status': 'unmatched',
+                'actual_value': 8.2,
+                'unit': 'pH',
+                'weight': 10.0,
+                'param_type': 'numeric',
+                'min_value': 5.8,
+                'max_value': 7.4,
+                'favourable_values': [],
+              },
+            ],
+            'missing': [
+              {
+                'key': 'soil_n',
+                'status': 'missing',
+                'actual_value': null,
+                'unit': 'kg/ha',
+                'weight': 1.0,
+                'param_type': 'numeric',
+                'min_value': 180.0,
+                'max_value': 400.0,
+                'favourable_values': [],
+              },
+            ],
+            'not_configured': [],
+            'preventive_actions_localized': [
+              {
+                'order': 1,
+                'en': 'Demo English preventive action',
+                'mr': 'डेमो मराठी प्रतिबंधात्मक उपाय',
+                'hi': 'डेमो हिंदी रोकथाम उपाय',
+                'source': '',
+                'verified': false,
+              }
+            ],
+          }
+        ],
+      },
+  ];
+
+  return MockClient((req) async {
+    final path = req.url.path;
+    if (path.endsWith('/users/me/sync')) {
+      return _jsonResponse({'uid': 'farmer-1', 'role': 'farmer'});
+    }
+    if (path.endsWith('/farms')) {
+      return _jsonResponse([
+        {
+          'farmId': 'farm-1',
+          'ownerUid': 'farmer-1',
+          'name': 'Plot A',
+          'crop': 'cotton',
+          'sowingDate': '2026-06-15',
+          'district': 'Jalgaon',
+          'latitude': 21.01,
+          'longitude': 75.56,
+          'soilNpk': {'n': null, 'p': null, 'k': null},
+        }
+      ]);
+    }
+    if (path.endsWith('/readings/simulated')) {
+      final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+      expect(decoded.containsKey('airTempC'), isFalse);
+      expect(decoded.containsKey('airHumidityPct'), isFalse);
+      currentSource = 'simulated';
+      currentMoisture = (decoded['soilMoisturePct'] as num).toDouble();
+      currentPh = (decoded['soilPh'] as num).toDouble();
+      return _jsonResponse({
+        'readingId': 'r-sim-1',
+        'farmId': 'farm-1',
+        'source': 'simulated',
+        'recordedAt': '2026-12-08T09:30:00Z',
+      }, 201);
+    }
+    if (path.endsWith('/readings/latest')) {
+      return _jsonResponse({
+        'reading': {
+          'readingId': 'r-1',
+          'source': currentSource,
+          'soilMoisturePct': currentMoisture,
+          'soilPh': currentPh,
+          'recordedAt': '2026-12-08T09:30:00Z',
+        },
+        'ageMinutes': 1.0,
+      });
+    }
+    if (path.endsWith('/leaf-analyze')) {
+      return _jsonResponse({
+        'imageId': 'leaf-img-2',
+        'accepted': false,
+        'predictedLabel': null,
+        'confidence': 0.0,
+        'modelVersion': 'untrained',
+        'reason': 'ml_model_not_trained_yet',
+      }, 201);
+    }
+    if (path.endsWith('/assess')) {
+      final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+      capturedLeafIdsOnAssess.add(decoded['leafImageId'] as String?);
+      final newAssessment = Map<String, dynamic>.from(assessments.first)
+        ..['assessmentId'] = 'assess-new'
+        ..['leafImageId'] = decoded['leafImageId'];
+      assessments.insert(0, newAssessment);
+      return _jsonResponse(newAssessment, 201);
+    }
+    if (path.endsWith('/alerts')) {
+      return _jsonResponse([]);
+    }
+    if (path.endsWith('/assessments')) {
+      return _jsonResponse(assessments);
+    }
+    return _jsonResponse({}, 404);
+  });
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
 
   testWidgets(
-      'Dashboard shows Weather API (cached), Simulated soil source, and Why this risk',
+      'Dashboard displays weather, simulated soil, leaf attachment, and localized Why-Risk',
       (WidgetTester tester) async {
-    var currentSource = 'manual';
-    var currentMoisture = 55.0;
-    var currentPh = 6.3;
-
-    final mockHttp = MockClient((req) async {
-      final path = req.url.path;
-      if (path.endsWith('/users/me/sync')) {
-        return http.Response(jsonEncode({'uid': 'farmer-1', 'role': 'farmer'}), 200);
-      }
-      if (path.endsWith('/farms')) {
-        return http.Response(
-          jsonEncode([
-            {
-              'farmId': 'farm-1',
-              'ownerUid': 'farmer-1',
-              'name': 'Plot A',
-              'crop': 'cotton',
-              'sowingDate': '2026-06-15',
-              'district': 'Jalgaon',
-              'latitude': 21.01,
-              'longitude': 75.56,
-              'soilNpk': {'n': null, 'p': null, 'k': null},
-            }
-          ]),
-          200,
-        );
-      }
-      if (path.endsWith('/readings/simulated')) {
-        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
-        expect(decoded.containsKey('airTempC'), isFalse);
-        expect(decoded.containsKey('airHumidityPct'), isFalse);
-        currentSource = 'simulated';
-        currentMoisture = (decoded['soilMoisturePct'] as num).toDouble();
-        currentPh = (decoded['soilPh'] as num).toDouble();
-        return http.Response(
-          jsonEncode({
-            'readingId': 'r-sim-1',
-            'farmId': 'farm-1',
-            'source': 'simulated',
-            'recordedAt': '2026-12-08T09:30:00Z',
-          }),
-          201,
-        );
-      }
-      if (path.endsWith('/readings/latest')) {
-        return http.Response(
-          jsonEncode({
-            'reading': {
-              'readingId': 'r-1',
-              'source': currentSource,
-              'soilMoisturePct': currentMoisture,
-              'soilPh': currentPh,
-              'recordedAt': '2026-12-08T09:30:00Z',
-            },
-            'ageMinutes': 1.0,
-          }),
-          200,
-        );
-      }
-      if (path.endsWith('/alerts')) {
-        return http.Response(jsonEncode([]), 200);
-      }
-      if (path.endsWith('/assessments')) {
-        return http.Response(
-          jsonEncode([
-            {
-              'assessmentId': 'assess-1',
-              'crop': 'cotton',
-              'cropStage': 'vegetative',
-              'weatherSnapshot': {
-                'source': 'Weather API',
-                'status': 'cached',
-                'tempC': 29.0,
-                'humidityPct': 82.0,
-                'rain24hMm': 1.5,
-                'forecastRainMm': 4.0,
-                'fetchedAt': '2026-12-08T09:00:00Z',
-                'cached': true,
-                'stale': true,
-              },
-              'sensorSnapshot': {
-                'source': currentSource,
-                'soilMoisturePct': currentMoisture,
-                'soilPh': currentPh,
-                'recordedAt': '2026-12-08T09:30:00Z',
-              },
-              'highestLevel': 'insufficient_data',
-              'createdAt': '2026-12-08T09:31:00Z',
-              'results': [
-                {
-                  'rule_id': 'cotton__bacterial_blight',
-                  'crop': 'cotton',
-                  'disease_id': 'bacterial_blight',
-                  'disease_name': 'Bacterial Blight',
-                  'score': null,
-                  'level': 'insufficient_data',
-                  'data_completeness_pct': 0.0,
-                  'available_weight': 0.0,
-                  'total_configured_weight': 0.0,
-                  'verified_rule': false,
-                  'source': '',
-                  'summary_reason':
-                      'No configured rules exist for Bacterial Blight yet.',
-                  'matched': [],
-                  'unmatched': [],
-                  'missing': [],
-                  'not_configured': [
-                    {
-                      'key': 'air_temp_c',
-                      'label': 'Air Temperature',
-                      'status': 'not_configured',
-                      'actual_value': 29.0,
-                      'unit': '°C',
-                      'weight': null,
-                      'expected': 'not configured',
-                      'reason':
-                          'Air Temperature rule is not configured yet (favourable range or weight missing).',
-                    }
-                  ],
-                  'preventive_actions': [],
-                }
-              ],
-            }
-          ]),
-          200,
-        );
-      }
-      return http.Response(jsonEncode({}), 404);
-    });
-
+    final capturedLeafIds = <String?>[];
+    final tts = RecordingTtsService();
     final state = AppState(
       authRepo: FakeAuthRepo(),
-      apiClient: CropGuardApiClient(client: mockHttp),
+      apiClient: CropGuardApiClient(
+        client: _buildMockHttp(capturedLeafIdsOnAssess: capturedLeafIds),
+      ),
       cacheService: CacheService(),
-      ttsService: NoOpTtsService(),
+      ttsService: tts,
       simulatedSoilSensor: FixedSimulatedSoilSensor(),
       listenAuth: false,
     );
@@ -212,53 +276,162 @@ void main() {
     await tester.pumpWidget(CropGuardApp(appState: state));
     await tester.pumpAndSettle();
 
-    // Switch language to Marathi and back to English
-    expect(find.text('Sign in with Google'), findsOneWidget);
-    await tester.tap(find.text('मराठी'));
-    await tester.pumpAndSettle();
-    expect(find.text('Google द्वारे साइन इन करा'), findsOneWidget);
-
-    await tester.tap(find.text('English'));
-    await tester.pumpAndSettle();
-
-    // Sign in and verify Weather API card (with Cached (Stale)) and Soil source label
+    // Sign in
     await tester.tap(find.text('Sign in with Google'));
     await tester.pumpAndSettle();
 
+    // Dashboard checks
     expect(find.text('Local Weather'), findsOneWidget);
     expect(find.text('Cached (Stale)'), findsOneWidget);
     expect(find.textContaining('Temp: 29.0 °C'), findsOneWidget);
     expect(find.textContaining('Source: Weather API'), findsOneWidget);
     expect(find.textContaining('Source: Manual'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('NOT ENOUGH DATA'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Bacterial Blight'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Demo data, not farming advice'), findsWidgets);
-    expect(find.text('NOT ENOUGH DATA'), findsOneWidget);
-    expect(find.text('Rules not configured yet'), findsOneWidget);
-    expect(find.textContaining('LOW RISK'), findsNothing);
 
-    // Scroll back up to tap Sensor & Soil Entry
-    await tester.scrollUntilVisible(find.text('Sensor & Soil Entry'), -200);
+    await tester.scrollUntilVisible(
+      find.text('Sensor & Soil Entry'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
+
+    // Simulate soil reading
     await tester.tap(find.text('Sensor & Soil Entry'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Generate & Send Simulated Soil Reading'));
     await tester.pumpAndSettle();
-
     expect(find.textContaining('Source: Simulated'), findsOneWidget);
-    expect(find.textContaining('Moisture: 64.2%'), findsOneWidget);
 
-    // Open "Why this risk?"
-    await tester.ensureVisible(find.text('Why this risk?'));
+    // Attach a leaf photo (via state upload) and run risk check -> leafImageId sent
+    await state.uploadLeafPhoto(
+      farmId: 'farm-1',
+      crop: 'cotton',
+      bytes: Uint8List.fromList([1, 2, 3, 4]),
+      filename: 'leaf.jpg',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Leaf photo attached (AI: Coming soon)'), findsOneWidget);
+
+    await tester.tap(find.text('Check Disease Risk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check Disease Risk').last);
+    await tester.pumpAndSettle();
+    expect(capturedLeafIds, ['leaf-img-2']);
+
+    // Open Why this risk? screen and verify localized sections + TTS read-aloud
+    await tester.scrollUntilVisible(
+      find.text('Why this risk?'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Why this risk?'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Read Aloud'), findsOneWidget);
-    expect(find.textContaining('Not Configured Parameters'), findsOneWidget);
+    expect(find.text('Bacterial Blight'), findsOneWidget);
+    expect(find.text('Matched Risk Factors (1)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Missing Inputs (Excluded) (1)'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Unmatched Factors (1)'), findsOneWidget);
+    expect(find.text('Missing Inputs (Excluded) (1)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Demo English preventive action'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Demo English preventive action'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Read Aloud'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Read Aloud'));
+    await tester.pumpAndSettle();
+    expect(tts.lastLanguageCode, 'en');
+    expect(tts.lastSpokenText, contains('Bacterial Blight'));
+
+    // Switch language to Marathi dynamically and confirm Why-Risk re-renders in Marathi
+    await state.setLanguage('mr');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('करपा (जिवाणूजन्य करपा)'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('करपा (जिवाणूजन्य करपा)'), findsOneWidget);
+    expect(find.text('डेमो डेटा, शेती सल्ला नाही'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('डेमो मराठी प्रतिबंधात्मक उपाय'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('डेमो मराठी प्रतिबंधात्मक उपाय'), findsOneWidget);
+  });
+
+  testWidgets('History tab, Trend Chart, and standalone About & Privacy screen',
+      (WidgetTester tester) async {
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(
+        client: _buildMockHttp(capturedLeafIdsOnAssess: <String?>[]),
+      ),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      listenAuth: false,
+    );
+
+    await tester.pumpWidget(CropGuardApp(appState: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Google'));
+    await tester.pumpAndSettle();
+
+    // Open History tab
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Leaf photo saved'), findsOneWidget);
+    expect(find.textContaining('Cotton • Stage: Vegetative'), findsOneWidget);
+    expect(find.text('Bacterial Blight'), findsOneWidget);
+
+    // Tap historical entry to open Why this risk?
+    await tester.tap(find.text('Bacterial Blight'));
+    await tester.pumpAndSettle();
+    expect(find.text('Why this risk?'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Open Settings -> standalone About & Privacy screen
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('About & Privacy'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About & Privacy'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('early-warning system'), findsOneWidget);
+    expect(find.text('Demo data, not farming advice'), findsOneWidget);
   });
 
   test('Input validators enforce pH 0-14 and moisture 0-100', () {

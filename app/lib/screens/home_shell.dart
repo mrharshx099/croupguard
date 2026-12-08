@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
+import 'about_privacy_screen.dart';
 import 'alerts_screen.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
@@ -36,7 +37,14 @@ class _HomeShellState extends State<HomeShell> {
         title: Text(l10n.appTitle),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.aboutPrivacyTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AboutPrivacyScreen()),
+            ),
+            icon: const Icon(Icons.info_outline),
+          ),
+          IconButton(
+            tooltip: l10n.refreshLabel,
             onPressed: state.isBusy ? null : state.refreshAll,
             icon: const Icon(Icons.refresh),
           ),

@@ -81,6 +81,11 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Chip(
+            avatar: const Icon(Icons.schedule, size: 18),
+            label: Text(l10n.comingSoonLabel),
+          ),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: state.isBusy
                 ? null
@@ -114,13 +119,14 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Image ID: ${_uploadResult!['imageId']}'),
-                    const SizedBox(height: 6),
                     Text(
-                      _uploadResult!['reason'] == 'ml_model_not_trained_yet'
-                          ? l10n.leafModelNotReady
-                          : 'Result: ${_uploadResult!['predictedLabel'] ?? 'Rejected'}',
+                      l10n.leafImageSavedId(
+                        (_uploadResult!['imageId'] ?? '').toString(),
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
+                    const SizedBox(height: 6),
+                    Text(l10n.leafModelComingSoon),
                   ],
                 ),
               ),

@@ -1,46 +1,104 @@
 class ParameterEvalModel {
   final String key;
-  final String label;
   final String status;
   final dynamic actualValue;
   final String unit;
   final double? weight;
-  final String expected;
-  final String reason;
+  final String paramType;
+  final double? minValue;
+  final double? maxValue;
+  final List<String> favourableValues;
 
   const ParameterEvalModel({
     required this.key,
-    required this.label,
     required this.status,
     required this.actualValue,
     required this.unit,
     required this.weight,
-    required this.expected,
-    required this.reason,
+    required this.paramType,
+    this.minValue,
+    this.maxValue,
+    this.favourableValues = const [],
   });
 
   factory ParameterEvalModel.fromJson(Map<String, dynamic> json) {
+    final rawFav = json['favourable_values'] as List<dynamic>? ?? const [];
     return ParameterEvalModel(
       key: (json['key'] ?? '') as String,
-      label: (json['label'] ?? '') as String,
       status: (json['status'] ?? '') as String,
       actualValue: json['actual_value'],
       unit: (json['unit'] ?? '') as String,
       weight: (json['weight'] as num?)?.toDouble(),
-      expected: (json['expected'] ?? '') as String,
-      reason: (json['reason'] ?? '') as String,
+      paramType: (json['param_type'] ?? 'numeric') as String,
+      minValue: (json['min_value'] as num?)?.toDouble(),
+      maxValue: (json['max_value'] as num?)?.toDouble(),
+      favourableValues: rawFav.map((e) => e.toString()).toList(),
     );
   }
 
   Map<String, dynamic> toJson() => {
         'key': key,
-        'label': label,
         'status': status,
         'actual_value': actualValue,
         'unit': unit,
         'weight': weight,
-        'expected': expected,
-        'reason': reason,
+        'param_type': paramType,
+        'min_value': minValue,
+        'max_value': maxValue,
+        'favourable_values': favourableValues,
+      };
+}
+
+class LocalizedActionModel {
+  final int order;
+  final String en;
+  final String mr;
+  final String hi;
+  final String source;
+  final bool verified;
+
+  const LocalizedActionModel({
+    required this.order,
+    required this.en,
+    required this.mr,
+    required this.hi,
+    this.source = '',
+    this.verified = false,
+  });
+
+  String textForLanguage(String lang) {
+    switch (lang) {
+      case 'mr':
+        return mr.isNotEmpty ? mr : en;
+      case 'hi':
+        return hi.isNotEmpty ? hi : en;
+      default:
+        return en;
+    }
+  }
+
+  factory LocalizedActionModel.fromJson(dynamic json) {
+    if (json is String) {
+      return LocalizedActionModel(order: 1, en: json, mr: json, hi: json);
+    }
+    final map = json as Map<String, dynamic>;
+    return LocalizedActionModel(
+      order: (map['order'] as num?)?.toInt() ?? 1,
+      en: (map['en'] ?? '') as String,
+      mr: (map['mr'] ?? '') as String,
+      hi: (map['hi'] ?? '') as String,
+      source: (map['source'] ?? '') as String,
+      verified: (map['verified'] as bool?) ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'order': order,
+        'en': en,
+        'mr': mr,
+        'hi': hi,
+        'source': source,
+        'verified': verified,
       };
 }
 
@@ -48,7 +106,6 @@ class DiseaseRiskModel {
   final String ruleId;
   final String crop;
   final String diseaseId;
-  final String diseaseName;
   final double? score;
   final String level; // low | medium | high | insufficient_data
   final double dataCompletenessPct;
@@ -56,18 +113,16 @@ class DiseaseRiskModel {
   final double totalConfiguredWeight;
   final bool verifiedRule;
   final String source;
-  final String summaryReason;
   final List<ParameterEvalModel> matched;
   final List<ParameterEvalModel> unmatched;
   final List<ParameterEvalModel> missing;
   final List<ParameterEvalModel> notConfigured;
-  final List<String> preventiveActions;
+  final List<LocalizedActionModel> preventiveActions;
 
   const DiseaseRiskModel({
     required this.ruleId,
     required this.crop,
     required this.diseaseId,
-    required this.diseaseName,
     required this.score,
     required this.level,
     required this.dataCompletenessPct,
@@ -75,7 +130,6 @@ class DiseaseRiskModel {
     required this.totalConfiguredWeight,
     required this.verifiedRule,
     required this.source,
-    required this.summaryReason,
     required this.matched,
     required this.unmatched,
     required this.missing,
@@ -93,12 +147,14 @@ class DiseaseRiskModel {
           .toList();
     }
 
-    final rawActions = json['preventive_actions'] as List<dynamic>? ?? const [];
+    final rawActions =
+        (json['preventive_actions_localized'] as List<dynamic>?) ??
+            (json['preventive_actions'] as List<dynamic>?) ??
+            const [];
     return DiseaseRiskModel(
       ruleId: (json['rule_id'] ?? '') as String,
       crop: (json['crop'] ?? '') as String,
       diseaseId: (json['disease_id'] ?? '') as String,
-      diseaseName: (json['disease_name'] ?? '') as String,
       score: (json['score'] as num?)?.toDouble(),
       level: (json['level'] ?? 'insufficient_data') as String,
       dataCompletenessPct:
@@ -108,12 +164,12 @@ class DiseaseRiskModel {
           (json['total_configured_weight'] as num?)?.toDouble() ?? 0.0,
       verifiedRule: (json['verified_rule'] as bool?) ?? false,
       source: (json['source'] ?? '') as String,
-      summaryReason: (json['summary_reason'] ?? '') as String,
       matched: parseList('matched'),
       unmatched: parseList('unmatched'),
       missing: parseList('missing'),
       notConfigured: parseList('not_configured'),
-      preventiveActions: rawActions.map((e) => e.toString()).toList(),
+      preventiveActions:
+          rawActions.map(LocalizedActionModel.fromJson).toList(),
     );
   }
 
@@ -121,7 +177,6 @@ class DiseaseRiskModel {
         'rule_id': ruleId,
         'crop': crop,
         'disease_id': diseaseId,
-        'disease_name': diseaseName,
         'score': score,
         'level': level,
         'data_completeness_pct': dataCompletenessPct,
@@ -129,12 +184,12 @@ class DiseaseRiskModel {
         'total_configured_weight': totalConfiguredWeight,
         'verified_rule': verifiedRule,
         'source': source,
-        'summary_reason': summaryReason,
         'matched': matched.map((e) => e.toJson()).toList(),
         'unmatched': unmatched.map((e) => e.toJson()).toList(),
         'missing': missing.map((e) => e.toJson()).toList(),
         'not_configured': notConfigured.map((e) => e.toJson()).toList(),
-        'preventive_actions': preventiveActions,
+        'preventive_actions_localized':
+            preventiveActions.map((e) => e.toJson()).toList(),
       };
 }
 
@@ -142,6 +197,7 @@ class AssessmentModel {
   final String assessmentId;
   final String crop;
   final String? cropStage;
+  final String? leafImageId;
   final Map<String, dynamic> weatherSnapshot;
   final Map<String, dynamic> sensorSnapshot;
   final List<DiseaseRiskModel> results;
@@ -154,6 +210,7 @@ class AssessmentModel {
     required this.assessmentId,
     required this.crop,
     required this.cropStage,
+    this.leafImageId,
     required this.weatherSnapshot,
     required this.sensorSnapshot,
     required this.results,
@@ -168,6 +225,7 @@ class AssessmentModel {
       assessmentId: assessmentId,
       crop: crop,
       cropStage: cropStage,
+      leafImageId: leafImageId,
       weatherSnapshot: weatherSnapshot,
       sensorSnapshot: sensorSnapshot,
       results: results,
@@ -187,6 +245,7 @@ class AssessmentModel {
       assessmentId: (json['assessmentId'] ?? '') as String,
       crop: (json['crop'] ?? '') as String,
       cropStage: json['cropStage'] as String?,
+      leafImageId: json['leafImageId'] as String?,
       weatherSnapshot:
           (json['weatherSnapshot'] as Map<String, dynamic>?) ?? const {},
       sensorSnapshot:
@@ -205,6 +264,7 @@ class AssessmentModel {
         'assessmentId': assessmentId,
         'crop': crop,
         'cropStage': cropStage,
+        'leafImageId': leafImageId,
         'weatherSnapshot': weatherSnapshot,
         'sensorSnapshot': sensorSnapshot,
         'results': results.map((e) => e.toJson()).toList(),

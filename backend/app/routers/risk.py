@@ -1,6 +1,5 @@
 """Risk assessment, history, and alert endpoints."""
 
-from dataclasses import asdict
 from datetime import date
 from typing import Any
 
@@ -31,6 +30,44 @@ def _highest_risk_level(levels: list[str]) -> str:
     if not levels:
         return "insufficient_data"
     return max(levels, key=lambda lvl: priority.get(lvl, 0))
+
+
+def _serialize_param(item: Any) -> dict[str, Any]:
+    """Return structured parameter keys, values, and criteria without English prose."""
+    return {
+        "key": item.key,
+        "status": item.status,
+        "actual_value": item.actual_value,
+        "unit": item.unit,
+        "weight": item.weight,
+        "param_type": item.param_type,
+        "min_value": item.min_value,
+        "max_value": item.max_value,
+        "favourable_values": list(item.favourable_values),
+    }
+
+
+def _serialize_result(result: Any, raw_rule: dict[str, Any]) -> dict[str, Any]:
+    """Return keys, numeric/categorical values, level codes, and localized actions."""
+    actions = raw_rule.get("preventiveActions") or []
+    return {
+        "rule_id": result.rule_id,
+        "crop": result.crop,
+        "disease_id": result.disease_id,
+        "score": result.score,
+        "level": result.level,
+        "data_completeness_pct": result.data_completeness_pct,
+        "available_weight": result.available_weight,
+        "total_configured_weight": result.total_configured_weight,
+        "matched_weight": result.matched_weight,
+        "verified_rule": result.verified_rule,
+        "source": result.source,
+        "matched": [_serialize_param(p) for p in result.matched],
+        "unmatched": [_serialize_param(p) for p in result.unmatched],
+        "missing": [_serialize_param(p) for p in result.missing],
+        "not_configured": [_serialize_param(p) for p in result.not_configured],
+        "preventive_actions_localized": actions,
+    }
 
 
 @router.post("/{farm_id}/assess", status_code=status.HTTP_201_CREATED)
@@ -118,6 +155,7 @@ def run_risk_assessment(
     }
 
     raw_rules = repo.list_rules(crop=farm["crop"])
+    raw_by_id = {r.get("ruleId", f"{r.get('crop')}__{r.get('diseaseId')}"): r for r in raw_rules}
     disease_rules = [parse_disease_rule(r) for r in raw_rules]
 
     engine = RiskFusionEngine(
@@ -129,7 +167,9 @@ def run_risk_assessment(
     )
     results = engine.evaluate_crop(disease_rules, FarmReadings(readings_map))
 
-    serialized_results = [asdict(r) for r in results]
+    serialized_results = [
+        _serialize_result(r, raw_by_id.get(r.rule_id, {})) for r in results
+    ]
     highest_level = _highest_risk_level([r.level for r in results])
 
     assessment_payload = {

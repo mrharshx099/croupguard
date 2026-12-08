@@ -13,6 +13,7 @@
   "history": "History",
   "alerts": "Alerts",
   "settings": "Settings",
+  "refreshLabel": "Refresh",
   "setupFarm": "Farm & Crop Setup",
   "editFarm": "Edit Farm",
   "createFarm": "Add Farm",
@@ -22,13 +23,32 @@
   "location": "Farm Location",
   "useGps": "Use GPS Location",
   "selectDistrict": "Or Select Maharashtra District",
+  "coordinatesLabel": "Coordinates: {lat}, {lon}",
+  "@coordinatesLabel": {
+    "placeholders": {
+      "lat": { "type": "String" },
+      "lon": { "type": "String" }
+    }
+  },
   "soilHealthCard": "Soil Health Card (Optional N-P-K)",
+  "nitrogenLabel": "N (kg/ha)",
+  "phosphorusLabel": "P (kg/ha)",
+  "potassiumLabel": "K (kg/ha)",
   "saveFarm": "Save Farm",
   "pairSensor": "Sensor & Soil Entry",
   "esp32DeviceId": "ESP32 Device ID",
   "esp32DeviceKey": "Device Secret Key",
   "pairDeviceBtn": "Pair ESP32 Sensor",
+  "devicePairedSuccess": "ESP32 sensor paired!",
+  "devicePairFailed": "Failed to pair sensor",
+  "pairedLabel": "Paired: {deviceId}",
+  "@pairedLabel": {
+    "placeholders": { "deviceId": { "type": "String" } }
+  },
+  "requiredField": "Required",
+  "minEightChars": "Minimum 8 characters",
   "manualEntryTitle": "Manual Soil Reading",
+  "enterSoilReadingHint": "Enter soil moisture or soil pH.",
   "soilMoisturePct": "Soil Moisture (%)",
   "soilPh": "Soil pH (0 - 14)",
   "saveReading": "Save Soil Reading",
@@ -53,12 +73,19 @@
   "missingFactors": "Missing Inputs (Excluded)",
   "notConfiguredFactors": "Not Configured Parameters",
   "preventiveActions": "Preventive Actions",
-  "noPreventiveActions": "No verified preventive actions entered yet.",
+  "noPreventiveActions": "No preventive actions entered yet.",
   "dataCompleteness": "Data completeness",
   "leafPhotoTitle": "Leaf Photo",
   "takePhoto": "Take Leaf Photo",
   "chooseFromGallery": "Choose from Gallery",
-  "leafModelNotReady": "Leaf image saved on backend. AI leaf model is not trained yet (Phase 6).",
+  "comingSoonLabel": "Coming soon",
+  "leafModelComingSoon": "Leaf image saved with your check. AI leaf analysis: Coming soon.",
+  "leafImageSavedId": "Saved image ID: {imageId}",
+  "@leafImageSavedId": {
+    "placeholders": { "imageId": { "type": "String" } }
+  },
+  "leafPhotoAttached": "Leaf photo attached (AI: Coming soon)",
+  "leafPhotoSavedBadge": "Leaf photo saved",
   "consentLocationTitle": "Location Permission",
   "consentLocationBody": "CropGuard uses your farm location only to fetch local weather forecasts from OpenWeatherMap. You can choose a Maharashtra district manually instead.",
   "consentCameraTitle": "Camera & Photo Permission",
@@ -68,16 +95,29 @@
   "offlineCachedBanner": "Showing last cached result (offline or server unreachable).",
   "noFarmsYet": "No farms added yet. Tap 'Add Farm' to get started.",
   "noAssessmentsYet": "No risk checks recorded yet.",
+  "noChartScoresYet": "No numeric risk scores recorded yet (rules unconfigured or insufficient data).",
   "noAlertsYet": "No verified High-risk alerts yet.",
+  "markRead": "Mark read",
+  "sentLabel": "Sent: {time}",
+  "@sentLabel": {
+    "placeholders": { "time": { "type": "String" } }
+  },
   "signOut": "Sign Out",
+  "farmerFallbackName": "Farmer",
   "cropCotton": "Cotton",
   "cropOnion": "Onion",
   "cropTurmeric": "Turmeric",
   "cropGroundnut": "Groundnut",
-  "aboutPrivacy": "Your farm data is private to your account. Location and camera are used only with your consent.",
   "simulatedModeTitle": "Simulated Soil Sensor Mode",
   "simulatedModeSubtitle": "Demo soil moisture & pH without ESP32 hardware",
   "sendSimulatedReading": "Generate & Send Simulated Soil Reading",
+  "simulatedReadingSaved": "Simulated reading saved: Moisture {moisture}%, pH {ph}",
+  "@simulatedReadingSaved": {
+    "placeholders": {
+      "moisture": { "type": "String" },
+      "ph": { "type": "String" }
+    }
+  },
   "weatherTitle": "Local Weather",
   "weatherSource": "Source: Weather API",
   "weatherCachedLabel": "Cached",
@@ -85,5 +125,118 @@
   "weatherUnavailable": "Weather API unavailable — temperature, humidity & rainfall marked as missing.",
   "weatherExpired": "Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.",
   "lastUpdated": "Last updated",
-  "soilSourceLabel": "Source"
+  "soilSourceLabel": "Source",
+  "sourceSoilSensor": "Soil sensor",
+  "sourceManual": "Manual",
+  "sourceSimulated": "Simulated",
+  "weatherMetricsLine": "Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain} mm",
+  "@weatherMetricsLine": {
+    "placeholders": {
+      "temp": { "type": "String" },
+      "humidity": { "type": "String" },
+      "rain": { "type": "String" }
+    }
+  },
+  "forecastRainAddon": " (48h: {rain} mm)",
+  "@forecastRainAddon": {
+    "placeholders": { "rain": { "type": "String" } }
+  },
+  "soilMetricsLine": "Moisture: {moisture}% • pH: {ph}",
+  "@soilMetricsLine": {
+    "placeholders": {
+      "moisture": { "type": "String" },
+      "ph": { "type": "String" }
+    }
+  },
+  "stageLabel": "Stage",
+  "sourceLabel": "Source: {source}",
+  "@sourceLabel": {
+    "placeholders": { "source": { "type": "String" } }
+  },
+  "aboutPrivacyTitle": "About & Privacy",
+  "aboutPrivacySubtitle": "Project details, data ownership & disclaimers",
+  "aboutPrivacy": "Your farm data is private to your account. Location and camera are used only with your consent.",
+  "aboutProjectDescription": "CropGuard is an explainable early-warning system predicting crop disease risk using Weather API, soil readings, crop stage, and insect activity for farmers in Maharashtra.",
+  "aboutPrivacyDetails": "1. Only you can view or edit your farms, sensor readings, history, and leaf photos.\n2. Location is requested only with your consent to fetch OpenWeatherMap forecasts.\n3. Camera or gallery access is requested only with your consent when attaching a leaf photo.\n4. Unverified rules show 'Demo data, not farming advice' until replaced with cited university advisories.",
+  "diseaseBacterialBlight": "Bacterial Blight",
+  "diseaseAlternariaLeafSpot": "Alternaria Leaf Spot",
+  "diseasePurpleBlotch": "Purple Blotch",
+  "diseaseStemphyliumBlight": "Stemphylium Blight",
+  "diseaseLeafBlotch": "Leaf Blotch",
+  "diseaseRhizomeRot": "Rhizome Rot",
+  "diseaseEarlyLeafSpot": "Early Leaf Spot (Tikka)",
+  "diseaseLateLeafSpot": "Late Leaf Spot (Tikka)",
+  "diseaseRust": "Rust",
+  "paramAirTemp": "Air Temperature",
+  "paramAirHumidity": "Air Relative Humidity",
+  "paramRain24h": "24h Rainfall",
+  "paramForecastHumidity": "48h Forecast Max Humidity",
+  "paramForecastRain": "48h Forecast Rainfall",
+  "paramSoilMoisture": "Soil Moisture",
+  "paramSoilPh": "Soil pH",
+  "paramSoilN": "Soil Nitrogen (N)",
+  "paramSoilP": "Soil Phosphorus (P)",
+  "paramSoilK": "Soil Potassium (K)",
+  "paramCropStage": "Crop Growth Stage",
+  "paramLeafMatch": "Leaf Photo CNN Match",
+  "pestWhitefly": "Whitefly Activity",
+  "pestBollworm": "Bollworm Activity",
+  "pestJassid": "Jassid Activity",
+  "pestThrips": "Thrips Activity",
+  "pestCaterpillar": "Caterpillar Activity",
+  "pestRhizomeFly": "Rhizome Fly Activity",
+  "pestShootBorer": "Shoot Borer Activity",
+  "pestAphid": "Aphid Activity",
+  "pestLeafMiner": "Leaf Miner Activity",
+  "stagePreSowing": "Pre-sowing",
+  "stageEstablishment": "Establishment",
+  "stageVegetative": "Vegetative",
+  "stageReproductive": "Reproductive",
+  "stageMaturity": "Maturity",
+  "riskSummaryText": "{disease}: {level} ({score}/100) — {matchedCount} matched, {unmatchedCount} unmatched ({completeness}% data)",
+  "@riskSummaryText": {
+    "placeholders": {
+      "disease": { "type": "String" },
+      "level": { "type": "String" },
+      "score": { "type": "String" },
+      "matchedCount": { "type": "int" },
+      "unmatchedCount": { "type": "int" },
+      "completeness": { "type": "String" }
+    }
+  },
+  "insufficientSummaryText": "Not enough data for {disease}: {completeness}% of rule weight available (minimum 50% required).",
+  "@insufficientSummaryText": {
+    "placeholders": {
+      "disease": { "type": "String" },
+      "completeness": { "type": "String" }
+    }
+  },
+  "noRulesConfiguredSummaryText": "No configured rules exist for {disease} yet.",
+  "@noRulesConfiguredSummaryText": {
+    "placeholders": { "disease": { "type": "String" } }
+  },
+  "paramMatchedReason": "{label} is {actual}, within favourable range ({expected}).",
+  "@paramMatchedReason": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "actual": { "type": "String" },
+      "expected": { "type": "String" }
+    }
+  },
+  "paramUnmatchedReason": "{label} is {actual}, outside favourable range ({expected}).",
+  "@paramUnmatchedReason": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "actual": { "type": "String" },
+      "expected": { "type": "String" }
+    }
+  },
+  "paramMissingReason": "{label} is missing, so it was excluded rather than treated as safe.",
+  "@paramMissingReason": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "paramNotConfiguredReason": "{label} rule is not configured yet.",
+  "@paramNotConfiguredReason": {
+    "placeholders": { "label": { "type": "String" } }
+  }
 }

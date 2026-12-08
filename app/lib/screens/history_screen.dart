@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../state/app_state.dart';
 import '../widgets/risk_badge.dart';
 import '../widgets/trend_chart.dart';
@@ -55,9 +56,11 @@ class HistoryScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '${assessment.crop.toUpperCase()} (${assessment.cropStage ?? 'stage --'})',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        Expanded(
+                          child: Text(
+                            '${LocalizedRiskText.cropName(l10n, assessment.crop)} • ${l10n.stageLabel}: ${LocalizedRiskText.stageName(l10n, assessment.cropStage)}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                         RiskBadge(level: assessment.highestLevel, score: null),
                       ],
@@ -67,12 +70,21 @@ class HistoryScreen extends StatelessWidget {
                       assessment.createdAt ?? '',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    if (assessment.leafImageId != null) ...[
+                      const SizedBox(height: 6),
+                      Chip(
+                        avatar: const Icon(Icons.photo_camera_back, size: 16),
+                        label: Text(l10n.leafPhotoSavedBadge),
+                      ),
+                    ],
                     const Divider(),
                     ...assessment.results.map(
                       (r) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text(r.diseaseName),
+                        title: Text(
+                          LocalizedRiskText.diseaseName(l10n, r.diseaseId),
+                        ),
                         trailing: RiskBadge(level: r.level, score: r.score),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(

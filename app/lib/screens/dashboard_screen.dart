@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/maharashtra_districts.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../models/assessment_model.dart';
 import '../models/farm_model.dart';
 import '../models/reading_model.dart';
@@ -62,11 +63,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    final temp = w['tempC'];
-    final hum = w['humidityPct'];
-    final rain = w['rain24hMm'] ?? 0;
+    final temp = (w['tempC'] ?? '--').toString();
+    final hum = (w['humidityPct'] ?? '--').toString();
+    final rain = (w['rain24hMm'] ?? 0).toString();
     final fcRain = w['forecastRainMm'];
     final fetchedAt = _formatTimestamp(w['fetchedAt']);
+    final baseMetrics = l10n.weatherMetricsLine(temp, hum, rain);
+    final metricsText = fcRain != null
+        ? '$baseMetrics${l10n.forecastRainAddon(fcRain.toString())}'
+        : baseMetrics;
 
     return Card(
       child: Padding(
@@ -100,7 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Temp: ${temp ?? '--'} °C  •  Humidity: ${hum ?? '--'}%  •  Rain: $rain mm${fcRain != null ? ' (48h: $fcRain mm)' : ''}',
+              metricsText,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 6),
@@ -130,9 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const SizedBox.shrink();
     }
 
-    final sourceLabel = rawSource == 'esp32'
-        ? 'Soil sensor'
-        : (rawSource == 'simulated' ? 'Simulated' : 'Manual');
+    final sourceLabel = LocalizedRiskText.soilSourceLabel(l10n, rawSource);
 
     return Card(
       child: ListTile(
@@ -143,7 +146,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           color: const Color(0xFF1B6B3A),
         ),
         title: Text(
-          'Moisture: ${moisture ?? '--'}%  •  pH: ${ph ?? '--'}',
+          l10n.soilMetricsLine(
+            (moisture ?? '--').toString(),
+            (ph ?? '--').toString(),
+          ),
           style: const TextStyle(fontWeight: FontWeight.w500),
         ),
         subtitle: Text(
@@ -184,7 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            pest.label,
+                            LocalizedRiskText.parameterLabel(l10n, pest.key),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 4),
@@ -229,10 +235,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await context.read<AppState>().runRiskCheck(
-            farmId: farm.farmId,
-            insectReports: Map<String, String>.from(_pestSelections),
-          );
+      final state = context.read<AppState>();
+      await state.runRiskCheck(
+        farmId: farm.farmId,
+        insectReports: Map<String, String>.from(_pestSelections),
+        leafImageId: state.attachedLeafImageId,
+      );
     }
   }
 
@@ -281,7 +289,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         .map(
                           (f) => DropdownMenuItem(
                             value: f.farmId,
-                            child: Text('${f.name} (${f.crop})'),
+                            child: Text(
+                              '${f.name} (${LocalizedRiskText.cropName(l10n, f.crop)})',
+                            ),
                           ),
                         )
                         .toList(),
@@ -334,6 +344,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
+            if (state.attachedLeafImageId != null) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: InputChip(
+                  avatar: const Icon(Icons.photo_camera_back, size: 18),
+                  label: Text(l10n.leafPhotoAttached),
+                  onDeleted: () => state.attachLeafImage(null),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (state.latestAssessment != null) ...[
               _buildWeatherCard(context, state.latestAssessment!),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../l10n/app_localizations.dart';
 import '../models/assessment_model.dart';
 
 class RiskTrendChart extends StatelessWidget {
@@ -12,6 +13,7 @@ class RiskTrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final points = <double>[];
     final ordered = assessments.reversed.toList();
     for (final a in ordered) {
@@ -25,10 +27,13 @@ class RiskTrendChart extends StatelessWidget {
     }
 
     if (points.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 120,
         child: Center(
-          child: Text('No numeric risk scores recorded yet (rules unconfigured or insufficient data).'),
+          child: Text(
+            l10n.noChartScoresYet,
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
