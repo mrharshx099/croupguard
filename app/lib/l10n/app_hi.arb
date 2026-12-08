@@ -163,5 +163,20 @@
   "paramMatchedReason": "{label} {actual} है, जो अनुकूल सीमा ({expected}) के भीतर है।",
   "paramUnmatchedReason": "{label} {actual} है, जो अनुकूल सीमा ({expected}) से बाहर है।",
   "paramMissingReason": "{label} उपलब्ध नहीं है, इसलिए इसे सुरक्षित न मानकर अलग रखा गया।",
-  "paramNotConfiguredReason": "{label} के लिए नियम अभी सेट नहीं है।"
+  "paramNotConfiguredReason": "{label} के लिए नियम अभी सेट नहीं है।",
+  "soilExpired": "मिट्टी की रीडिंग 24 घंटे से अधिक पुरानी है — मिट्टी की नमी व pH छूटे हुए माने गए हैं।",
+  "errorUnsupportedImageType": "कृपया JPEG या PNG फोटो चुनें",
+  "errorImageTooLarge": "फोटो बहुत बड़ा है (अधिकतम 5 MB) ।",
+  "errorNetwork": "सर्वर से संपर्क नहीं हो सका। अपना इंटरनेट जांचें।",
+  "errorUnauthorized": "साइन-इन समाप्त हो गया या अनुमति नहीं है। कृपया फिर से साइन इन करें।",
+  "errorInvalidDeviceKey": "ESP32 डिवाइस ID या कुंजी गलत है।",
+  "errorServiceUnavailable": "सर्वर सेवा अस्थायी रूप से उपलब्ध नहीं है।",
+  "errorInvalidInput": "कृपया दर्ज किए गए मान जांचें और फिर प्रयास करें।",
+  "errorSignInFailed": "Google साइन इन पूरा नहीं हो सका। कृपया फिर प्रयास करें।",
+  "errorUnexpected": "कुछ गलत हो गया। कृपया फिर प्रयास करें।",
+  "invalidNumberError": "{label} एक मान्य संख्या होनी चाहिए।",
+  "rangeValidationError": "{label} {min} और {max} के बीच होना चाहिए।",
+  "serverHealthDetails": "{status} (Firebase: {firebase}, मौसम: {weather})",
+  "statusReady": "तैयार",
+  "statusNotReady": "सेट नहीं"
 }

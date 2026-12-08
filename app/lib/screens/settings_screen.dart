@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
+import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../widgets/language_picker.dart';
 import 'about_privacy_screen.dart';
@@ -15,7 +17,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _urlCtrl;
-  String? _statusMsg;
+  HealthStatus? _healthStatus;
+  Object? _healthError;
 
   @override
   void initState() {
@@ -33,18 +36,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _saveAndTestUrl() async {
     final state = context.read<AppState>();
-    final l10n = AppLocalizations.of(context)!;
     await state.setBackendUrl(_urlCtrl.text);
     try {
       final health = await state.testBackendConnection();
       if (!mounted) return;
       setState(() {
-        _statusMsg =
-            '${l10n.serverReachable} (Firebase: ${health.firebaseConfigured}, Weather: ${health.openweatherConfigured})';
+        _healthStatus = health;
+        _healthError = null;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _statusMsg = '${l10n.serverError}: $e');
+      setState(() {
+        _healthStatus = null;
+        _healthError = e;
+      });
     }
   }
 
@@ -52,6 +57,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+
+    String? statusMsg;
+    if (_healthStatus != null) {
+      statusMsg = l10n.serverHealthDetails(
+        l10n.serverReachable,
+        _healthStatus!.firebaseConfigured
+            ? l10n.statusReady
+            : l10n.statusNotReady,
+        _healthStatus!.openweatherConfigured
+            ? l10n.statusReady
+            : l10n.statusNotReady,
+      );
+    } else if (_healthError != null) {
+      statusMsg =
+          '${l10n.serverError}: ${LocalizedErrorText.format(l10n, _healthError)}';
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -106,9 +127,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: const Icon(Icons.wifi_find),
                   label: Text(l10n.testConnection),
                 ),
-                if (_statusMsg != null) ...[
+                if (statusMsg != null) ...[
                   const SizedBox(height: 8),
-                  Text(_statusMsg!),
+                  Text(statusMsg),
                 ],
               ],
             ),

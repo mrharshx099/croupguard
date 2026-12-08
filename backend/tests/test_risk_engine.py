@@ -474,3 +474,29 @@ def test_missing_weather_parameters_excluded_and_soil_temperature_ignored() -> N
     assert result.score is None
     assert {m.key for m in result.missing} == {"air_temp_c", "air_humidity_pct"}
     assert [m.key for m in result.matched] == ["soil_moisture_pct"]
+
+
+def test_soil_ph_does_not_repeat_unit_in_reason() -> None:
+    rule = DiseaseRule(
+        rule_id="cotton__ph_test",
+        crop="cotton",
+        disease_id="bacterial_blight",
+        disease_name="Bacterial Blight",
+        verified=False,
+        source="",
+        parameters=(
+            ParameterRule(
+                key="soil_ph",
+                label="Soil pH",
+                param_type="numeric",
+                unit="pH",
+                min_value=5.8,
+                max_value=7.4,
+                weight=100.0,
+            ),
+        ),
+    )
+    res = RiskFusionEngine().evaluate_disease(rule, FarmReadings({"soil_ph": 6.8}))
+    assert "6.8 pH" not in res.matched[0].reason
+    assert "7.4 pH" not in res.matched[0].reason
+    assert "Soil pH is 6.8, within favourable range (5.8 to 7.4)." == res.matched[0].reason

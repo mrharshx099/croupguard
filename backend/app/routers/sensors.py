@@ -15,6 +15,7 @@ from app.auth.firebase_auth import (
     get_authenticated_device,
     get_current_user,
 )
+from app.config import get_settings
 from app.db.firestore_repo import DatabaseRepository
 from app.dependencies import get_db_repo, get_owned_farm_or_403
 from app.models.schemas import (
@@ -132,6 +133,7 @@ def get_latest_reading(
 
     recorded_at = latest.get("recordedAt")
     age_minutes = None
+    expired = False
     if isinstance(recorded_at, datetime):
         rec_utc = (
             recorded_at.replace(tzinfo=timezone.utc)
@@ -139,5 +141,6 @@ def get_latest_reading(
             else recorded_at.astimezone(timezone.utc)
         )
         age_minutes = round((datetime.now(timezone.utc) - rec_utc).total_seconds() / 60.0, 1)
+        expired = age_minutes > (get_settings().soil_max_stale_hours * 60)
 
-    return {"reading": latest, "ageMinutes": age_minutes}
+    return {"reading": latest, "ageMinutes": age_minutes, "expired": expired}

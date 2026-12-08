@@ -242,5 +242,37 @@
   "paramNotConfiguredReason": "{label} rule is not configured yet.",
   "@paramNotConfiguredReason": {
     "placeholders": { "label": { "type": "String" } }
-  }
+  },
+  "soilExpired": "Soil reading is older than 24 hours — soil moisture & pH marked as missing.",
+  "errorUnsupportedImageType": "Please choose a JPEG or PNG photo",
+  "errorImageTooLarge": "Photo is too large (maximum 5 MB).",
+  "errorNetwork": "Cannot reach server. Check your internet connection.",
+  "errorUnauthorized": "Sign-in expired or access denied. Please sign in again.",
+  "errorInvalidDeviceKey": "Invalid ESP32 device ID or secret key.",
+  "errorServiceUnavailable": "Server service is temporarily unavailable.",
+  "errorInvalidInput": "Please check the entered values and try again.",
+  "errorSignInFailed": "Google Sign-In could not be completed. Please try again.",
+  "errorUnexpected": "Something went wrong. Please try again.",
+  "invalidNumberError": "{label} must be a valid number.",
+  "@invalidNumberError": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "rangeValidationError": "{label} must be between {min} and {max}.",
+  "@rangeValidationError": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "min": { "type": "String" },
+      "max": { "type": "String" }
+    }
+  },
+  "serverHealthDetails": "{status} (Firebase: {firebase}, Weather: {weather})",
+  "@serverHealthDetails": {
+    "placeholders": {
+      "status": { "type": "String" },
+      "firebase": { "type": "String" },
+      "weather": { "type": "String" }
+    }
+  },
+  "statusReady": "Ready",
+  "statusNotReady": "Not configured"
 }

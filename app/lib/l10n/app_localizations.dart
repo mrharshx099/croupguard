@@ -1090,6 +1090,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} rule is not configured yet.'**
   String paramNotConfiguredReason(String label);
+
+  /// No description provided for @soilExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil reading is older than 24 hours — soil moisture & pH marked as missing.'**
+  String get soilExpired;
+
+  /// No description provided for @errorUnsupportedImageType.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a JPEG or PNG photo'**
+  String get errorUnsupportedImageType;
+
+  /// No description provided for @errorImageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo is too large (maximum 5 MB).'**
+  String get errorImageTooLarge;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach server. Check your internet connection.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in expired or access denied. Please sign in again.'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorInvalidDeviceKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid ESP32 device ID or secret key.'**
+  String get errorInvalidDeviceKey;
+
+  /// No description provided for @errorServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Server service is temporarily unavailable.'**
+  String get errorServiceUnavailable;
+
+  /// No description provided for @errorInvalidInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the entered values and try again.'**
+  String get errorInvalidInput;
+
+  /// No description provided for @errorSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Sign-In could not be completed. Please try again.'**
+  String get errorSignInFailed;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorUnexpected;
+
+  /// No description provided for @invalidNumberError.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} must be a valid number.'**
+  String invalidNumberError(String label);
+
+  /// No description provided for @rangeValidationError.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} must be between {min} and {max}.'**
+  String rangeValidationError(String label, String min, String max);
+
+  /// No description provided for @serverHealthDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'{status} (Firebase: {firebase}, Weather: {weather})'**
+  String serverHealthDetails(String status, String firebase, String weather);
+
+  /// No description provided for @statusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get statusReady;
+
+  /// No description provided for @statusNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get statusNotReady;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/utils/validators.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../models/farm_model.dart';
 import '../state/app_state.dart';
 
@@ -48,7 +49,9 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
         content: Text(
           ok
               ? l10n.devicePairedSuccess
-              : (state.errorMessage ?? l10n.devicePairFailed),
+              : (state.lastError != null
+                  ? LocalizedErrorText.format(l10n, state.lastError)
+                  : l10n.devicePairFailed),
         ),
       ),
     );
@@ -75,9 +78,11 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
-    } else if (state.errorMessage != null) {
+    } else if (state.lastError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage!)),
+        SnackBar(
+          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
+        ),
       );
     }
   }
@@ -101,9 +106,11 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
         ),
       );
       Navigator.of(context).pop();
-    } else if (state.errorMessage != null) {
+    } else if (state.lastError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage!)),
+        SnackBar(
+          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
+        ),
       );
     }
   }
@@ -189,7 +196,8 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                         ),
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
-                        validator: InputValidators.validateMoisture,
+                        validator: (v) =>
+                            InputValidators.validateMoisture(v, l10n: l10n),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -200,7 +208,8 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                         ),
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
-                        validator: InputValidators.validatePh,
+                        validator: (v) =>
+                            InputValidators.validatePh(v, l10n: l10n),
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(

@@ -6,6 +6,7 @@ class SensorReadingModel {
   final double? soilPh;
   final String? recordedAt;
   final double? ageMinutes;
+  final bool expired;
 
   const SensorReadingModel({
     this.readingId,
@@ -15,6 +16,7 @@ class SensorReadingModel {
     this.soilPh,
     this.recordedAt,
     this.ageMinutes,
+    this.expired = false,
   });
 
   String get sourceDisplayLabel {
@@ -33,6 +35,9 @@ class SensorReadingModel {
     if (reading == null) {
       throw const FormatException('No reading present');
     }
+    final ageMins = (json['ageMinutes'] as num?)?.toDouble();
+    final isExpired =
+        (json['expired'] as bool?) ?? (ageMins != null && ageMins > 24 * 60);
     return SensorReadingModel(
       readingId: reading['readingId'] as String?,
       source: (reading['source'] ?? 'manual') as String,
@@ -40,7 +45,8 @@ class SensorReadingModel {
       soilMoisturePct: (reading['soilMoisturePct'] as num?)?.toDouble(),
       soilPh: (reading['soilPh'] as num?)?.toDouble(),
       recordedAt: reading['recordedAt']?.toString(),
-      ageMinutes: (json['ageMinutes'] as num?)?.toDouble(),
+      ageMinutes: ageMins,
+      expired: isExpired,
     );
   }
 }

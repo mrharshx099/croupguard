@@ -555,4 +555,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String paramNotConfiguredReason(String label) {
     return '$label rule is not configured yet.';
   }
+
+  @override
+  String get soilExpired =>
+      'Soil reading is older than 24 hours — soil moisture & pH marked as missing.';
+
+  @override
+  String get errorUnsupportedImageType => 'Please choose a JPEG or PNG photo';
+
+  @override
+  String get errorImageTooLarge => 'Photo is too large (maximum 5 MB).';
+
+  @override
+  String get errorNetwork =>
+      'Cannot reach server. Check your internet connection.';
+
+  @override
+  String get errorUnauthorized =>
+      'Sign-in expired or access denied. Please sign in again.';
+
+  @override
+  String get errorInvalidDeviceKey => 'Invalid ESP32 device ID or secret key.';
+
+  @override
+  String get errorServiceUnavailable =>
+      'Server service is temporarily unavailable.';
+
+  @override
+  String get errorInvalidInput =>
+      'Please check the entered values and try again.';
+
+  @override
+  String get errorSignInFailed =>
+      'Google Sign-In could not be completed. Please try again.';
+
+  @override
+  String get errorUnexpected => 'Something went wrong. Please try again.';
+
+  @override
+  String invalidNumberError(String label) {
+    return '$label must be a valid number.';
+  }
+
+  @override
+  String rangeValidationError(String label, String min, String max) {
+    return '$label must be between $min and $max.';
+  }
+
+  @override
+  String serverHealthDetails(String status, String firebase, String weather) {
+    return '$status (Firebase: $firebase, Weather: $weather)';
+  }
+
+  @override
+  String get statusReady => 'Ready';
+
+  @override
+  String get statusNotReady => 'Not configured';
 }

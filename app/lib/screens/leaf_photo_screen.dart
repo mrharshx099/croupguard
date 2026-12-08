@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../models/farm_model.dart';
 import '../state/app_state.dart';
 
@@ -45,6 +46,15 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
     return ok == true;
   }
 
+  bool _hasAllowedExtension(String filename) {
+    final dot = filename.lastIndexOf('.');
+    if (dot < 0 || dot == filename.length - 1) {
+      return true; // Let backend inspect MIME type when extension is absent
+    }
+    final ext = filename.substring(dot + 1).toLowerCase();
+    return {'jpg', 'jpeg', 'png'}.contains(ext);
+  }
+
   Future<void> _pickAndUpload(ImageSource source) async {
     final consented = await _askConsent();
     if (!consented) return;
@@ -54,13 +64,22 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
       maxWidth: 1280,
       imageQuality: 85,
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
+
+    final state = context.read<AppState>();
+    if (!_hasAllowedExtension(picked.name)) {
+      setState(() {
+        _previewBytes = null;
+        _uploadResult = null;
+      });
+      state.setLocalError('unsupported_image_type');
+      return;
+    }
 
     final bytes = await picked.readAsBytes();
     if (!mounted) return;
     setState(() => _previewBytes = bytes);
 
-    final state = context.read<AppState>();
     final res = await state.uploadLeafPhoto(
       farmId: widget.farm.farmId,
       crop: widget.farm.crop,
@@ -131,10 +150,18 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
                 ),
               ),
             ),
-          if (state.errorMessage != null)
-            Text(
-              state.errorMessage!,
-              style: TextStyle(color: Colors.red.shade800),
+          if (state.lastError != null)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.red.shade400),
+              ),
+              child: Text(
+                LocalizedErrorText.format(l10n, state.lastError),
+                style: TextStyle(color: Colors.red.shade900),
+              ),
             ),
         ],
       ),

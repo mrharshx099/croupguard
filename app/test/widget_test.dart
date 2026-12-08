@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cropguard_app/core/utils/validators.dart';
+import 'package:cropguard_app/l10n/app_localizations.dart';
+import 'package:cropguard_app/l10n/localized_risk_text.dart';
 import 'package:cropguard_app/main.dart';
 import 'package:cropguard_app/services/api_client.dart';
 import 'package:cropguard_app/services/auth_service.dart';
@@ -365,6 +367,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Unmatched Factors (1)'), findsOneWidget);
+    expect(
+      find.text('Soil pH is 8.2, outside favourable range (5.8 - 7.4).'),
+      findsOneWidget,
+    );
     expect(find.text('Missing Inputs (Excluded) (1)'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Demo English preventive action'),
@@ -581,6 +587,86 @@ void main() {
     expect(
       TtsService.findMatchingLocale('en-IN', ['en-US', 'fr-FR']),
       'en-US',
+    );
+  });
+
+  test('LocalizedErrorText translates 415 leaf error and HTTP errors in en/mr/hi',
+      () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final mr = lookupAppLocalizations(const Locale('mr'));
+    final hi = lookupAppLocalizations(const Locale('hi'));
+
+    const err415 = ApiException(415, 'Only JPEG and PNG leaf images are supported.');
+    expect(LocalizedErrorText.format(en, err415), 'Please choose a JPEG or PNG photo');
+    expect(LocalizedErrorText.format(mr, err415), 'कृपया JPEG किंवा PNG फोटो निवडा');
+    expect(LocalizedErrorText.format(hi, err415), 'कृपया JPEG या PNG फोटो चुनें');
+
+    expect(
+      LocalizedErrorText.format(en, const ApiException(503, 'Missing key')),
+      'Server service is temporarily unavailable.',
+    );
+    expect(
+      LocalizedErrorText.format(mr, const AuthException('sign_in_failed')),
+      'Google साइन इन पूर्ण होऊ शकले नाही. कृपया पुन्हा प्रयत्न करा.',
+    );
+  });
+
+  testWidgets('Dashboard shows localized warning when soil reading is >24h old',
+      (WidgetTester tester) async {
+    final mockExpired = MockClient((req) async {
+      final path = req.url.path;
+      if (path.endsWith('/users/me/sync')) {
+        return _jsonResponse({'uid': 'farmer-1', 'role': 'farmer'});
+      }
+      if (path.endsWith('/farms')) {
+        return _jsonResponse([
+          {
+            'farmId': 'farm-1',
+            'ownerUid': 'farmer-1',
+            'name': 'Plot A',
+            'crop': 'cotton',
+            'sowingDate': '2026-06-15',
+            'district': 'Jalgaon',
+            'latitude': 21.01,
+            'longitude': 75.56,
+            'soilNpk': {'n': null, 'p': null, 'k': null},
+          }
+        ]);
+      }
+      if (path.endsWith('/readings/latest')) {
+        return _jsonResponse({
+          'reading': {
+            'readingId': 'r-old',
+            'source': 'manual',
+            'soilMoisturePct': 58.0,
+            'soilPh': 6.5,
+            'recordedAt': '2026-12-06T08:00:00Z',
+          },
+          'ageMinutes': 1500.0,
+          'expired': true,
+        });
+      }
+      if (path.endsWith('/alerts')) return _jsonResponse([]);
+      if (path.endsWith('/assessments')) return _jsonResponse([]);
+      return _jsonResponse({}, 404);
+    });
+
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(client: mockExpired),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      listenAuth: false,
+    );
+
+    await tester.pumpWidget(CropGuardApp(appState: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Google'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Soil reading is older than 24 hours — soil moisture & pH marked as missing.'),
+      findsOneWidget,
     );
   });
 }

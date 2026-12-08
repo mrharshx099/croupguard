@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
+import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../widgets/language_picker.dart';
 
@@ -14,7 +16,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   late final TextEditingController _urlController;
-  String? _healthStatusText;
+  HealthStatus? _healthStatus;
+  Object? _healthError;
   bool _healthOk = false;
 
   @override
@@ -33,21 +36,21 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _testServer() async {
     final state = context.read<AppState>();
-    final l10n = AppLocalizations.of(context)!;
     await state.setBackendUrl(_urlController.text);
     try {
       final status = await state.testBackendConnection();
       if (!mounted) return;
       setState(() {
         _healthOk = true;
-        _healthStatusText =
-            '${l10n.serverReachable} (Firebase: ${status.firebaseConfigured}, Weather: ${status.openweatherConfigured})';
+        _healthStatus = status;
+        _healthError = null;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _healthOk = false;
-        _healthStatusText = '${l10n.serverError}: $e';
+        _healthStatus = null;
+        _healthError = e;
       });
     }
   }
@@ -56,6 +59,20 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+
+    String? healthText;
+    if (_healthStatus != null) {
+      healthText = l10n.serverHealthDetails(
+        l10n.serverReachable,
+        _healthStatus!.firebaseConfigured ? l10n.statusReady : l10n.statusNotReady,
+        _healthStatus!.openweatherConfigured
+            ? l10n.statusReady
+            : l10n.statusNotReady,
+      );
+    } else if (_healthError != null) {
+      healthText =
+          '${l10n.serverError}: ${LocalizedErrorText.format(l10n, _healthError)}';
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -98,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onChanged: state.setLanguage,
                   ),
                   const SizedBox(height: 24),
-                  if (state.errorMessage != null) ...[
+                  if (state.lastError != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -107,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: Border.all(color: Colors.red.shade400),
                       ),
                       child: Text(
-                        state.errorMessage!,
+                        LocalizedErrorText.format(l10n, state.lastError),
                         style: TextStyle(color: Colors.red.shade900),
                       ),
                     ),
@@ -153,10 +170,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               icon: const Icon(Icons.wifi_find),
                               label: Text(l10n.testConnection),
                             ),
-                            if (_healthStatusText != null) ...[
+                            if (healthText != null) ...[
                               const SizedBox(height: 8),
                               Text(
-                                _healthStatusText!,
+                                healthText,
                                 style: TextStyle(
                                   color: _healthOk
                                       ? Colors.green.shade800

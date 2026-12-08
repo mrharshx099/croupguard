@@ -20,10 +20,11 @@ class Settings(BaseSettings):
     firebase_credentials_path: str = "./secrets/firebase-adminsdk.json"
     firebase_project_id: str = ""
 
-    # OpenWeatherMap
+    # OpenWeatherMap & freshness limits
     openweather_api_key: str = ""
     weather_cache_ttl_minutes: int = 30
     weather_max_stale_hours: int = 24
+    soil_max_stale_hours: int = 24
 
     # Pluggable Leaf Image Storage (no Firebase Storage)
     image_storage_backend: str = "local"

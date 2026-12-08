@@ -1,6 +1,6 @@
 """Risk assessment, history, and alert endpoints."""
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -116,6 +116,29 @@ def run_risk_assessment(
         weather_error = str(exc)
 
     latest_reading = repo.get_latest_reading(farm_id) or {}
+    soil_status = "unavailable"
+    soil_moisture: Any = None
+    soil_ph: Any = None
+    recorded_at = latest_reading.get("recordedAt")
+    if latest_reading:
+        if isinstance(recorded_at, datetime):
+            rec_utc = (
+                recorded_at.replace(tzinfo=timezone.utc)
+                if recorded_at.tzinfo is None
+                else recorded_at.astimezone(timezone.utc)
+            )
+            max_soil_age = timedelta(hours=settings.soil_max_stale_hours)
+            if (datetime.now(timezone.utc) - rec_utc) > max_soil_age:
+                soil_status = "expired"
+            else:
+                soil_status = "valid"
+                soil_moisture = latest_reading.get("soilMoisturePct")
+                soil_ph = latest_reading.get("soilPh")
+        else:
+            soil_status = "valid"
+            soil_moisture = latest_reading.get("soilMoisturePct")
+            soil_ph = latest_reading.get("soilPh")
+
     npk = farm.get("soilNpk") or {}
     sowing_str = farm.get("sowingDate")
     sowing_dt = date.fromisoformat(sowing_str) if sowing_str else None
@@ -144,8 +167,8 @@ def run_risk_assessment(
         "rain_24h_mm": current_w.get("rain24hMm"),
         "forecast_max_humidity_pct": forecast_w.get("maxHumidityPct"),
         "forecast_rain_mm": forecast_w.get("rainMm"),
-        "soil_moisture_pct": latest_reading.get("soilMoisturePct"),
-        "soil_ph": latest_reading.get("soilPh"),
+        "soil_moisture_pct": soil_moisture,
+        "soil_ph": soil_ph,
         "soil_n": npk.get("n"),
         "soil_p": npk.get("p"),
         "soil_k": npk.get("k"),
@@ -190,9 +213,10 @@ def run_risk_assessment(
             "stale": weather.get("stale", False),
         },
         "sensorSnapshot": {
-            "soilMoisturePct": latest_reading.get("soilMoisturePct"),
-            "soilPh": latest_reading.get("soilPh"),
-            "recordedAt": latest_reading.get("recordedAt"),
+            "status": soil_status,
+            "soilMoisturePct": soil_moisture,
+            "soilPh": soil_ph,
+            "recordedAt": recorded_at,
             "source": latest_reading.get("source"),
         },
         "npkSnapshot": npk,

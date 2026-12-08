@@ -48,17 +48,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (status == 'unavailable' || status == 'expired') {
       final msg =
           status == 'expired' ? l10n.weatherExpired : l10n.weatherUnavailable;
-      final detail = w['error']?.toString();
       return Card(
         color: Colors.amber.shade50,
         child: ListTile(
           leading: Icon(Icons.cloud_off, color: Colors.amber.shade900),
           title: Text(l10n.weatherTitle),
-          subtitle: Text(
-            detail != null && detail.isNotEmpty
-                ? '$msg\n$detail\n${l10n.weatherSource}'
-                : '$msg\n${l10n.weatherSource}',
-          ),
+          subtitle: Text('$msg\n${l10n.weatherSource}'),
         ),
       );
     }
@@ -126,16 +121,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final snap = assessment?.sensorSnapshot ?? const <String, dynamic>{};
+    final snapStatus = snap['status']?.toString();
+    final isExpired = snapStatus == 'expired' || (reading?.expired == true);
     final moisture = reading?.soilMoisturePct ?? snap['soilMoisturePct'];
     final ph = reading?.soilPh ?? snap['soilPh'];
     final rawSource = reading?.source ?? snap['source']?.toString();
     final recordedAt = reading?.recordedAt ?? snap['recordedAt'];
 
-    if (moisture == null && ph == null && rawSource == null) {
+    if (!isExpired && moisture == null && ph == null && rawSource == null) {
       return const SizedBox.shrink();
     }
 
     final sourceLabel = LocalizedRiskText.soilSourceLabel(l10n, rawSource);
+
+    if (isExpired) {
+      return Card(
+        color: Colors.amber.shade50,
+        child: ListTile(
+          leading: Icon(Icons.schedule_outlined, color: Colors.amber.shade900),
+          title: Text(l10n.soilExpired),
+          subtitle: Text(
+            '${l10n.soilSourceLabel}: $sourceLabel  •  ${l10n.lastUpdated}: ${_formatTimestamp(recordedAt)}',
+          ),
+        ),
+      );
+    }
 
     return Card(
       child: ListTile(
@@ -370,7 +380,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            if (state.errorMessage != null)
+            if (state.lastError != null)
               Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
@@ -380,7 +390,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   border: Border.all(color: Colors.red.shade400),
                 ),
                 child: Text(
-                  state.errorMessage!,
+                  LocalizedErrorText.format(l10n, state.lastError),
                   style: TextStyle(color: Colors.red.shade900),
                 ),
               ),

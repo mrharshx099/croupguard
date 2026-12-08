@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/constants/maharashtra_districts.dart';
 import '../core/utils/validators.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/localized_risk_text.dart';
 import '../models/farm_model.dart';
 import '../services/location_service.dart';
 import '../state/app_state.dart';
@@ -117,9 +118,10 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
-    } else if (state.errorMessage != null) {
+    } else if (state.lastError != null) {
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage!)),
+        SnackBar(content: Text(LocalizedErrorText.format(l10n, state.lastError))),
       );
     }
   }
@@ -233,7 +235,11 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                     controller: _nCtrl,
                     decoration: InputDecoration(labelText: l10n.nitrogenLabel),
                     keyboardType: TextInputType.number,
-                    validator: (v) => InputValidators.validateNpk(v, 'N'),
+                    validator: (v) => InputValidators.validateNpk(
+                      v,
+                      l10n.nitrogenLabel,
+                      l10n: l10n,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -242,7 +248,11 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                     controller: _pCtrl,
                     decoration: InputDecoration(labelText: l10n.phosphorusLabel),
                     keyboardType: TextInputType.number,
-                    validator: (v) => InputValidators.validateNpk(v, 'P'),
+                    validator: (v) => InputValidators.validateNpk(
+                      v,
+                      l10n.phosphorusLabel,
+                      l10n: l10n,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -251,8 +261,12 @@ class _FarmSetupScreenState extends State<FarmSetupScreen> {
                     controller: _kCtrl,
                     decoration: InputDecoration(labelText: l10n.potassiumLabel),
                     keyboardType: TextInputType.number,
-                    validator: (v) =>
-                        InputValidators.validateNpk(v, 'K', max: 5000),
+                    validator: (v) => InputValidators.validateNpk(
+                      v,
+                      l10n.potassiumLabel,
+                      max: 5000,
+                      l10n: l10n,
+                    ),
                   ),
                 ),
               ],

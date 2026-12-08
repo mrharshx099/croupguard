@@ -802,3 +802,99 @@ def test_cached_weather_older_than_24_hours_marks_weather_missing(
         "air_humidity_pct",
         "rain_24h_mm",
     }
+
+
+def test_soil_reading_older_than_24_hours_marks_soil_missing(
+    test_context,
+) -> None:
+    client, repo, _, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Wardha Cotton",
+            "crop": "cotton",
+            "sowingDate": "2026-06-20",
+            "district": "Wardha",
+            "latitude": 20.75,
+            "longitude": 78.60,
+        },
+    ).json()["farmId"]
+
+    # Insert a 25-hour-old soil reading directly into repo
+    old_time = datetime.now(timezone.utc) - timedelta(hours=25)
+    repo.add_reading(
+        farm_id,
+        {
+            "source": "manual",
+            "deviceId": None,
+            "soilMoisturePct": 65.0,
+            "soilPh": 6.8,
+            "recordedAt": old_time,
+        },
+    )
+
+    latest_resp = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
+    assert latest_resp.status_code == 200
+    assert latest_resp.json()["expired"] is True
+
+    def ok_owm(self, lat: float, lon: float, api_key: str):
+        return (
+            {"main": {"temp": 28.0, "humidity": 80.0}, "weather": [{"description": "clear"}]},
+            {"list": [{"main": {"temp": 27.0, "humidity": 85.0}}]},
+        )
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", ok_owm)
+
+    repo.upsert_rule(
+        "cotton__bacterial_blight",
+        {
+            "crop": "cotton",
+            "diseaseId": "bacterial_blight",
+            "names": {"en": "Bacterial Blight"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 24.0,
+                    "max": 33.0,
+                    "weight": 40.0,
+                },
+                {
+                    "key": "soil_moisture_pct",
+                    "label": {"en": "Soil Moisture"},
+                    "type": "numeric",
+                    "unit": "%",
+                    "min": 50.0,
+                    "max": 85.0,
+                    "weight": 30.0,
+                },
+                {
+                    "key": "soil_ph",
+                    "label": {"en": "Soil pH"},
+                    "type": "numeric",
+                    "unit": "pH",
+                    "min": 5.8,
+                    "max": 7.4,
+                    "weight": 30.0,
+                },
+            ],
+        },
+    )
+
+    resp = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["sensorSnapshot"]["status"] == "expired"
+    assert body["sensorSnapshot"]["soilMoisturePct"] is None
+    assert body["sensorSnapshot"]["soilPh"] is None
+
+    res = body["results"][0]
+    assert res["level"] == "insufficient_data"
+    assert {m["key"] for m in res["missing"]} == {"soil_moisture_pct", "soil_ph"}

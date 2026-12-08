@@ -1,4 +1,10 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
+
 import '../models/assessment_model.dart';
+import '../services/api_client.dart';
+import '../services/auth_service.dart';
 import 'app_localizations.dart';
 
 /// Translates backend codes (`diseaseId`, `parameter.key`, `level`, `status`)
@@ -157,8 +163,15 @@ class LocalizedRiskText {
     }
   }
 
+  static String _unitSuffix(ParameterEvalModel item) {
+    if (item.unit.isEmpty || item.unit.toLowerCase() == 'ph') {
+      return '';
+    }
+    return ' ${item.unit}';
+  }
+
   static String formatExpected(AppLocalizations l10n, ParameterEvalModel item) {
-    final unitSuffix = item.unit.isNotEmpty ? ' ${item.unit}' : '';
+    final unitSuffix = _unitSuffix(item);
     if (item.paramType == 'numeric') {
       if (item.minValue != null && item.maxValue != null) {
         return '${item.minValue} - ${item.maxValue}$unitSuffix';
@@ -179,7 +192,8 @@ class LocalizedRiskText {
     if (item.paramType == 'categorical') {
       return formatCategoryToken(l10n, raw.toString());
     }
-    return item.unit.isNotEmpty ? '$raw ${item.unit}' : raw.toString();
+    final suffix = _unitSuffix(item);
+    return '$raw$suffix';
   }
 
   static String parameterReason(
@@ -224,5 +238,59 @@ class LocalizedRiskText {
       result.unmatched.length,
       completeness,
     );
+  }
+}
+
+/// Maps backend HTTP codes and transport/auth errors to localized farmer text.
+class LocalizedErrorText {
+  static String format(AppLocalizations l10n, Object? error) {
+    if (error == null) return '';
+    if (error == 'unsupported_image_type') {
+      return l10n.errorUnsupportedImageType;
+    }
+    if (error is AuthException) {
+      return l10n.errorSignInFailed;
+    }
+    if (error is ApiException) {
+      final lower = error.message.toLowerCase();
+      switch (error.statusCode) {
+        case 415:
+          return l10n.errorUnsupportedImageType;
+        case 413:
+          return l10n.errorImageTooLarge;
+        case 401:
+        case 403:
+          if (lower.contains('device')) {
+            return l10n.errorInvalidDeviceKey;
+          }
+          return l10n.errorUnauthorized;
+        case 404:
+          if (lower.contains('device')) {
+            return l10n.errorInvalidDeviceKey;
+          }
+          return l10n.errorUnexpected;
+        case 400:
+        case 422:
+          return l10n.errorInvalidInput;
+        case 503:
+          return l10n.errorServiceUnavailable;
+        default:
+          return l10n.errorUnexpected;
+      }
+    }
+    if (error is TimeoutException || error is http.ClientException) {
+      return l10n.errorNetwork;
+    }
+    final raw = error.toString().toLowerCase();
+    if (raw.contains('socket') ||
+        raw.contains('network') ||
+        raw.contains('connection') ||
+        raw.contains('xmlhttprequest')) {
+      return l10n.errorNetwork;
+    }
+    if (raw.contains('sign_in') || raw.contains('google') || raw.contains('firebase')) {
+      return l10n.errorSignInFailed;
+    }
+    return l10n.errorUnexpected;
   }
 }

@@ -37,7 +37,7 @@ class AppState extends ChangeNotifier {
   String? _attachedLeafImageId;
 
   bool _isBusy = false;
-  String? _errorMessage;
+  Object? _lastError;
   bool _isSpeaking = false;
 
   AppState({
@@ -80,8 +80,19 @@ class AppState extends ChangeNotifier {
   List<AlertModel> get alerts => _alerts;
   String? get attachedLeafImageId => _attachedLeafImageId;
   bool get isBusy => _isBusy;
-  String? get errorMessage => _errorMessage;
+  Object? get lastError => _lastError;
+  String? get errorMessage => _lastError?.toString();
   bool get isSpeaking => _isSpeaking;
+
+  void setLocalError(Object error) {
+    _lastError = error;
+    notifyListeners();
+  }
+
+  void clearError() {
+    _lastError = null;
+    notifyListeners();
+  }
 
   Future<void> initPreferences() async {
     final savedLang = await cacheService.loadLanguage();
@@ -128,14 +139,14 @@ class AppState extends ChangeNotifier {
 
   Future<void> signInWithGoogle() async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       _user = await authRepo.signInWithGoogle();
       final token = await authRepo.getIdToken();
       await apiClient.syncUser(_backendUrl, token, language: _languageCode);
       await refreshAll();
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
     } finally {
       _setBusy(false);
     }
@@ -151,14 +162,15 @@ class AppState extends ChangeNotifier {
     _latestAssessment = null;
     _assessmentsHistory = [];
     _alerts = [];
-    _errorMessage = null;
+    _attachedLeafImageId = null;
+    _lastError = null;
     notifyListeners();
   }
 
   Future<void> refreshAll() async {
     if (_user == null) return;
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       _farms = await apiClient.listFarms(_backendUrl, token);
@@ -175,7 +187,7 @@ class AppState extends ChangeNotifier {
         _alerts = [];
       }
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       // Offline fallback: show cached farms and last cached assessment
       if (_farms.isEmpty) {
         _farms = await cacheService.loadCachedFarms();
@@ -195,12 +207,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     if (_user == null) return;
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       await _loadFarmDetails(token, farmId);
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       _latestAssessment = await cacheService.loadLastAssessment(farmId);
     } finally {
       _setBusy(false);
@@ -233,7 +245,7 @@ class AppState extends ChangeNotifier {
     double? k,
   }) async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       final payload = <String, dynamic>{
@@ -252,7 +264,7 @@ class AppState extends ChangeNotifier {
       await refreshAll();
       return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       return false;
     } finally {
       _setBusy(false);
@@ -265,7 +277,7 @@ class AppState extends ChangeNotifier {
     required String deviceKey,
   }) async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       await apiClient.pairDevice(
@@ -278,7 +290,7 @@ class AppState extends ChangeNotifier {
       await refreshAll();
       return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       return false;
     } finally {
       _setBusy(false);
@@ -291,7 +303,7 @@ class AppState extends ChangeNotifier {
     double? soilPh,
   }) async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       await apiClient.addManualReading(
@@ -305,7 +317,7 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       return false;
     } finally {
       _setBusy(false);
@@ -316,7 +328,7 @@ class AppState extends ChangeNotifier {
     required String farmId,
   }) async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final sample = await simulatedSoilSensor.readSoil();
       final token = await authRepo.getIdToken();
@@ -331,7 +343,7 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return sample;
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       return null;
     } finally {
       _setBusy(false);
@@ -349,7 +361,7 @@ class AppState extends ChangeNotifier {
     String? leafImageId,
   }) async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       final effectiveLeafId = leafImageId ?? _attachedLeafImageId;
@@ -367,7 +379,7 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return result;
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       return null;
     } finally {
       _setBusy(false);
@@ -381,7 +393,7 @@ class AppState extends ChangeNotifier {
     required String filename,
   }) async {
     _setBusy(true);
-    _errorMessage = null;
+    _lastError = null;
     try {
       final token = await authRepo.getIdToken();
       final res = await apiClient.uploadLeafPhoto(
@@ -399,7 +411,7 @@ class AppState extends ChangeNotifier {
       }
       return res;
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       return null;
     } finally {
       _setBusy(false);
@@ -413,7 +425,7 @@ class AppState extends ChangeNotifier {
       _alerts = await apiClient.listAlerts(_backendUrl, token, farmId);
       notifyListeners();
     } catch (e) {
-      _errorMessage = e.toString();
+      _lastError = e;
       notifyListeners();
     }
   }

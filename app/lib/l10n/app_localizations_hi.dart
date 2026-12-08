@@ -554,4 +554,61 @@ class AppLocalizationsHi extends AppLocalizations {
   String paramNotConfiguredReason(String label) {
     return '$label के लिए नियम अभी सेट नहीं है।';
   }
+
+  @override
+  String get soilExpired =>
+      'मिट्टी की रीडिंग 24 घंटे से अधिक पुरानी है — मिट्टी की नमी व pH छूटे हुए माने गए हैं।';
+
+  @override
+  String get errorUnsupportedImageType => 'कृपया JPEG या PNG फोटो चुनें';
+
+  @override
+  String get errorImageTooLarge => 'फोटो बहुत बड़ा है (अधिकतम 5 MB) ।';
+
+  @override
+  String get errorNetwork =>
+      'सर्वर से संपर्क नहीं हो सका। अपना इंटरनेट जांचें।';
+
+  @override
+  String get errorUnauthorized =>
+      'साइन-इन समाप्त हो गया या अनुमति नहीं है। कृपया फिर से साइन इन करें।';
+
+  @override
+  String get errorInvalidDeviceKey => 'ESP32 डिवाइस ID या कुंजी गलत है।';
+
+  @override
+  String get errorServiceUnavailable =>
+      'सर्वर सेवा अस्थायी रूप से उपलब्ध नहीं है।';
+
+  @override
+  String get errorInvalidInput =>
+      'कृपया दर्ज किए गए मान जांचें और फिर प्रयास करें।';
+
+  @override
+  String get errorSignInFailed =>
+      'Google साइन इन पूरा नहीं हो सका। कृपया फिर प्रयास करें।';
+
+  @override
+  String get errorUnexpected => 'कुछ गलत हो गया। कृपया फिर प्रयास करें।';
+
+  @override
+  String invalidNumberError(String label) {
+    return '$label एक मान्य संख्या होनी चाहिए।';
+  }
+
+  @override
+  String rangeValidationError(String label, String min, String max) {
+    return '$label $min और $max के बीच होना चाहिए।';
+  }
+
+  @override
+  String serverHealthDetails(String status, String firebase, String weather) {
+    return '$status (Firebase: $firebase, मौसम: $weather)';
+  }
+
+  @override
+  String get statusReady => 'तैयार';
+
+  @override
+  String get statusNotReady => 'सेट नहीं';
 }

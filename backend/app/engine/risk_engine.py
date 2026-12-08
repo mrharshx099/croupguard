@@ -57,7 +57,7 @@ class ParameterRule:
 
     def expected_description(self) -> str:
         """Human-readable summary of the favourable range or values."""
-        unit_suffix = f" {self.unit}" if self.unit else ""
+        unit_suffix = "" if not self.unit or self.unit.lower() == "ph" else f" {self.unit}"
         if self.param_type == "numeric":
             if self.min_value is not None and self.max_value is not None:
                 return f"{self.min_value} to {self.max_value}{unit_suffix}"
@@ -364,7 +364,7 @@ class RiskFusionEngine:
 
     @staticmethod
     def _evaluate_parameter(param: ParameterRule, actual: Any) -> tuple[bool, str]:
-        unit_text = f" {param.unit}" if param.unit else ""
+        unit_text = "" if not param.unit or param.unit.lower() == "ph" else f" {param.unit}"
         expected = param.expected_description()
 
         if param.param_type == "numeric":

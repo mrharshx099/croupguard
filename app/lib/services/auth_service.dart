@@ -2,6 +2,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+class AuthException implements Exception {
+  final String code;
+
+  const AuthException(this.code);
+
+  @override
+  String toString() => code;
+}
+
 class AuthUser {
   final String uid;
   final String? email;
@@ -57,7 +66,7 @@ class FirebaseGoogleAuthRepository implements AuthRepository {
       final account = await GoogleSignIn.instance.authenticate();
       final tokens = account.authentication;
       if (tokens.idToken == null || tokens.idToken!.isEmpty) {
-        throw StateError('Google Sign-In did not return an ID token.');
+        throw const AuthException('sign_in_failed');
       }
       final oauthCred = GoogleAuthProvider.credential(idToken: tokens.idToken);
       credential = await FirebaseAuth.instance.signInWithCredential(oauthCred);
@@ -65,7 +74,7 @@ class FirebaseGoogleAuthRepository implements AuthRepository {
 
     final user = credential.user;
     if (user == null) {
-      throw StateError('Firebase sign-in returned no user.');
+      throw const AuthException('sign_in_failed');
     }
     return _mapUser(user)!;
   }
@@ -74,11 +83,11 @@ class FirebaseGoogleAuthRepository implements AuthRepository {
   Future<String> getIdToken({bool forceRefresh = false}) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      throw StateError('Not signed in.');
+      throw const AuthException('not_signed_in');
     }
     final token = await user.getIdToken(forceRefresh);
     if (token == null || token.isEmpty) {
-      throw StateError('Unable to retrieve Firebase ID token.');
+      throw const AuthException('token_unavailable');
     }
     return token;
   }
