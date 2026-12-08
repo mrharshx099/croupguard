@@ -418,11 +418,14 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> speakText(String text) async {
+  Future<TtsSpeakResult> speakText(
+    String text, {
+    String? languageOverride,
+  }) async {
     _isSpeaking = true;
     notifyListeners();
     try {
-      await ttsService.speak(text, _languageCode);
+      return await ttsService.speak(text, languageOverride ?? _languageCode);
     } finally {
       _isSpeaking = false;
       notifyListeners();

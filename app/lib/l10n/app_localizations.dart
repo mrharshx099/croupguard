@@ -412,6 +412,18 @@ abstract class AppLocalizations {
   /// **'Stop'**
   String get stopReading;
 
+  /// No description provided for @ttsVoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice not available for this language on this device'**
+  String get ttsVoiceUnavailable;
+
+  /// No description provided for @readInEnglishInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in English'**
+  String get readInEnglishInstead;
+
   /// No description provided for @riskLow.
   ///
   /// In en, this message translates to:

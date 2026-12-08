@@ -4,30 +4,74 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localized_risk_text.dart';
 import '../models/assessment_model.dart';
+import '../services/tts_service.dart';
 import '../state/app_state.dart';
 import '../widgets/risk_badge.dart';
 
-class WhyRiskScreen extends StatelessWidget {
+class WhyRiskScreen extends StatefulWidget {
   final DiseaseRiskModel result;
 
   const WhyRiskScreen({super.key, required this.result});
 
+  @override
+  State<WhyRiskScreen> createState() => _WhyRiskScreenState();
+}
+
+class _WhyRiskScreenState extends State<WhyRiskScreen> {
+  bool _voiceUnavailable = false;
+  List<String> _availableVoices = const [];
+
   String _buildSpeechText(AppLocalizations l10n, String lang) {
     final buffer = StringBuffer();
-    buffer.write('${LocalizedRiskText.diseaseSummary(l10n, result)} ');
-    if (result.matched.isNotEmpty) {
+    buffer.write('${LocalizedRiskText.diseaseSummary(l10n, widget.result)} ');
+    if (widget.result.matched.isNotEmpty) {
       buffer.write('${l10n.matchedFactors}: ');
-      for (final item in result.matched) {
+      for (final item in widget.result.matched) {
         buffer.write('${LocalizedRiskText.parameterReason(l10n, item)} ');
       }
     }
-    if (result.preventiveActions.isNotEmpty) {
+    if (widget.result.unmatched.isNotEmpty) {
+      buffer.write('${l10n.unmatchedFactors}: ');
+      for (final item in widget.result.unmatched) {
+        buffer.write('${LocalizedRiskText.parameterReason(l10n, item)} ');
+      }
+    }
+    if (widget.result.preventiveActions.isNotEmpty) {
       buffer.write('${l10n.preventiveActions}: ');
-      for (final action in result.preventiveActions) {
+      for (final action in widget.result.preventiveActions) {
         buffer.write('${action.textForLanguage(lang)} ');
       }
     }
-    return buffer.toString();
+    return buffer.toString().trim();
+  }
+
+  Future<void> _handleSpeak(AppLocalizations l10n, AppState state) async {
+    if (state.isSpeaking) {
+      await state.stopSpeaking();
+      return;
+    }
+
+    final text = _buildSpeechText(l10n, state.languageCode);
+    final res = await state.speakText(text);
+    if (!mounted) return;
+    if (res.status == TtsSpeakStatus.voiceUnavailable) {
+      setState(() {
+        _voiceUnavailable = true;
+        _availableVoices = res.availableLocales;
+      });
+    } else {
+      setState(() => _voiceUnavailable = false);
+    }
+  }
+
+  Future<void> _speakInEnglish(AppState state) async {
+    final enL10n = lookupAppLocalizations(const Locale('en'));
+    final englishText = _buildSpeechText(enL10n, 'en');
+    final res = await state.speakText(englishText, languageOverride: 'en');
+    if (!mounted) return;
+    if (res.status == TtsSpeakStatus.spoken) {
+      setState(() => _voiceUnavailable = false);
+    }
   }
 
   Widget _buildParamSection(
@@ -88,6 +132,7 @@ class WhyRiskScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+    final result = widget.result;
     final diseaseTitle = LocalizedRiskText.diseaseName(l10n, result.diseaseId);
     final summaryText = LocalizedRiskText.diseaseSummary(l10n, result);
 
@@ -109,16 +154,54 @@ class WhyRiskScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () {
-              if (state.isSpeaking) {
-                state.stopSpeaking();
-              } else {
-                state.speakText(_buildSpeechText(l10n, state.languageCode));
-              }
-            },
+            onPressed: () => _handleSpeak(l10n, state),
             icon: Icon(state.isSpeaking ? Icons.stop : Icons.volume_up),
             label: Text(state.isSpeaking ? l10n.stopReading : l10n.readAloud),
           ),
+          if (_voiceUnavailable) ...[
+            const SizedBox(height: 10),
+            Card(
+              color: Colors.amber.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.record_voice_over, color: Colors.amber.shade900),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.ttsVoiceUnavailable,
+                            style: TextStyle(
+                              color: Colors.amber.shade900,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_availableVoices.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _availableVoices.join(', '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    if (state.languageCode != 'en') ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _speakInEnglish(state),
+                        icon: const Icon(Icons.volume_up_outlined),
+                        label: Text(l10n.readInEnglishInstead),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (!result.verifiedRule)
             Container(

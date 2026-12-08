@@ -44,13 +44,32 @@ class FakeAuthRepo implements AuthRepository {
 }
 
 class RecordingTtsService extends TtsService {
-  String? lastSpokenText;
-  String? lastLanguageCode;
+  final Set<String> supportedLanguages;
+  final List<({String text, String languageCode})> spokenCalls = [];
+
+  RecordingTtsService({this.supportedLanguages = const {'en', 'mr', 'hi'}});
+
+  String? get lastSpokenText =>
+      spokenCalls.isEmpty ? null : spokenCalls.last.text;
+  String? get lastLanguageCode =>
+      spokenCalls.isEmpty ? null : spokenCalls.last.languageCode;
 
   @override
-  Future<void> speak(String text, String languageCode) async {
-    lastSpokenText = text;
-    lastLanguageCode = languageCode;
+  Future<TtsSpeakResult> speak(String text, String languageCode) async {
+    final locale = TtsService.mapLocale(languageCode);
+    if (!supportedLanguages.contains(languageCode)) {
+      return TtsSpeakResult(
+        status: TtsSpeakStatus.voiceUnavailable,
+        requestedLocale: locale,
+        availableLocales: supportedLanguages.map(TtsService.mapLocale).toList(),
+      );
+    }
+    spokenCalls.add((text: text, languageCode: languageCode));
+    return TtsSpeakResult(
+      status: TtsSpeakStatus.spoken,
+      requestedLocale: locale,
+      availableLocales: supportedLanguages.map(TtsService.mapLocale).toList(),
+    );
   }
 
   @override
@@ -434,11 +453,79 @@ void main() {
     expect(find.text('Demo data, not farming advice'), findsOneWidget);
   });
 
+  testWidgets(
+      'Voice unavailable in Marathi does not speak and offers Read in English fallback',
+      (WidgetTester tester) async {
+    final tts = RecordingTtsService(supportedLanguages: {'en'});
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(
+        client: _buildMockHttp(capturedLeafIdsOnAssess: <String?>[]),
+      ),
+      cacheService: CacheService(),
+      ttsService: tts,
+      listenAuth: false,
+    );
+    await state.setLanguage('mr');
+
+    await tester.pumpWidget(CropGuardApp(appState: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google द्वारे साइन इन करा'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('हा धोका का आहे?'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('हा धोका का आहे?'));
+    await tester.pumpAndSettle();
+
+    // Tap Marathi Read Aloud -> no Marathi voice -> must NOT speak
+    await tester.tap(find.text('ऐका'));
+    await tester.pumpAndSettle();
+    expect(tts.spokenCalls, isEmpty);
+    expect(
+      find.text('या डिव्हाइसवर या भाषेसाठी आवाज उपलब्ध नाही'),
+      findsOneWidget,
+    );
+    expect(find.text('इंग्रजीत ऐका'), findsOneWidget);
+
+    // Tap Read in English -> speaks English localized words
+    await tester.tap(find.text('इंग्रजीत ऐका'));
+    await tester.pumpAndSettle();
+    expect(tts.spokenCalls.length, 1);
+    expect(tts.lastLanguageCode, 'en');
+    expect(tts.lastSpokenText, contains('Bacterial Blight'));
+    expect(tts.lastSpokenText, contains('MEDIUM RISK'));
+    expect(tts.lastSpokenText, contains('Demo English preventive action'));
+  });
+
   test('Input validators enforce pH 0-14 and moisture 0-100', () {
     expect(InputValidators.validatePh('6.5'), isNull);
     expect(InputValidators.validatePh('14.5'), isNotNull);
     expect(InputValidators.validatePh('-1'), isNotNull);
     expect(InputValidators.validateMoisture('55'), isNull);
     expect(InputValidators.validateMoisture('120'), isNotNull);
+  });
+
+  test('TtsService maps locales and checks voice availability accurately', () {
+    expect(TtsService.mapLocale('en'), 'en-IN');
+    expect(TtsService.mapLocale('hi'), 'hi-IN');
+    expect(TtsService.mapLocale('mr'), 'mr-IN');
+
+    expect(
+      TtsService.findMatchingLocale('mr-IN', ['en-IN', 'en-US', 'hi-IN']),
+      isNull,
+    );
+    expect(
+      TtsService.findMatchingLocale('hi-IN', ['en_IN', 'hi_IN']),
+      'hi_IN',
+    );
+    expect(
+      TtsService.findMatchingLocale('en-IN', ['en-US', 'fr-FR']),
+      'en-US',
+    );
   });
 }

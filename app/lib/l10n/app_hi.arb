@@ -52,6 +52,8 @@
   "whyThisRisk": "यह जोखिम क्यों है?",
   "readAloud": "सुनें",
   "stopReading": "रोकें",
+  "ttsVoiceUnavailable": "इस डिवाइस पर इस भाषा के लिए आवाज़ उपलब्ध नहीं है",
+  "readInEnglishInstead": "अंग्रेज़ी में सुनें",
   "riskLow": "कम जोखिम",
   "riskMedium": "मध्यम जोखिम",
   "riskHigh": "उच्च जोखिम",

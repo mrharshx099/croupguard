@@ -170,6 +170,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stopReading => 'Stop';
 
   @override
+  String get ttsVoiceUnavailable =>
+      'Voice not available for this language on this device';
+
+  @override
+  String get readInEnglishInstead => 'Read in English';
+
+  @override
   String get riskLow => 'LOW RISK';
 
   @override

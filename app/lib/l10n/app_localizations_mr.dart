@@ -170,6 +170,13 @@ class AppLocalizationsMr extends AppLocalizations {
   String get stopReading => 'थांबवा';
 
   @override
+  String get ttsVoiceUnavailable =>
+      'या डिव्हाइसवर या भाषेसाठी आवाज उपलब्ध नाही';
+
+  @override
+  String get readInEnglishInstead => 'इंग्रजीत ऐका';
+
+  @override
   String get riskLow => 'कमी धोका';
 
   @override

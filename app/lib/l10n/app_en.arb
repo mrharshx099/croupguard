@@ -61,6 +61,8 @@
   "whyThisRisk": "Why this risk?",
   "readAloud": "Read Aloud",
   "stopReading": "Stop",
+  "ttsVoiceUnavailable": "Voice not available for this language on this device",
+  "readInEnglishInstead": "Read in English",
   "riskLow": "LOW RISK",
   "riskMedium": "MEDIUM RISK",
   "riskHigh": "HIGH RISK",
