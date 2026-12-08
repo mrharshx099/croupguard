@@ -74,6 +74,14 @@ class _WhyRiskScreenState extends State<WhyRiskScreen> {
     }
   }
 
+  Future<void> _speakMarathiWithHindiVoice(
+    AppLocalizations l10n,
+    AppState state,
+  ) async {
+    final marathiText = _buildSpeechText(l10n, 'mr');
+    await state.speakText(marathiText, languageOverride: 'hi');
+  }
+
   Widget _buildParamSection(
     BuildContext context, {
     required String title,
@@ -160,46 +168,75 @@ class _WhyRiskScreenState extends State<WhyRiskScreen> {
           ),
           if (_voiceUnavailable) ...[
             const SizedBox(height: 10),
-            Card(
-              color: Colors.amber.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+            Builder(
+              builder: (context) {
+                final hasHindiVoice = state.languageCode == 'mr' &&
+                    TtsService.findMatchingLocale('hi-IN', _availableVoices) !=
+                        null;
+                return Card(
+                  color: Colors.amber.shade50,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.record_voice_over, color: Colors.amber.shade900),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n.ttsVoiceUnavailable,
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.record_voice_over,
+                              color: Colors.amber.shade900,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.ttsVoiceUnavailable,
+                                style: TextStyle(
+                                  color: Colors.amber.shade900,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_availableVoices.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _availableVoices.join(', '),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                        if (hasHindiVoice) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n.hindiVoiceInaccurateNote,
                             style: TextStyle(
                               color: Colors.amber.shade900,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
                             ),
                           ),
-                        ),
+                        ],
+                        if (state.languageCode != 'en') ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => _speakInEnglish(state),
+                            icon: const Icon(Icons.volume_up_outlined),
+                            label: Text(l10n.readInEnglishInstead),
+                          ),
+                        ],
+                        if (hasHindiVoice) ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _speakMarathiWithHindiVoice(l10n, state),
+                            icon: const Icon(Icons.record_voice_over_outlined),
+                            label: Text(l10n.readWithHindiVoiceApprox),
+                          ),
+                        ],
                       ],
                     ),
-                    if (_availableVoices.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        _availableVoices.join(', '),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if (state.languageCode != 'en') ...[
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _speakInEnglish(state),
-                        icon: const Icon(Icons.volume_up_outlined),
-                        label: Text(l10n.readInEnglishInstead),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ],
           const SizedBox(height: 12),

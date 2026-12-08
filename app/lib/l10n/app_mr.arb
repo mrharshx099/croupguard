@@ -54,6 +54,8 @@
   "stopReading": "थांबवा",
   "ttsVoiceUnavailable": "या डिव्हाइसवर या भाषेसाठी आवाज उपलब्ध नाही",
   "readInEnglishInstead": "इंग्रजीत ऐका",
+  "readWithHindiVoiceApprox": "हिंदी आवाजात ऐका (अंदाजे)",
+  "hindiVoiceInaccurateNote": "टीप: मराठी मजकुरासाठी हिंदी आवाज वापरल्यास उच्चार अचूक नसू शकतात.",
   "riskLow": "कमी धोका",
   "riskMedium": "मध्यम धोका",
   "riskHigh": "जास्त धोका",

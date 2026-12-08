@@ -54,6 +54,8 @@
   "stopReading": "रोकें",
   "ttsVoiceUnavailable": "इस डिवाइस पर इस भाषा के लिए आवाज़ उपलब्ध नहीं है",
   "readInEnglishInstead": "अंग्रेज़ी में सुनें",
+  "readWithHindiVoiceApprox": "हिंदी आवाज़ में सुनें (अनुमानित)",
+  "hindiVoiceInaccurateNote": "नोट: मराठी पाठ के लिए हिंदी आवाज़ का उपयोग करने पर उच्चारण सटीक नहीं हो सकता।",
   "riskLow": "कम जोखिम",
   "riskMedium": "मध्यम जोखिम",
   "riskHigh": "उच्च जोखिम",

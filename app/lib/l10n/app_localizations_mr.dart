@@ -177,6 +177,13 @@ class AppLocalizationsMr extends AppLocalizations {
   String get readInEnglishInstead => 'इंग्रजीत ऐका';
 
   @override
+  String get readWithHindiVoiceApprox => 'हिंदी आवाजात ऐका (अंदाजे)';
+
+  @override
+  String get hindiVoiceInaccurateNote =>
+      'टीप: मराठी मजकुरासाठी हिंदी आवाज वापरल्यास उच्चार अचूक नसू शकतात.';
+
+  @override
   String get riskLow => 'कमी धोका';
 
   @override

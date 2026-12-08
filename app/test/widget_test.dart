@@ -491,6 +491,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('इंग्रजीत ऐका'), findsOneWidget);
+    // No hi-IN voice -> approximate Hindi voice button must NOT appear
+    expect(find.text('हिंदी आवाजात ऐका (अंदाजे)'), findsNothing);
 
     // Tap Read in English -> speaks English localized words
     await tester.tap(find.text('इंग्रजीत ऐका'));
@@ -500,6 +502,59 @@ void main() {
     expect(tts.lastSpokenText, contains('Bacterial Blight'));
     expect(tts.lastSpokenText, contains('MEDIUM RISK'));
     expect(tts.lastSpokenText, contains('Demo English preventive action'));
+  });
+
+  testWidgets(
+      'Marathi voice unavailable offers Read with Hindi voice (approximate) when hi-IN exists',
+      (WidgetTester tester) async {
+    final tts = RecordingTtsService(supportedLanguages: {'en', 'hi'});
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(
+        client: _buildMockHttp(capturedLeafIdsOnAssess: <String?>[]),
+      ),
+      cacheService: CacheService(),
+      ttsService: tts,
+      listenAuth: false,
+    );
+    await state.setLanguage('mr');
+
+    await tester.pumpWidget(CropGuardApp(appState: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google द्वारे साइन इन करा'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('हा धोका का आहे?'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('हा धोका का आहे?'));
+    await tester.pumpAndSettle();
+
+    // Tap Marathi Read Aloud -> no mr-IN voice, but hi-IN exists
+    await tester.tap(find.text('ऐका'));
+    await tester.pumpAndSettle();
+    expect(tts.spokenCalls, isEmpty);
+    expect(
+      find.text('या डिव्हाइसवर या भाषेसाठी आवाज उपलब्ध नाही'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('टीप: मराठी मजकुरासाठी हिंदी आवाज वापरल्यास उच्चार अचूक नसू शकतात.'),
+      findsOneWidget,
+    );
+    expect(find.text('इंग्रजीत ऐका'), findsOneWidget);
+    expect(find.text('हिंदी आवाजात ऐका (अंदाजे)'), findsOneWidget);
+
+    // Tap Read with Hindi voice (approximate) -> speaks Marathi text via hi-IN voice
+    await tester.tap(find.text('हिंदी आवाजात ऐका (अंदाजे)'));
+    await tester.pumpAndSettle();
+    expect(tts.spokenCalls.length, 1);
+    expect(tts.lastLanguageCode, 'hi');
+    expect(tts.lastSpokenText, contains('करपा (जिवाणूजन्य करपा)'));
+    expect(tts.lastSpokenText, contains('डेमो मराठी प्रतिबंधात्मक उपाय'));
   });
 
   test('Input validators enforce pH 0-14 and moisture 0-100', () {

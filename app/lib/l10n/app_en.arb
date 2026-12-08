@@ -63,6 +63,8 @@
   "stopReading": "Stop",
   "ttsVoiceUnavailable": "Voice not available for this language on this device",
   "readInEnglishInstead": "Read in English",
+  "readWithHindiVoiceApprox": "Read with Hindi voice (approximate)",
+  "hindiVoiceInaccurateNote": "Note: Pronunciation may be inaccurate when using the Hindi voice for Marathi.",
   "riskLow": "LOW RISK",
   "riskMedium": "MEDIUM RISK",
   "riskHigh": "HIGH RISK",

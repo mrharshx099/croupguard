@@ -424,6 +424,18 @@ abstract class AppLocalizations {
   /// **'Read in English'**
   String get readInEnglishInstead;
 
+  /// No description provided for @readWithHindiVoiceApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'Read with Hindi voice (approximate)'**
+  String get readWithHindiVoiceApprox;
+
+  /// No description provided for @hindiVoiceInaccurateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: Pronunciation may be inaccurate when using the Hindi voice for Marathi.'**
+  String get hindiVoiceInaccurateNote;
+
   /// No description provided for @riskLow.
   ///
   /// In en, this message translates to:
