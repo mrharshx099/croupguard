@@ -1,0 +1,153 @@
+"""Unit tests for docs/RULES_TO_RESEARCH.csv validation and JSON import."""
+
+import csv
+from pathlib import Path
+
+from app.engine.csv_rules import import_csv_to_json, validate_and_build_rules_from_csv
+from app.engine.risk_engine import FarmReadings, RiskFusionEngine
+from app.engine.rule_loader import load_rules_from_json
+
+
+REPO_CSV_PATH = (
+    Path(__file__).resolve().parents[2] / "docs" / "RULES_TO_RESEARCH.csv"
+)
+
+
+def _write_csv(path: Path, rows: list[dict[str, str]]) -> Path:
+    fieldnames = [
+        "crop",
+        "disease_id",
+        "disease_name_en",
+        "disease_name_mr",
+        "disease_name_hi",
+        "parameter_key",
+        "parameter_label_en",
+        "parameter_type",
+        "unit",
+        "min",
+        "max",
+        "favourable_values",
+        "weight",
+        "source",
+        "verified",
+        "notes",
+    ]
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in rows:
+            full = {k: "" for k in fieldnames}
+            full.update(row)
+            writer.writerow(full)
+    return path
+
+
+def test_repo_research_csv_is_valid_and_unconfigured() -> None:
+    result = validate_and_build_rules_from_csv(REPO_CSV_PATH)
+    assert result.is_valid, f"Unexpected errors: {result.errors}"
+    assert result.total_rows == 120
+    assert result.configured_rows == 0
+    assert result.verified_rows == 0
+    assert len(result.rules_payload["rules"]) == 8
+
+
+def test_import_valid_filled_csv_roundtrip(tmp_path: Path) -> None:
+    csv_file = _write_csv(
+        tmp_path / "filled.csv",
+        [
+            {
+                "crop": "cotton",
+                "disease_id": "bacterial_blight",
+                "disease_name_en": "Bacterial Blight",
+                "parameter_key": "air_temp_c",
+                "parameter_label_en": "Air Temperature",
+                "parameter_type": "numeric",
+                "unit": "°C",
+                "min": "25",
+                "max": "32",
+                "weight": "50",
+                "source": "ARTIFICIAL_FIXTURE_PAPER_2026",
+                "verified": "true",
+            },
+            {
+                "crop": "cotton",
+                "disease_id": "bacterial_blight",
+                "disease_name_en": "Bacterial Blight",
+                "parameter_key": "pest_whitefly",
+                "parameter_label_en": "Whitefly Activity",
+                "parameter_type": "categorical",
+                "favourable_values": "low|high",
+                "weight": "50",
+                "source": "ARTIFICIAL_FIXTURE_PAPER_2026",
+                "verified": "true",
+            },
+        ],
+    )
+    out_json = tmp_path / "rules.json"
+    result = import_csv_to_json(csv_file, out_json)
+    assert result.is_valid
+    assert result.configured_rows == 2
+    assert result.verified_rows == 2
+    assert out_json.is_file()
+
+    rules = load_rules_from_json(out_json)
+    assert len(rules) == 1
+    assert rules[0].verified is True
+
+    assessment = RiskFusionEngine().evaluate_disease(
+        rules[0],
+        FarmReadings({"air_temp_c": 29.0, "pest_whitefly": "high"}),
+    )
+    assert assessment.score == 100.0
+    assert assessment.level == "high"
+
+
+def test_csv_validation_rejects_bad_rows(tmp_path: Path) -> None:
+    bad_csv = _write_csv(
+        tmp_path / "bad.csv",
+        [
+            # min > max
+            {
+                "crop": "onion",
+                "disease_id": "purple_blotch",
+                "disease_name_en": "Purple Blotch",
+                "parameter_key": "air_temp_c",
+                "parameter_label_en": "Air Temperature",
+                "parameter_type": "numeric",
+                "min": "35",
+                "max": "20",
+                "weight": "40",
+            },
+            # verified=true with empty source
+            {
+                "crop": "onion",
+                "disease_id": "purple_blotch",
+                "disease_name_en": "Purple Blotch",
+                "parameter_key": "air_humidity_pct",
+                "parameter_label_en": "Humidity",
+                "parameter_type": "numeric",
+                "min": "70",
+                "max": "95",
+                "weight": "30",
+                "verified": "true",
+                "source": "",
+            },
+            # invalid pest categorical value
+            {
+                "crop": "onion",
+                "disease_id": "purple_blotch",
+                "disease_name_en": "Purple Blotch",
+                "parameter_key": "pest_thrips",
+                "parameter_label_en": "Thrips",
+                "parameter_type": "categorical",
+                "favourable_values": "extreme",
+                "weight": "20",
+            },
+        ],
+    )
+    result = validate_and_build_rules_from_csv(bad_csv)
+    assert not result.is_valid
+    joined = "\n".join(result.errors)
+    assert "cannot exceed max" in joined
+    assert "non-empty 'source'" in joined
+    assert "invalid pest levels" in joined

@@ -1,0 +1,1804 @@
+{
+  "rules": [
+    {
+      "ruleId": "cotton__bacterial_blight",
+      "crop": "cotton",
+      "diseaseId": "bacterial_blight",
+      "names": {
+        "en": "Bacterial Blight",
+        "mr": "करपा (जिवाणूजन्य करपा)",
+        "hi": "जीवाणु झुलसा"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_whitefly",
+          "label": {
+            "en": "Whitefly Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_bollworm",
+          "label": {
+            "en": "Bollworm Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_jassid",
+          "label": {
+            "en": "Jassid Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "cotton__alternaria_leaf_spot",
+      "crop": "cotton",
+      "diseaseId": "alternaria_leaf_spot",
+      "names": {
+        "en": "Alternaria Leaf Spot",
+        "mr": "अल्टरनेरिया पानांवरील ठिपके",
+        "hi": "अल्टरनेरिया पत्ती धब्बा"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_whitefly",
+          "label": {
+            "en": "Whitefly Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_bollworm",
+          "label": {
+            "en": "Bollworm Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_jassid",
+          "label": {
+            "en": "Jassid Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "onion__purple_blotch",
+      "crop": "onion",
+      "diseaseId": "purple_blotch",
+      "names": {
+        "en": "Purple Blotch",
+        "mr": "जांभळा करपा",
+        "hi": "बैंगनी धब्बा"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_caterpillar",
+          "label": {
+            "en": "Caterpillar Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "onion__stemphylium_blight",
+      "crop": "onion",
+      "diseaseId": "stemphylium_blight",
+      "names": {
+        "en": "Stemphylium Blight",
+        "mr": "स्टेम्फिलियम करपा",
+        "hi": "स्टेम्फीलियम झुलसा"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_caterpillar",
+          "label": {
+            "en": "Caterpillar Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "turmeric__leaf_blotch",
+      "crop": "turmeric",
+      "diseaseId": "leaf_blotch",
+      "names": {
+        "en": "Leaf Blotch",
+        "mr": "पानांवरील करपा",
+        "hi": "पत्ती धब्बा"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_rhizome_fly",
+          "label": {
+            "en": "Rhizome Fly Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_shoot_borer",
+          "label": {
+            "en": "Shoot Borer Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "turmeric__rhizome_rot",
+      "crop": "turmeric",
+      "diseaseId": "rhizome_rot",
+      "names": {
+        "en": "Rhizome Rot",
+        "mr": "कंदकुज",
+        "hi": "प्रकंद सड़न"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_rhizome_fly",
+          "label": {
+            "en": "Rhizome Fly Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_shoot_borer",
+          "label": {
+            "en": "Shoot Borer Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "groundnut__early_and_late_leaf_spot",
+      "crop": "groundnut",
+      "diseaseId": "early_and_late_leaf_spot",
+      "names": {
+        "en": "Early and Late Leaf Spot (Tikka)",
+        "mr": "टिक्का रोग",
+        "hi": "टिक्का रोग (पत्ती धब्बा)"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_aphid",
+          "label": {
+            "en": "Aphid Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_leaf_miner",
+          "label": {
+            "en": "Leaf Miner Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    },
+    {
+      "ruleId": "groundnut__rust",
+      "crop": "groundnut",
+      "diseaseId": "rust",
+      "names": {
+        "en": "Rust",
+        "mr": "तांबेरा",
+        "hi": "रतुआ रोग"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_aphid",
+          "label": {
+            "en": "Aphid Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_leaf_miner",
+          "label": {
+            "en": "Leaf Miner Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [],
+          "weight": null,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": []
+    }
+  ]
+}

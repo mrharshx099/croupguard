@@ -28,9 +28,9 @@ class Settings(BaseSettings):
     local_image_storage_dir: str = "./storage/leaf_images"
     max_leaf_image_bytes: int = 5 * 1024 * 1024  # 5 MB
 
-    # Risk Fusion Engine thresholds (0-100)
-    risk_low_max: int = 39
-    risk_medium_max: int = 69
+    # Risk Fusion Engine thresholds (0-100, compared against unrounded score)
+    risk_medium_min: float = 40.0
+    risk_high_min: float = 70.0
     min_available_weight_ratio: float = 0.5
 
     # Alerts & scheduling
