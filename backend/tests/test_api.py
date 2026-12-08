@@ -705,3 +705,96 @@ def test_temperature_reads_from_weather_and_stale_cache_is_labeled(
     assert body["weatherSnapshot"]["fetchedAt"] is not None
     assert body["results"][0]["matched"][0]["actual_value"] == 27.0
     assert body["results"][0]["score"] == 100.0
+
+
+def test_cached_weather_older_than_24_hours_marks_weather_missing(
+    test_context,
+) -> None:
+    client, repo, _, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Nashik Onion",
+            "crop": "onion",
+            "sowingDate": "2026-10-01",
+            "district": "Nashik",
+            "latitude": 20.00,
+            "longitude": 73.79,
+        },
+    ).json()["farmId"]
+
+    # Cache entry 25 hours old (> 24h max stale window)
+    old = datetime.now(timezone.utc) - timedelta(hours=25)
+    repo.save_weather_cache(
+        "20.00_73.79",
+        {
+            "lat": 20.0,
+            "lon": 73.79,
+            "current": {"tempC": 27.0, "humidityPct": 80.0, "rain24hMm": 4.0},
+            "forecastSummary": {"maxHumidityPct": 85.0, "rainMm": 6.0},
+            "fetchedAt": old,
+            "expiresAt": old + timedelta(minutes=30),
+        },
+    )
+
+    repo.upsert_rule(
+        "onion__purple_blotch",
+        {
+            "crop": "onion",
+            "diseaseId": "purple_blotch",
+            "names": {"en": "Purple Blotch"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 20.0,
+                    "max": 30.0,
+                    "weight": 40.0,
+                },
+                {
+                    "key": "air_humidity_pct",
+                    "label": {"en": "Air Relative Humidity"},
+                    "type": "numeric",
+                    "unit": "%",
+                    "min": 75.0,
+                    "max": 98.0,
+                    "weight": 30.0,
+                },
+                {
+                    "key": "rain_24h_mm",
+                    "label": {"en": "24h Rainfall"},
+                    "type": "numeric",
+                    "unit": "mm",
+                    "min": 1.0,
+                    "max": 50.0,
+                    "weight": 30.0,
+                },
+            ],
+        },
+    )
+
+    def failing_owm(self, lat: float, lon: float, api_key: str):
+        raise RuntimeError("Offline")
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", failing_owm)
+
+    resp = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["weatherSnapshot"]["status"] == "expired"
+    assert "older than 24 hours" in body["weatherSnapshot"]["error"]
+    assert body["weatherSnapshot"]["tempC"] is None
+    res = body["results"][0]
+    assert res["level"] == "insufficient_data"
+    assert {m["key"] for m in res["missing"]} == {
+        "air_temp_c",
+        "air_humidity_pct",
+        "rain_24h_mm",
+    }

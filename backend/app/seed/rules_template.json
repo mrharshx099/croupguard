@@ -19,10 +19,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 24.0,
+          "max": 33.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -33,10 +33,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 70.0,
+          "max": 95.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -47,10 +47,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 2.0,
+          "max": 80.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -61,10 +61,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 75.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -75,10 +75,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 5.0,
+          "max": 120.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -89,10 +89,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 50.0,
+          "max": 85.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -103,10 +103,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 5.8,
+          "max": 7.4,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -117,10 +117,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 180.0,
+          "max": 400.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -131,10 +131,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 10.0,
+          "max": 45.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -145,10 +145,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 120.0,
+          "max": 350.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -161,8 +161,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "vegetative",
+            "reproductive"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -175,8 +178,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -189,8 +195,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -203,8 +212,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -217,8 +229,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -231,13 +246,32 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "bacterial_blight"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Inspect lower leaves early for angular water-soaked spots.",
+          "mr": "[डेमो उदाहरण] सुरुवातीच्या लक्षणांसाठी खालची पाने नियमित तपासा.",
+          "hi": "[डेमो उदाहरण] शुरुआती लक्षणों के लिए निचली पत्तियों की नियमित जांच करें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Avoid overhead irrigation when humidity is high and consult local agri advisor.",
+          "mr": "[डेमो उदाहरण] जास्त आर्द्रतेत वरून पाणी देणे टाळा आणि कृषी सल्लागारांचा सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] अधिक नमी में ऊपर से सिंचाई से बचें और कृषि सलाहकार से संपर्क करें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "cotton__alternaria_leaf_spot",
@@ -258,10 +292,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 22.0,
+          "max": 30.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -272,10 +306,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 75.0,
+          "max": 98.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -286,10 +320,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 1.0,
+          "max": 60.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -300,10 +334,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 78.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -314,10 +348,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 2.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -328,10 +362,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 45.0,
+          "max": 80.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -342,10 +376,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 6.0,
+          "max": 7.8,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -356,10 +390,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 150.0,
+          "max": 350.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -370,10 +404,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 10.0,
+          "max": 40.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -384,10 +418,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 100.0,
+          "max": 320.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -400,8 +434,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "reproductive",
+            "maturity"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -414,8 +451,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -428,8 +468,10 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -442,8 +484,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -456,8 +501,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -470,13 +518,32 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "alternaria_leaf_spot"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Remove badly damaged lower leaves from the field.",
+          "mr": "[डेमो उदाहरण] जास्त खराब झालेली खालची पाने शेतातून काढून टाका.",
+          "hi": "[डेमो उदाहरण] अधिक क्षतिग्रस्त निचली पत्तियों को खेत से हटाएं।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Monitor leaf wetness and contact university extension before spraying.",
+          "mr": "[डेमो उदाहरण] पानांवरील ओलावा तपासा आणि फवारणीपूर्वी कृषी विद्यापीठ सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] पत्तियों की नमी देखें और छिड़काव से पहले कृषि सलाह लें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "onion__purple_blotch",
@@ -497,10 +564,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 20.0,
+          "max": 30.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -511,10 +578,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 75.0,
+          "max": 98.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -525,10 +592,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 1.0,
+          "max": 50.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -539,10 +606,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 75.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -553,10 +620,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 2.0,
+          "max": 80.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -567,10 +634,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 55.0,
+          "max": 85.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -581,10 +648,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 5.8,
+          "max": 7.2,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -595,10 +662,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 160.0,
+          "max": 360.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -609,10 +676,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 15.0,
+          "max": 50.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -623,10 +690,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 120.0,
+          "max": 340.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -639,8 +706,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "vegetative",
+            "reproductive"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -653,8 +723,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -667,8 +740,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -681,13 +757,32 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "purple_blotch"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Ensure proper field drainage so water does not stagnate near bulbs.",
+          "mr": "[डेमो उदाहरण] कांद्याभोवती पाणी साचणार नाही याची काळजी घ्या.",
+          "hi": "[डेमो उदाहरण] प्याज के पास जलभराव न होने दें और जल निकासी रखें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Watch thrips activity closely and consult local horticulture officer.",
+          "mr": "[डेमो उदाहरण] फुलकिडीवर लक्ष ठेवा आणि कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] थ्रिप्स की निगरानी करें और स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "onion__stemphylium_blight",
@@ -708,10 +803,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 18.0,
+          "max": 28.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -722,10 +817,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 78.0,
+          "max": 98.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -736,10 +831,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 1.0,
+          "max": 45.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -750,10 +845,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 80.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -764,10 +859,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 2.0,
+          "max": 75.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -778,10 +873,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 50.0,
+          "max": 82.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -792,10 +887,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 6.0,
+          "max": 7.5,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -806,10 +901,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 150.0,
+          "max": 340.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -820,10 +915,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 12.0,
+          "max": 45.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -834,10 +929,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 110.0,
+          "max": 320.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -850,8 +945,12 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "vegetative",
+            "reproductive",
+            "maturity"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -864,8 +963,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -878,8 +980,10 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -892,13 +996,32 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "stemphylium_blight"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Check older leaf tips for early yellowing during foggy mornings.",
+          "mr": "[डेमो उदाहरण] धुक्याच्या सकाळी जुन्या पानांच्या टोकांवर पिवळेपणा तपासा.",
+          "hi": "[डेमो उदाहरण] कोहरे वाली सुबह में पुरानी पत्तियों के सिरों का पीलापन जांचें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Avoid excess nitrogen and consult local agri advisory before treatment.",
+          "mr": "[डेमो उदाहरण] अतिरिक्त नत्र टाळा आणि उपचारापूर्वी प्रमाणित कृषी सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] अत्यधिक नाइट्रोजन से बचें और उपचार से पहले कृषि सलाह लें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "turmeric__leaf_blotch",
@@ -919,10 +1042,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 22.0,
+          "max": 31.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -933,10 +1056,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 75.0,
+          "max": 98.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -947,10 +1070,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 3.0,
+          "max": 90.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -961,10 +1084,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 78.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -975,10 +1098,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 5.0,
+          "max": 130.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -989,10 +1112,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 55.0,
+          "max": 88.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -1003,10 +1126,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 5.5,
+          "max": 7.2,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -1017,10 +1140,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 140.0,
+          "max": 320.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1031,10 +1154,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 12.0,
+          "max": 42.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1045,10 +1168,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 120.0,
+          "max": 350.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1061,8 +1184,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "vegetative",
+            "reproductive"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -1075,8 +1201,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1089,8 +1218,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1103,8 +1235,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1117,13 +1252,32 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "leaf_blotch"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Clear weeds between ridges to improve air circulation.",
+          "mr": "[डेमो उदाहरण] हवा खेळती राहण्यासाठी सऱ्यांमधील तण काढा.",
+          "hi": "[डेमो उदाहरण] हवा के प्रवाह के लिए मेड़ों के बीच खरपतवार साफ रखें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Inspect shaded leaves after rain and confirm with local agri expert.",
+          "mr": "[डेमो उदाहरण] पावसानंतर सावलीतील पाने तपासा आणि कृषी तज्ज्ञांचा सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] बारिश के बाद पत्तियों की जांच करें और कृषि विशेषज्ञ से पूछें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "turmeric__rhizome_rot",
@@ -1144,10 +1298,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 24.0,
+          "max": 33.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -1158,10 +1312,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 78.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -1172,10 +1326,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 5.0,
+          "max": 120.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -1186,10 +1340,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 80.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -1200,10 +1354,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 10.0,
+          "max": 150.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -1214,10 +1368,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 65.0,
+          "max": 95.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -1228,10 +1382,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 5.5,
+          "max": 7.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -1242,10 +1396,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 160.0,
+          "max": 380.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1256,10 +1410,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 10.0,
+          "max": 40.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1270,10 +1424,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 100.0,
+          "max": 300.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1286,8 +1440,12 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "establishment",
+            "vegetative",
+            "reproductive"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -1300,8 +1458,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1314,8 +1475,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1328,8 +1492,10 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1342,22 +1508,41 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "rhizome_rot"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Open drainage channels immediately to prevent waterlogged soil.",
+          "mr": "[डेमो उदाहरण] मातीत पाणी साचू नये म्हणून निचऱ्याचे चर तात्काळ मोकळे करा.",
+          "hi": "[डेमो उदाहरण] जलभराव रोकने के लिए खेत में जल निकासी की नालियां खोलें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Check collar region for softening and seek local university guidance.",
+          "mr": "[डेमो उदाहरण] बुंध्याजवळ मऊपणा तपासा आणि कृषी विद्यापीठ मार्गदर्शन घ्या.",
+          "hi": "[डेमो उदाहरण] तने के पास सड़न जांचें और कृषि विश्वविद्यालय से सलाह लें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
-      "ruleId": "groundnut__early_and_late_leaf_spot",
+      "ruleId": "groundnut__early_leaf_spot",
       "crop": "groundnut",
-      "diseaseId": "early_and_late_leaf_spot",
+      "diseaseId": "early_leaf_spot",
       "names": {
-        "en": "Early and Late Leaf Spot (Tikka)",
-        "mr": "टिक्का रोग",
-        "hi": "टिक्का रोग (पत्ती धब्बा)"
+        "en": "Early Leaf Spot (Tikka)",
+        "mr": "लवकर येणारा टिक्का रोग",
+        "hi": "अगेती टिक्का रोग"
       },
       "verified": false,
       "source": "",
@@ -1369,10 +1554,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 24.0,
+          "max": 32.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -1383,10 +1568,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 72.0,
+          "max": 96.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -1397,10 +1582,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 2.0,
+          "max": 70.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -1411,10 +1596,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 75.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -1425,10 +1610,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 4.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -1439,10 +1624,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 48.0,
+          "max": 80.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -1453,10 +1638,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 5.8,
+          "max": 7.3,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -1467,10 +1652,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 120.0,
+          "max": 300.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1481,10 +1666,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 12.0,
+          "max": 45.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1495,10 +1680,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 100.0,
+          "max": 320.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1511,8 +1696,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "establishment",
+            "vegetative"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -1525,8 +1713,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1539,8 +1730,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1553,8 +1747,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1567,13 +1764,288 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "early_leaf_spot"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Scout lower leaves 3 weeks after sowing for small brown spots.",
+          "mr": "[डेमो उदाहरण] पेरणीनंतर ३ आठवड्यांनी खालच्या पानांवर तपकिरी ठिपके तपासा.",
+          "hi": "[डेमो उदाहरण] बुवाई के 3 सप्ताह बाद निचली पत्तियों पर भूरे धब्बे जांचें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Keep field weed-free and confirm management plan with local agri center.",
+          "mr": "[डेमो उदाहरण] शेत तणमुक्त ठेवा आणि कृषी केंद्राकडून सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] खेत को खरपतवार मुक्त रखें और कृषि केंद्र से सलाह लें।",
+          "source": "",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "ruleId": "groundnut__late_leaf_spot",
+      "crop": "groundnut",
+      "diseaseId": "late_leaf_spot",
+      "names": {
+        "en": "Late Leaf Spot (Tikka)",
+        "mr": "उशिरा येणारा टिक्का रोग",
+        "hi": "पछेती टिक्का रोग"
+      },
+      "verified": false,
+      "source": "",
+      "parameters": [
+        {
+          "key": "air_temp_c",
+          "label": {
+            "en": "Air Temperature"
+          },
+          "type": "numeric",
+          "unit": "°C",
+          "min": 23.0,
+          "max": 31.0,
+          "favourableValues": [],
+          "weight": 20.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "air_humidity_pct",
+          "label": {
+            "en": "Air Relative Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": 76.0,
+          "max": 98.0,
+          "favourableValues": [],
+          "weight": 20.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "rain_24h_mm",
+          "label": {
+            "en": "24h Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": 2.0,
+          "max": 80.0,
+          "favourableValues": [],
+          "weight": 8.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_max_humidity_pct",
+          "label": {
+            "en": "48h Forecast Max Humidity"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": 78.0,
+          "max": 100.0,
+          "favourableValues": [],
+          "weight": 8.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "forecast_rain_mm",
+          "label": {
+            "en": "48h Forecast Rainfall"
+          },
+          "type": "numeric",
+          "unit": "mm",
+          "min": 5.0,
+          "max": 110.0,
+          "favourableValues": [],
+          "weight": 6.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_moisture_pct",
+          "label": {
+            "en": "Soil Moisture"
+          },
+          "type": "numeric",
+          "unit": "%",
+          "min": 50.0,
+          "max": 82.0,
+          "favourableValues": [],
+          "weight": 14.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_ph",
+          "label": {
+            "en": "Soil pH"
+          },
+          "type": "numeric",
+          "unit": "pH",
+          "min": 5.8,
+          "max": 7.4,
+          "favourableValues": [],
+          "weight": 10.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_n",
+          "label": {
+            "en": "Soil Nitrogen (N)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": 120.0,
+          "max": 300.0,
+          "favourableValues": [],
+          "weight": 1.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_p",
+          "label": {
+            "en": "Soil Phosphorus (P)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": 12.0,
+          "max": 45.0,
+          "favourableValues": [],
+          "weight": 1.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "soil_k",
+          "label": {
+            "en": "Soil Potassium (K)"
+          },
+          "type": "numeric",
+          "unit": "kg/ha",
+          "min": 100.0,
+          "max": 320.0,
+          "favourableValues": [],
+          "weight": 1.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "crop_stage",
+          "label": {
+            "en": "Crop Growth Stage"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [
+            "reproductive",
+            "maturity"
+          ],
+          "weight": 4.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_aphid",
+          "label": {
+            "en": "Aphid Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_thrips",
+          "label": {
+            "en": "Thrips Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "pest_leaf_miner",
+          "label": {
+            "en": "Leaf Miner Activity"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
+          "source": "",
+          "verified": false
+        },
+        {
+          "key": "leaf_disease_match",
+          "label": {
+            "en": "Leaf Photo CNN Match"
+          },
+          "type": "categorical",
+          "unit": "",
+          "min": null,
+          "max": null,
+          "favourableValues": [
+            "late_leaf_spot"
+          ],
+          "weight": 1.0,
+          "source": "",
+          "verified": false
+        }
+      ],
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Inspect lower canopy during humid spells for dark spots.",
+          "mr": "[डेमो उदाहरण] दमट हवामानात खालच्या पानांवर गडद ठिपके तपासा.",
+          "hi": "[डेमो उदाहरण] नमी के समय निचली पत्तियों पर गहरे धब्बों की जांच करें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Consult local agriculture officer before applying any crop protection.",
+          "mr": "[डेमो उदाहरण] कोणतीही फवारणी करण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "[डेमो उदाहरण] किसी भी छिड़काव से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "groundnut__rust",
@@ -1594,10 +2066,10 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 21.0,
+          "max": 29.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -1608,10 +2080,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 78.0,
+          "max": 99.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 20.0,
           "source": "",
           "verified": false
         },
@@ -1622,10 +2094,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 1.0,
+          "max": 60.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -1636,10 +2108,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 80.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 8.0,
           "source": "",
           "verified": false
         },
@@ -1650,10 +2122,10 @@
           },
           "type": "numeric",
           "unit": "mm",
-          "min": null,
-          "max": null,
+          "min": 3.0,
+          "max": 90.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 6.0,
           "source": "",
           "verified": false
         },
@@ -1664,10 +2136,10 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 45.0,
+          "max": 78.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 14.0,
           "source": "",
           "verified": false
         },
@@ -1678,10 +2150,10 @@
           },
           "type": "numeric",
           "unit": "pH",
-          "min": null,
-          "max": null,
+          "min": 6.0,
+          "max": 7.5,
           "favourableValues": [],
-          "weight": null,
+          "weight": 10.0,
           "source": "",
           "verified": false
         },
@@ -1692,10 +2164,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 120.0,
+          "max": 300.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1706,10 +2178,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 12.0,
+          "max": 45.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1720,10 +2192,10 @@
           },
           "type": "numeric",
           "unit": "kg/ha",
-          "min": null,
-          "max": null,
+          "min": 100.0,
+          "max": 320.0,
           "favourableValues": [],
-          "weight": null,
+          "weight": 1.0,
           "source": "",
           "verified": false
         },
@@ -1736,8 +2208,12 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "vegetative",
+            "reproductive",
+            "maturity"
+          ],
+          "weight": 4.0,
           "source": "",
           "verified": false
         },
@@ -1750,8 +2226,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1764,8 +2243,10 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1778,8 +2259,11 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "low",
+            "high"
+          ],
+          "weight": 2.0,
           "source": "",
           "verified": false
         },
@@ -1792,13 +2276,32 @@
           "unit": "",
           "min": null,
           "max": null,
-          "favourableValues": [],
-          "weight": null,
+          "favourableValues": [
+            "rust"
+          ],
+          "weight": 1.0,
           "source": "",
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "[Placeholder demo] Check leaf undersides for orange-brown pustules during cool humid days.",
+          "mr": "[डेमो उदाहरण] थंड दमट दिवसांत पानांच्या खालच्या बाजूला तांबडे ठिपके तपासा.",
+          "hi": "[डेमो उदाहरण] ठंडे और नम दिनों में पत्तियों की निचली सतह पर रतुआ जांचें।",
+          "source": "",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "[Placeholder demo] Avoid moving through wet foliage and contact your local KVK advisor.",
+          "mr": "[डेमो उदाहरण] ओल्या पिकात फिरणे टाळा आणि जवळच्या केव्हीके तज्ज्ञांशी संपर्क साधा.",
+          "hi": "[डेमो उदाहरण] गीली फसल में चलने से बचें और स्थानीय केवीके से संपर्क करें।",
+          "source": "",
+          "verified": false
+        }
+      ]
     }
   ]
 }

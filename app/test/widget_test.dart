@@ -233,6 +233,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('NOT ENOUGH DATA'), 200);
     await tester.pumpAndSettle();
+    expect(find.text('Demo data, not farming advice'), findsWidgets);
     expect(find.text('NOT ENOUGH DATA'), findsOneWidget);
     expect(find.text('Rules not configured yet'), findsOneWidget);
     expect(find.textContaining('LOW RISK'), findsNothing);

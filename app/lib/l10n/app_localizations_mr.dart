@@ -148,8 +148,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get notConfiguredBadge => 'नियम अद्याप सेट केलेले नाहीत';
 
   @override
-  String get unverifiedWarning =>
-      'अप्रमाणीकृत नियम: केवळ चाचणीसाठी, प्रमाणित कृषी सल्ला नाही.';
+  String get unverifiedWarning => 'डेमो डेटा, शेती सल्ला नाही';
 
   @override
   String get notEnoughDataExplain =>
@@ -266,6 +265,10 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get weatherUnavailable =>
       'Weather API उपलब्ध नाही — तापमान, आर्द्रता व पाऊस गहाळ म्हणून नोंदवले आहेत.';
+
+  @override
+  String get weatherExpired =>
+      'कॅश केलेले हवामान २४ तासांपेक्षा जुने आहे आणि थेट Weather API अयशस्वी झाले — तापमान, आर्द्रता व पाऊस गहाळ मानले आहेत.';
 
   @override
   String get lastUpdated => 'शेवटचे अपडेट';

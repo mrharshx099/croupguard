@@ -8,7 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth.firebase_auth import AuthenticatedUser, get_current_user
 from app.config import get_settings
-from app.core.exceptions import ExternalServiceError, MissingConfigurationError
+from app.core.exceptions import (
+    ExternalServiceError,
+    MissingConfigurationError,
+    WeatherCacheExpiredError,
+)
 from app.db.firestore_repo import DatabaseRepository
 from app.dependencies import get_db_repo, get_owned_farm_or_403
 from app.engine.crop_stage import compute_crop_stage, merge_pest_observations
@@ -49,6 +53,18 @@ def run_risk_assessment(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
+    except WeatherCacheExpiredError as exc:
+        # Cached weather >24h old and live refresh failed:
+        # treat temp/humidity/rainfall as missing so Risk Engine excludes them.
+        weather = {
+            "current": {},
+            "forecastSummary": {},
+            "fetchedAt": None,
+            "cached": False,
+            "stale": False,
+        }
+        weather_status = "expired"
+        weather_error = str(exc)
     except ExternalServiceError as exc:
         # Weather API failed and no cached weather exists:
         # leave temp/humidity/rainfall as None so Risk Engine marks them "missing".

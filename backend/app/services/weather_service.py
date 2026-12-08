@@ -6,7 +6,11 @@ from typing import Any, Optional
 import httpx
 
 from app.config import get_settings
-from app.core.exceptions import ExternalServiceError, MissingConfigurationError
+from app.core.exceptions import (
+    ExternalServiceError,
+    MissingConfigurationError,
+    WeatherCacheExpiredError,
+)
 from app.db.firestore_repo import DatabaseRepository
 
 
@@ -46,14 +50,22 @@ class WeatherService:
         key = _grid_key(lat, lon)
         cached = self._repo.get_weather_cache(key)
 
-        if cached and cached.get("expiresAt"):
-            expires_at = _ensure_utc(cached["expiresAt"])
-            if expires_at > now:
-                return {
-                    **cached,
-                    "cached": True,
-                    "stale": False,
-                }
+        max_stale = timedelta(hours=settings.weather_max_stale_hours)
+        cache_age: Optional[timedelta] = None
+        if cached and cached.get("fetchedAt"):
+            cache_age = now - _ensure_utc(cached["fetchedAt"])
+
+        if (
+            cached
+            and cached.get("expiresAt")
+            and _ensure_utc(cached["expiresAt"]) > now
+            and (cache_age is None or cache_age <= max_stale)
+        ):
+            return {
+                **cached,
+                "cached": True,
+                "stale": False,
+            }
 
         api_key = settings.openweather_api_key.strip()
         if not api_key:
@@ -64,6 +76,11 @@ class WeatherService:
         try:
             current_raw, forecast_raw = self._fetch_from_owm(lat, lon, api_key)
         except Exception as exc:
+            if cached and cache_age is not None and cache_age > max_stale:
+                raise WeatherCacheExpiredError(
+                    f"Cached weather is older than {settings.weather_max_stale_hours} hours "
+                    f"and live Weather API failed: {exc}"
+                ) from exc
             if cached:
                 return {
                     **cached,

@@ -39,12 +39,13 @@ def _write_actions_csv(path: Path, rows: list[dict[str, str]]) -> Path:
     return path
 
 
-def test_repo_actions_csv_is_valid_and_unconfigured() -> None:
+def test_repo_actions_csv_has_9_diseases_placeholder_unverified() -> None:
     res = validate_actions_csv(REPO_ACTIONS_CSV)
     assert res.is_valid, f"Unexpected errors: {res.errors}"
-    assert res.total_rows == 8
-    assert res.configured_rows == 0
+    assert res.total_rows == 18
+    assert res.configured_rows == 18
     assert res.verified_rows == 0
+    assert len(res.actions_by_rule_id) == 9
 
 
 def test_merge_actions_does_not_overwrite_existing_parameters(tmp_path: Path) -> None:
@@ -55,8 +56,8 @@ def test_merge_actions_does_not_overwrite_existing_parameters(tmp_path: Path) ->
 
     # Inject one artificial parameter value into rules_csv copy
     text = rules_csv.read_text(encoding="utf-8").replace(
-        'cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,,,,,,,"Enter numeric min and/or max"',
-        'cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,25,32,,40,TEST_SOURCE,true,"Enter numeric min and/or max"',
+        'cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,24,33,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"',
+        'cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,25,32,,40,TEST_SOURCE,true,"PLACEHOLDER DEMO VALUE (unverified)"',
     )
     rules_csv.write_text(text, encoding="utf-8")
     assert import_csv_to_json(rules_csv, rules_json).is_valid

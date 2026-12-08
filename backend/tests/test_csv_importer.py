@@ -42,13 +42,19 @@ def _write_csv(path: Path, rows: list[dict[str, str]]) -> Path:
     return path
 
 
-def test_repo_research_csv_is_valid_and_unconfigured() -> None:
+def test_repo_research_csv_has_9_diseases_and_placeholder_unverified_rows() -> None:
     result = validate_and_build_rules_from_csv(REPO_CSV_PATH)
     assert result.is_valid, f"Unexpected errors: {result.errors}"
-    assert result.total_rows == 120
-    assert result.configured_rows == 0
+    assert result.total_rows == 135
+    assert result.configured_rows == 135
     assert result.verified_rows == 0
-    assert len(result.rules_payload["rules"]) == 8
+    assert len(result.rules_payload["rules"]) == 9
+    groundnut_ids = {
+        r["diseaseId"]
+        for r in result.rules_payload["rules"]
+        if r["crop"] == "groundnut"
+    }
+    assert groundnut_ids == {"early_leaf_spot", "late_leaf_spot", "rust"}
 
 
 def test_import_valid_filled_csv_roundtrip(tmp_path: Path) -> None:

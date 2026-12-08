@@ -148,8 +148,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notConfiguredBadge => 'Rules not configured yet';
 
   @override
-  String get unverifiedWarning =>
-      'Unverified rule data: for testing only, not verified farming advice.';
+  String get unverifiedWarning => 'Demo data, not farming advice';
 
   @override
   String get notEnoughDataExplain =>
@@ -268,6 +267,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get weatherUnavailable =>
       'Weather API unavailable — temperature, humidity & rainfall marked as missing.';
+
+  @override
+  String get weatherExpired =>
+      'Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.';
 
   @override
   String get lastUpdated => 'Last updated';

@@ -148,8 +148,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notConfiguredBadge => 'नियम अभी सेट नहीं हैं';
 
   @override
-  String get unverifiedWarning =>
-      'असत्यापित नियम डेटा: केवल परीक्षण के लिए, प्रमाणित कृषि सलाह नहीं।';
+  String get unverifiedWarning => 'डेमो डेटा, कृषि सलाह नहीं';
 
   @override
   String get notEnoughDataExplain =>
@@ -268,6 +267,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get weatherUnavailable =>
       'Weather API उपलब्ध नहीं — तापमान, नमी और वर्षा छूटी हुई मानी गई हैं।';
+
+  @override
+  String get weatherExpired =>
+      'कैश्ड मौसम 24 घंटे से अधिक पुराना है और लाइव Weather API विफल रहा — तापमान, नमी व वर्षा छूटी हुई मानी गई हैं।';
 
   @override
   String get lastUpdated => 'अंतिम अपडेट';

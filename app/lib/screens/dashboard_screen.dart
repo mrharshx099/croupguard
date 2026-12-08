@@ -44,13 +44,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final isCached = (w['cached'] as bool?) ?? false;
     final isStale = (w['stale'] as bool?) ?? false;
 
-    if (status == 'unavailable') {
+    if (status == 'unavailable' || status == 'expired') {
+      final msg =
+          status == 'expired' ? l10n.weatherExpired : l10n.weatherUnavailable;
+      final detail = w['error']?.toString();
       return Card(
         color: Colors.amber.shade50,
         child: ListTile(
           leading: Icon(Icons.cloud_off, color: Colors.amber.shade900),
           title: Text(l10n.weatherTitle),
-          subtitle: Text('${l10n.weatherUnavailable}\n${l10n.weatherSource}'),
+          subtitle: Text(
+            detail != null && detail.isNotEmpty
+                ? '$msg\n$detail\n${l10n.weatherSource}'
+                : '$msg\n${l10n.weatherSource}',
+          ),
         ),
       );
     }
@@ -357,6 +364,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             if (state.latestAssessment != null) ...[
+              if (state.latestAssessment!.results.any((r) => !r.verifiedRule))
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amber.shade700),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.amber.shade900),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.unverifiedWarning,
+                          style: TextStyle(
+                            color: Colors.amber.shade900,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (state.latestAssessment!.fromOfflineCache)
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),

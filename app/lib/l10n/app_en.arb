@@ -46,7 +46,7 @@
   "riskHigh": "HIGH RISK",
   "riskInsufficient": "NOT ENOUGH DATA",
   "notConfiguredBadge": "Rules not configured yet",
-  "unverifiedWarning": "Unverified rule data: for testing only, not verified farming advice.",
+  "unverifiedWarning": "Demo data, not farming advice",
   "notEnoughDataExplain": "Not enough configured or available readings yet. Missing inputs are never treated as safe.",
   "matchedFactors": "Matched Risk Factors",
   "unmatchedFactors": "Unmatched Factors",
@@ -83,6 +83,7 @@
   "weatherCachedLabel": "Cached",
   "weatherStaleLabel": "Cached (Stale)",
   "weatherUnavailable": "Weather API unavailable — temperature, humidity & rainfall marked as missing.",
+  "weatherExpired": "Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.",
   "lastUpdated": "Last updated",
   "soilSourceLabel": "Source"
 }

@@ -379,7 +379,7 @@ abstract class AppLocalizations {
   /// No description provided for @unverifiedWarning.
   ///
   /// In en, this message translates to:
-  /// **'Unverified rule data: for testing only, not verified farming advice.'**
+  /// **'Demo data, not farming advice'**
   String get unverifiedWarning;
 
   /// No description provided for @notEnoughDataExplain.
@@ -597,6 +597,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weather API unavailable — temperature, humidity & rainfall marked as missing.'**
   String get weatherUnavailable;
+
+  /// No description provided for @weatherExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.'**
+  String get weatherExpired;
 
   /// No description provided for @lastUpdated.
   ///

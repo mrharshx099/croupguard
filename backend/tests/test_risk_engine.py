@@ -211,32 +211,106 @@ def test_missing_data_excluded_and_under_half_returns_insufficient_data() -> Non
 
 
 def test_empty_and_unconfigured_rules_do_not_count_as_matched_or_unmatched() -> None:
-    rules = load_rules_from_json(RULES_TEMPLATE_PATH)
-    assert len(rules) == 8
-    assert {r.crop for r in rules} == {"cotton", "onion", "turmeric", "groundnut"}
-
-    engine = RiskFusionEngine()
-    readings = FarmReadings(
-        {
-            "air_temp_c": 28.0,
-            "air_humidity_pct": 82.0,
-            "soil_ph": 6.4,
-            "pest_whitefly": "high",
-        }
+    empty_rule = DiseaseRule(
+        rule_id="test__empty",
+        crop="cotton",
+        disease_id="empty",
+        disease_name="Empty Rule",
+        verified=False,
+        source="",
+        parameters=(
+            ParameterRule(key="air_temp_c", label="Air Temperature", param_type="numeric", unit="°C"),
+            ParameterRule(key="soil_ph", label="Soil pH", param_type="numeric", unit="pH"),
+        ),
     )
 
-    results = engine.evaluate_crop(rules, readings)
-    for res in results:
-        assert res.total_configured_weight == 0.0
-        assert res.available_weight == 0.0
-        assert res.score is None
-        assert res.level == "insufficient_data"
-        assert res.verified_rule is False
-        assert len(res.matched) == 0
-        assert len(res.unmatched) == 0
-        assert len(res.missing) == 0
-        assert len(res.not_configured) >= 13
-        assert all(item.status == "not_configured" for item in res.not_configured)
+    res = RiskFusionEngine().evaluate_disease(
+        empty_rule,
+        FarmReadings({"air_temp_c": 28.0, "soil_ph": 6.4}),
+    )
+    assert res.total_configured_weight == 0.0
+    assert res.available_weight == 0.0
+    assert res.score is None
+    assert res.level == "insufficient_data"
+    assert res.verified_rule is False
+    assert len(res.matched) == 0
+    assert len(res.unmatched) == 0
+    assert len(res.missing) == 0
+    assert len(res.not_configured) == 2
+    assert all(item.status == "not_configured" for item in res.not_configured)
+
+
+ALL_NINE_RULE_IDS = [
+    "cotton__bacterial_blight",
+    "cotton__alternaria_leaf_spot",
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
+    "turmeric__leaf_blotch",
+    "turmeric__rhizome_rot",
+    "groundnut__early_leaf_spot",
+    "groundnut__late_leaf_spot",
+    "groundnut__rust",
+]
+
+
+def _value_for_param(param: ParameterRule, should_match: bool):
+    if param.param_type == "numeric":
+        assert param.min_value is not None and param.max_value is not None
+        if should_match:
+            return (param.min_value + param.max_value) / 2.0
+        return param.max_value + 50.0
+    if should_match:
+        return param.favourable_values[0]
+    if param.key.startswith("pest_"):
+        return "none"
+    if param.key == "crop_stage":
+        return "pre_sowing"
+    return "unmatched"
+
+
+@pytest.mark.parametrize("rule_id", ALL_NINE_RULE_IDS)
+@pytest.mark.parametrize("target_level", ["low", "medium", "high"])
+def test_all_nine_diseases_reach_low_medium_high_with_placeholder_rules(
+    rule_id: str,
+    target_level: str,
+) -> None:
+    rules = {r.rule_id: r for r in load_rules_from_json(RULES_TEMPLATE_PATH)}
+    assert len(rules) == 9
+    rule = rules[rule_id]
+    assert rule.verified_rule if hasattr(rule, "verified_rule") else rule.verified is False
+    assert rule.source == ""
+    assert len(rule.preventive_actions) == 2
+
+    # Simulated soil + weather + stage + pests (leave optional NPK & leaf photo missing)
+    optional_keys = {"soil_n", "soil_p", "soil_k", "leaf_disease_match"}
+
+    if target_level == "low":
+        # Match only soil_moisture_pct (14) + soil_ph (10) = 24 / 96 -> 25.0 (Low)
+        match_keys = {"soil_moisture_pct", "soil_ph"}
+    elif target_level == "medium":
+        # Match air_temp_c (20) + air_humidity_pct (20) + soil_moisture_pct (14) = 54 / 96 -> 56.25 (Medium)
+        match_keys = {"air_temp_c", "air_humidity_pct", "soil_moisture_pct"}
+    else:
+        # Match weather + soil + stage + pests -> 100.0 (High)
+        match_keys = {p.key for p in rule.parameters if p.key not in optional_keys}
+
+    values = {
+        p.key: _value_for_param(p, should_match=(p.key in match_keys))
+        for p in rule.parameters
+        if p.key not in optional_keys
+    }
+
+    result = RiskFusionEngine().evaluate_disease(rule, FarmReadings(values))
+    assert result.verified_rule is False
+    assert result.data_completeness_pct == 96.0
+    assert result.level == target_level
+    assert result.score is not None
+    if target_level == "low":
+        assert result.score < 40.0
+    elif target_level == "medium":
+        assert 40.0 <= result.score < 70.0
+    else:
+        assert result.score >= 70.0
 
 
 def test_partially_configured_rule_separates_not_configured_parameters() -> None:
@@ -298,7 +372,8 @@ def test_all_four_crops_with_categorical_pests_and_explanations() -> None:
         _make_artificial_rule("onion", "stemphylium_blight", "Stemphylium Blight", "pest_caterpillar"),
         _make_artificial_rule("turmeric", "leaf_blotch", "Leaf Blotch", "pest_thrips"),
         _make_artificial_rule("turmeric", "rhizome_rot", "Rhizome Rot", "pest_rhizome_fly"),
-        _make_artificial_rule("groundnut", "early_and_late_leaf_spot", "Early and Late Leaf Spot (Tikka)", "pest_aphid"),
+        _make_artificial_rule("groundnut", "early_leaf_spot", "Early Leaf Spot (Tikka)", "pest_aphid"),
+        _make_artificial_rule("groundnut", "late_leaf_spot", "Late Leaf Spot (Tikka)", "pest_thrips"),
         _make_artificial_rule("groundnut", "rust", "Rust", "pest_leaf_miner"),
     ]
 
@@ -326,7 +401,7 @@ def test_all_four_crops_with_categorical_pests_and_explanations() -> None:
     )
 
     results = RiskFusionEngine().evaluate_crop(fixtures, readings)
-    assert len(results) == 8
+    assert len(results) == 9
     by_id = {r.rule_id: r for r in results}
 
     assert by_id["cotton__bacterial_blight"].score == 100.0

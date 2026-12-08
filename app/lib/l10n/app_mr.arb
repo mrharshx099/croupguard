@@ -46,7 +46,7 @@
   "riskHigh": "जास्त धोका",
   "riskInsufficient": "पुरेशी माहिती नाही",
   "notConfiguredBadge": "नियम अद्याप सेट केलेले नाहीत",
-  "unverifiedWarning": "अप्रमाणीकृत नियम: केवळ चाचणीसाठी, प्रमाणित कृषी सल्ला नाही.",
+  "unverifiedWarning": "डेमो डेटा, शेती सल्ला नाही",
   "notEnoughDataExplain": "पुरेशी माहिती किंवा नियम उपलब्ध नाहीत. गहाळ माहिती सुरक्षित मानली जात नाही.",
   "matchedFactors": "जुळणारे धोका घटक",
   "unmatchedFactors": "न जुळणारे घटक",
@@ -83,6 +83,7 @@
   "weatherCachedLabel": "कॅश केलेले",
   "weatherStaleLabel": "कॅश केलेले (जुने)",
   "weatherUnavailable": "Weather API उपलब्ध नाही — तापमान, आर्द्रता व पाऊस गहाळ म्हणून नोंदवले आहेत.",
+  "weatherExpired": "कॅश केलेले हवामान २४ तासांपेक्षा जुने आहे आणि थेट Weather API अयशस्वी झाले — तापमान, आर्द्रता व पाऊस गहाळ मानले आहेत.",
   "lastUpdated": "शेवटचे अपडेट",
   "soilSourceLabel": "स्रोत"
 }

@@ -46,7 +46,7 @@
   "riskHigh": "उच्च जोखिम",
   "riskInsufficient": "पर्याप्त डेटा नहीं",
   "notConfiguredBadge": "नियम अभी सेट नहीं हैं",
-  "unverifiedWarning": "असत्यापित नियम डेटा: केवल परीक्षण के लिए, प्रमाणित कृषि सलाह नहीं।",
+  "unverifiedWarning": "डेमो डेटा, कृषि सलाह नहीं",
   "notEnoughDataExplain": "पर्याप्त डेटा या नियम उपलब्ध नहीं हैं। छूटे हुए मान सुरक्षित नहीं माने जाते।",
   "matchedFactors": "मिलते हुए जोखिम कारक",
   "unmatchedFactors": "नहीं मिलने वाले कारक",
@@ -83,6 +83,7 @@
   "weatherCachedLabel": "कैश्ड",
   "weatherStaleLabel": "कैश्ड (पुराना)",
   "weatherUnavailable": "Weather API उपलब्ध नहीं — तापमान, नमी और वर्षा छूटी हुई मानी गई हैं।",
+  "weatherExpired": "कैश्ड मौसम 24 घंटे से अधिक पुराना है और लाइव Weather API विफल रहा — तापमान, नमी व वर्षा छूटी हुई मानी गई हैं।",
   "lastUpdated": "अंतिम अपडेट",
   "soilSourceLabel": "स्रोत"
 }

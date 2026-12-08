@@ -7,3 +7,7 @@ class MissingConfigurationError(RuntimeError):
 
 class ExternalServiceError(RuntimeError):
     """Raised when an upstream service (e.g., OpenWeatherMap) fails without fallback."""
+
+
+class WeatherCacheExpiredError(ExternalServiceError):
+    """Raised when cached weather is older than 24 hours and live refresh failed."""
