@@ -1,0 +1,187 @@
+"""Risk assessment, history, and alert endpoints."""
+
+from dataclasses import asdict
+from datetime import date
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from app.auth.firebase_auth import AuthenticatedUser, get_current_user
+from app.config import get_settings
+from app.core.exceptions import ExternalServiceError, MissingConfigurationError
+from app.db.firestore_repo import DatabaseRepository
+from app.dependencies import get_db_repo, get_owned_farm_or_403
+from app.engine.crop_stage import compute_crop_stage, merge_pest_observations
+from app.engine.risk_engine import EngineThresholds, FarmReadings, RiskFusionEngine
+from app.engine.rule_loader import parse_disease_rule
+from app.models.schemas import AssessRiskRequest
+from app.services.alert_service import record_eligible_alerts
+from app.services.weather_service import WeatherService
+
+
+router = APIRouter(prefix="/farms", tags=["risk"])
+
+
+def _highest_risk_level(levels: list[str]) -> str:
+    priority = {"high": 3, "medium": 2, "low": 1, "insufficient_data": 0}
+    if not levels:
+        return "insufficient_data"
+    return max(levels, key=lambda lvl: priority.get(lvl, 0))
+
+
+@router.post("/{farm_id}/assess", status_code=status.HTTP_201_CREATED)
+def run_risk_assessment(
+    farm_id: str,
+    body: AssessRiskRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: DatabaseRepository = Depends(get_db_repo),
+) -> dict[str, Any]:
+    """Combine live weather, latest sensor/manual reading, NPK, pests, stage, and rules."""
+    farm = get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
+    settings = get_settings()
+
+    try:
+        weather = WeatherService(repo).get_weather(farm["latitude"], farm["longitude"])
+    except MissingConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except ExternalServiceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+    latest_reading = repo.get_latest_reading(farm_id) or {}
+    npk = farm.get("soilNpk") or {}
+    sowing_str = farm.get("sowingDate")
+    sowing_dt = date.fromisoformat(sowing_str) if sowing_str else None
+    crop_stage = compute_crop_stage(sowing_dt)
+    pests = merge_pest_observations(body.insect_reports)
+
+    leaf_match = None
+    if body.leaf_image_id:
+        meta = repo.get_leaf_image_meta(farm_id, body.leaf_image_id)
+        if meta is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Referenced leafImageId not found for this farm.",
+            )
+        analysis = meta.get("analysis") or {}
+        if analysis.get("accepted"):
+            leaf_match = analysis.get("predictedLabel")
+
+    current_w = weather.get("current") or {}
+    forecast_w = weather.get("forecastSummary") or {}
+
+    air_temp = latest_reading.get("airTempC")
+    if air_temp is None:
+        air_temp = current_w.get("tempC")
+
+    air_hum = latest_reading.get("airHumidityPct")
+    if air_hum is None:
+        air_hum = current_w.get("humidityPct")
+
+    readings_map = {
+        "air_temp_c": air_temp,
+        "air_humidity_pct": air_hum,
+        "rain_24h_mm": current_w.get("rain24hMm"),
+        "forecast_max_humidity_pct": forecast_w.get("maxHumidityPct"),
+        "forecast_rain_mm": forecast_w.get("rainMm"),
+        "soil_moisture_pct": latest_reading.get("soilMoisturePct"),
+        "soil_ph": latest_reading.get("soilPh"),
+        "soil_n": npk.get("n"),
+        "soil_p": npk.get("p"),
+        "soil_k": npk.get("k"),
+        "crop_stage": crop_stage,
+        "leaf_disease_match": leaf_match,
+        **pests,
+    }
+
+    raw_rules = repo.list_rules(crop=farm["crop"])
+    disease_rules = [parse_disease_rule(r) for r in raw_rules]
+
+    engine = RiskFusionEngine(
+        EngineThresholds(
+            medium_min=settings.risk_medium_min,
+            high_min=settings.risk_high_min,
+            min_available_weight_ratio=settings.min_available_weight_ratio,
+        )
+    )
+    results = engine.evaluate_crop(disease_rules, FarmReadings(readings_map))
+
+    serialized_results = [asdict(r) for r in results]
+    highest_level = _highest_risk_level([r.level for r in results])
+
+    assessment_payload = {
+        "crop": farm["crop"],
+        "cropStage": crop_stage,
+        "triggeredBy": "manual",
+        "weatherSnapshot": {
+            "tempC": current_w.get("tempC"),
+            "humidityPct": current_w.get("humidityPct"),
+            "rain24hMm": current_w.get("rain24hMm"),
+            "forecastMaxHumidityPct": forecast_w.get("maxHumidityPct"),
+            "forecastRainMm": forecast_w.get("rainMm"),
+            "fetchedAt": weather.get("fetchedAt"),
+            "cached": weather.get("cached", False),
+            "stale": weather.get("stale", False),
+        },
+        "sensorSnapshot": {
+            "airTempC": latest_reading.get("airTempC"),
+            "airHumidityPct": latest_reading.get("airHumidityPct"),
+            "soilMoisturePct": latest_reading.get("soilMoisturePct"),
+            "soilPh": latest_reading.get("soilPh"),
+            "recordedAt": latest_reading.get("recordedAt"),
+            "source": latest_reading.get("source"),
+        },
+        "npkSnapshot": npk,
+        "insectReports": pests,
+        "leafImageId": body.leaf_image_id,
+        "results": serialized_results,
+        "highestLevel": highest_level,
+    }
+    saved = repo.save_assessment(farm_id, assessment_payload)
+    alerts = record_eligible_alerts(repo, farm, saved["assessmentId"], results)
+    return {**saved, "alertsTriggered": len(alerts)}
+
+
+@router.get("/{farm_id}/assessments")
+def list_assessments(
+    farm_id: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: DatabaseRepository = Depends(get_db_repo),
+) -> list[dict[str, Any]]:
+    """Fetch chronological assessment history for a farm."""
+    get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
+    return repo.list_assessments(farm_id, limit=limit)
+
+
+@router.get("/{farm_id}/alerts")
+def list_alerts(
+    farm_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: DatabaseRepository = Depends(get_db_repo),
+) -> list[dict[str, Any]]:
+    """Fetch verified High-risk alerts for a farm."""
+    get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
+    return repo.list_alerts(farm_id)
+
+
+@router.patch("/{farm_id}/alerts/{alert_id}/read")
+def mark_alert_read(
+    farm_id: str,
+    alert_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: DatabaseRepository = Depends(get_db_repo),
+) -> dict[str, str]:
+    """Mark a farm alert as read."""
+    get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
+    if not repo.mark_alert_read(farm_id, alert_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Alert not found.",
+        )
+    return {"status": "read"}

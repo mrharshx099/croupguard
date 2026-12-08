@@ -234,10 +234,30 @@ def validate_and_build_rules_from_csv(csv_path: str | Path) -> CsvValidationResu
 
 
 def import_csv_to_json(csv_path: str | Path, json_path: str | Path) -> CsvValidationResult:
-    """Validate CSV and write JSON rules file only if validation succeeds."""
+    """Validate CSV and write JSON rules file only if validation succeeds.
+
+    Preserves existing `preventiveActions` on matching `ruleId`s if `json_path`
+    already exists, so re-importing rules never overwrites preventive actions.
+    """
     result = validate_and_build_rules_from_csv(csv_path)
     if result.is_valid:
         out_path = Path(json_path)
+        existing_actions: dict[str, list[Any]] = {}
+        if out_path.is_file():
+            try:
+                existing_data = json.loads(out_path.read_text(encoding="utf-8"))
+                for item in existing_data.get("rules", []):
+                    rid = item.get("ruleId")
+                    if rid and item.get("preventiveActions"):
+                        existing_actions[rid] = item["preventiveActions"]
+            except json.JSONDecodeError:
+                pass
+
+        for rule_obj in result.rules_payload["rules"]:
+            rid = rule_obj["ruleId"]
+            if rid in existing_actions:
+                rule_obj["preventiveActions"] = existing_actions[rid]
+
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(
             json.dumps(result.rules_payload, indent=2, ensure_ascii=False) + "\n",

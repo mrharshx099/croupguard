@@ -1,0 +1,505 @@
+"""FastAPI endpoint, authorization, weather cache, and alert tests.
+
+Note: In-memory repository and mocked OpenWeatherMap payloads are used ONLY
+inside this test suite so tests run offline without external keys. Production
+code raises explicit 503 errors whenever keys are missing.
+"""
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Optional
+import uuid
+
+from fastapi.testclient import TestClient
+import pytest
+
+from app.auth.firebase_auth import (
+    AuthenticatedDevice,
+    AuthenticatedUser,
+    get_authenticated_device,
+    get_current_user,
+    hash_device_key,
+)
+from app.config import get_settings
+from app.db.firestore_repo import DatabaseRepository
+from app.dependencies import get_db_repo, get_image_store
+from app.main import app
+from app.services.weather_service import WeatherService
+from app.storage.image_store import LocalImageStore
+
+
+class InMemoryRepo(DatabaseRepository):
+    """Test-only in-memory implementation of DatabaseRepository."""
+
+    def __init__(self) -> None:
+        self.users: dict[str, dict[str, Any]] = {}
+        self.farms: dict[str, dict[str, Any]] = {}
+        self.devices: dict[str, dict[str, Any]] = {}
+        self.readings: dict[str, list[dict[str, Any]]] = {}
+        self.leaf_images: dict[tuple[str, str], dict[str, Any]] = {}
+        self.assessments: dict[str, list[dict[str, Any]]] = {}
+        self.alerts: dict[str, list[dict[str, Any]]] = {}
+        self.rules: dict[str, dict[str, Any]] = {}
+        self.weather_cache: dict[str, dict[str, Any]] = {}
+
+    def upsert_user(
+        self,
+        uid: str,
+        email: Optional[str],
+        display_name: Optional[str],
+        photo_url: Optional[str],
+        language: str,
+        fcm_token: Optional[str],
+    ) -> dict[str, Any]:
+        existing = self.users.get(uid, {})
+        tokens = list(existing.get("fcmTokens") or [])
+        if fcm_token and fcm_token not in tokens:
+            tokens.append(fcm_token)
+        doc = {
+            "uid": uid,
+            "email": email,
+            "displayName": display_name,
+            "photoUrl": photo_url,
+            "role": existing.get("role", "farmer"),
+            "language": language,
+            "fcmTokens": tokens,
+        }
+        self.users[uid] = doc
+        return doc
+
+    def list_farms_for_owner(self, owner_uid: str) -> list[dict[str, Any]]:
+        return [f for f in self.farms.values() if f["ownerUid"] == owner_uid]
+
+    def list_all_farms(self) -> list[dict[str, Any]]:
+        return list(self.farms.values())
+
+    def get_farm(self, farm_id: str) -> Optional[dict[str, Any]]:
+        return self.farms.get(farm_id)
+
+    def create_farm(self, owner_uid: str, payload: dict[str, Any]) -> dict[str, Any]:
+        farm_id = uuid.uuid4().hex[:12]
+        doc = {
+            "farmId": farm_id,
+            "ownerUid": owner_uid,
+            "pairedDeviceId": None,
+            "lastAlertSentAtByDisease": {},
+            "active": True,
+            **payload,
+        }
+        self.farms[farm_id] = doc
+        return doc
+
+    def update_farm(self, farm_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        self.farms[farm_id].update(updates)
+        return self.farms[farm_id]
+
+    def get_device(self, device_id: str) -> Optional[dict[str, Any]]:
+        return self.devices.get(device_id)
+
+    def list_devices(self) -> list[dict[str, Any]]:
+        out = []
+        for dev in self.devices.values():
+            safe = dict(dev)
+            safe.pop("apiKeyHash", None)
+            out.append(safe)
+        return out
+
+    def create_device(self, device_id: str, api_key_hash: str) -> dict[str, Any]:
+        doc = {
+            "deviceId": device_id,
+            "farmId": None,
+            "ownerUid": None,
+            "apiKeyHash": api_key_hash,
+            "status": "active",
+            "firmwareVersion": "1.0.0",
+            "ntpSyncedLastSeen": False,
+            "lastSeenAt": None,
+            "lastReadingAt": None,
+        }
+        self.devices[device_id] = doc
+        safe = dict(doc)
+        safe.pop("apiKeyHash", None)
+        return safe
+
+    def pair_device(self, device_id: str, farm_id: str, owner_uid: str) -> None:
+        self.devices[device_id]["farmId"] = farm_id
+        self.devices[device_id]["ownerUid"] = owner_uid
+        self.farms[farm_id]["pairedDeviceId"] = device_id
+
+    def revoke_device(self, device_id: str) -> bool:
+        if device_id not in self.devices:
+            return False
+        self.devices[device_id]["status"] = "revoked"
+        return True
+
+    def update_device_seen(
+        self, device_id: str, recorded_at: datetime, ntp_synced: bool = True
+    ) -> None:
+        self.devices[device_id]["lastSeenAt"] = datetime.now(timezone.utc)
+        self.devices[device_id]["lastReadingAt"] = recorded_at
+        self.devices[device_id]["ntpSyncedLastSeen"] = ntp_synced
+
+    def add_reading(self, farm_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        reading_id = uuid.uuid4().hex[:12]
+        doc = {"readingId": reading_id, "receivedAt": datetime.now(timezone.utc), **payload}
+        self.readings.setdefault(farm_id, []).append(doc)
+        return doc
+
+    def get_latest_reading(self, farm_id: str) -> Optional[dict[str, Any]]:
+        items = self.readings.get(farm_id, [])
+        if not items:
+            return None
+        return max(items, key=lambda r: r["recordedAt"])
+
+    def save_leaf_image_meta(
+        self, farm_id: str, image_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        doc = {"imageId": image_id, **payload}
+        self.leaf_images[(farm_id, image_id)] = doc
+        return doc
+
+    def get_leaf_image_meta(
+        self, farm_id: str, image_id: str
+    ) -> Optional[dict[str, Any]]:
+        return self.leaf_images.get((farm_id, image_id))
+
+    def save_assessment(self, farm_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        aid = uuid.uuid4().hex[:12]
+        doc = {"assessmentId": aid, "createdAt": datetime.now(timezone.utc), **payload}
+        self.assessments.setdefault(farm_id, []).insert(0, doc)
+        return doc
+
+    def list_assessments(
+        self, farm_id: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        return self.assessments.get(farm_id, [])[:limit]
+
+    def create_alert(self, farm_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        alert_id = uuid.uuid4().hex[:12]
+        now = datetime.now(timezone.utc)
+        doc = {"alertId": alert_id, "sentAt": now, "read": False, **payload}
+        self.alerts.setdefault(farm_id, []).insert(0, doc)
+        self.farms[farm_id]["lastAlertSentAtByDisease"][payload["diseaseId"]] = now
+        return doc
+
+    def list_alerts(self, farm_id: str) -> list[dict[str, Any]]:
+        return self.alerts.get(farm_id, [])
+
+    def mark_alert_read(self, farm_id: str, alert_id: str) -> bool:
+        for alert in self.alerts.get(farm_id, []):
+            if alert["alertId"] == alert_id:
+                alert["read"] = True
+                return True
+        return False
+
+    def list_rules(self, crop: Optional[str] = None) -> list[dict[str, Any]]:
+        if crop:
+            return [r for r in self.rules.values() if r["crop"] == crop]
+        return list(self.rules.values())
+
+    def get_rule(self, rule_id: str) -> Optional[dict[str, Any]]:
+        return self.rules.get(rule_id)
+
+    def upsert_rule(self, rule_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        doc = {"ruleId": rule_id, **payload}
+        self.rules[rule_id] = doc
+        return doc
+
+    def get_weather_cache(self, grid_key: str) -> Optional[dict[str, Any]]:
+        return self.weather_cache.get(grid_key)
+
+    def save_weather_cache(self, grid_key: str, payload: dict[str, Any]) -> None:
+        self.weather_cache[grid_key] = payload
+
+
+@pytest.fixture()
+def test_context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    repo = InMemoryRepo()
+    store = LocalImageStore(tmp_path / "leaf_images")
+    active_user = {"user": AuthenticatedUser(uid="farmerA", email="a@example.com")}
+
+    def override_user() -> AuthenticatedUser:
+        return active_user["user"]
+
+    def override_device() -> AuthenticatedDevice:
+        dev = repo.get_device("esp32-1")
+        if not dev or dev.get("status") != "active":
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=403, detail="Device revoked or missing.")
+        return AuthenticatedDevice(
+            device_id="esp32-1",
+            farm_id=dev["farmId"],
+            owner_uid=dev["ownerUid"],
+        )
+
+    app.dependency_overrides[get_db_repo] = lambda: repo
+    app.dependency_overrides[get_image_store] = lambda: store
+    app.dependency_overrides[get_current_user] = override_user
+    app.dependency_overrides[get_authenticated_device] = override_device
+
+    yield TestClient(app), repo, active_user, monkeypatch
+
+    app.dependency_overrides.clear()
+    get_settings.cache_clear()
+
+
+def test_missing_keys_return_explicit_errors_never_fake_data(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app.dependency_overrides.clear()
+    monkeypatch.delenv("OPENWEATHER_API_KEY", raising=False)
+    monkeypatch.delenv("FIRESTORE_EMULATOR_HOST", raising=False)
+    monkeypatch.delenv("FIREBASE_AUTH_EMULATOR_HOST", raising=False)
+    monkeypatch.setenv("FIREBASE_CREDENTIALS_PATH", "./nonexistent-sa.json")
+    get_settings.cache_clear()
+
+    raw_client = TestClient(app)
+    health = raw_client.get("/api/v1/health")
+    assert health.status_code == 200
+    body = health.json()
+    assert body["firebaseConfigured"] is False
+    assert body["openweatherConfigured"] is False
+
+    # Missing Bearer token -> 401
+    assert raw_client.get("/api/v1/farms").status_code == 401
+
+    # Even with valid user dependency, missing Firebase creds -> explicit 503
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(uid="u1")
+    try:
+        farms_resp = raw_client.get("/api/v1/farms")
+        assert farms_resp.status_code == 503
+        assert "Firebase credentials not configured" in farms_resp.json()["detail"]
+    finally:
+        app.dependency_overrides.clear()
+        get_settings.cache_clear()
+
+
+def test_farmer_isolation_and_admin_role_checks(test_context) -> None:
+    client, repo, active_user, _ = test_context
+
+    # Farmer A creates a farm
+    create_resp = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Jalgaon Plot 1",
+            "crop": "cotton",
+            "sowingDate": "2026-06-20",
+            "district": "Jalgaon",
+            "latitude": 21.01,
+            "longitude": 75.56,
+        },
+    )
+    assert create_resp.status_code == 201
+    farm_id = create_resp.json()["farmId"]
+
+    # Farmer B cannot view, edit, read sensors, assess, or upload leaf images for Farmer A's farm
+    active_user["user"] = AuthenticatedUser(uid="farmerB", email="b@example.com")
+    assert client.get("/api/v1/farms").json() == []
+    assert client.patch(f"/api/v1/farms/{farm_id}", json={"name": "Stolen"}).status_code == 403
+    assert client.get(f"/api/v1/farms/{farm_id}/readings/latest").status_code == 403
+    assert client.get(f"/api/v1/farms/{farm_id}/assessments").status_code == 403
+    assert client.get(f"/api/v1/farms/{farm_id}/alerts").status_code == 403
+    assert (
+        client.post(
+            f"/api/v1/farms/{farm_id}/leaf-analyze",
+            data={"crop": "cotton"},
+            files={"file": ("leaf.jpg", b"jpeg-bytes", "image/jpeg")},
+        ).status_code
+        == 403
+    )
+    assert client.get("/api/v1/admin/overview").status_code == 403
+
+    # Admin can access admin routes
+    active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
+    ov = client.get("/api/v1/admin/overview")
+    assert ov.status_code == 200
+    assert ov.json()["totalFarms"] == 1
+
+
+def test_assess_weather_caching_and_verified_24h_alert_dedup(test_context) -> None:
+    client, repo, active_user, monkeypatch = test_context
+
+    # Missing OPENWEATHER_API_KEY -> 503 on assess
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "")
+    get_settings.cache_clear()
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Akola Cotton",
+            "crop": "cotton",
+            "sowingDate": "2026-06-15",
+            "district": "Akola",
+            "latitude": 20.70,
+            "longitude": 77.00,
+        },
+    ).json()["farmId"]
+
+    no_key_resp = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert no_key_resp.status_code == 503
+    assert "OPENWEATHER_API_KEY" in no_key_resp.json()["detail"]
+
+    # Provide test API key and mock OWM HTTP call ONLY inside this test
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    fetch_calls = {"count": 0}
+
+    def fake_fetch(self, lat: float, lon: float, api_key: str):
+        fetch_calls["count"] += 1
+        return (
+            {
+                "main": {"temp": 29.0, "humidity": 85.0},
+                "rain": {"1h": 2.0},
+                "weather": [{"description": "light rain"}],
+            },
+            {
+                "list": [
+                    {"main": {"temp": 28.0, "humidity": 88.0}, "rain": {"3h": 3.0}}
+                ]
+            },
+        )
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", fake_fetch)
+
+    # Seed one UNVERIFIED High-risk rule -> must NOT trigger push alert
+    repo.upsert_rule(
+        "cotton__bacterial_blight",
+        {
+            "crop": "cotton",
+            "diseaseId": "bacterial_blight",
+            "names": {"en": "Bacterial Blight"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 25.0,
+                    "max": 32.0,
+                    "weight": 100.0,
+                    "verified": False,
+                    "source": "",
+                }
+            ],
+        },
+    )
+
+    first_assess = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert first_assess.status_code == 201
+    assert first_assess.json()["results"][0]["level"] == "high"
+    assert first_assess.json()["alertsTriggered"] == 0
+    assert first_assess.json()["weatherSnapshot"]["cached"] is False
+    assert fetch_calls["count"] == 1
+
+    # Flip rule to VERIFIED with citation -> triggers 1 alert & reuses cached weather
+    repo.upsert_rule(
+        "cotton__bacterial_blight",
+        {
+            "crop": "cotton",
+            "diseaseId": "bacterial_blight",
+            "names": {"en": "Bacterial Blight"},
+            "verified": True,
+            "source": "TEST_CITATION_2026",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 25.0,
+                    "max": 32.0,
+                    "weight": 100.0,
+                    "verified": True,
+                    "source": "TEST_CITATION_2026",
+                }
+            ],
+        },
+    )
+
+    second_assess = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert second_assess.status_code == 201
+    assert second_assess.json()["alertsTriggered"] == 1
+    assert second_assess.json()["weatherSnapshot"]["cached"] is True
+    assert fetch_calls["count"] == 1  # Still cached!
+
+    # Re-assess within 24 hours -> alert deduplicated (0 triggered)
+    third_assess = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert third_assess.status_code == 201
+    assert third_assess.json()["alertsTriggered"] == 0
+    assert len(client.get(f"/api/v1/farms/{farm_id}/alerts").json()) == 1
+
+
+def test_leaf_upload_owner_only_and_device_provisioning(test_context) -> None:
+    client, repo, active_user, _ = test_context
+
+    # Farmer A creates farm
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Nashik Onion",
+            "crop": "onion",
+            "sowingDate": "2026-10-01",
+            "district": "Nashik",
+            "latitude": 19.99,
+            "longitude": 73.79,
+        },
+    ).json()["farmId"]
+
+    # Farmer A uploads leaf image (backend storage, no Firebase Storage)
+    upload = client.post(
+        f"/api/v1/farms/{farm_id}/leaf-analyze",
+        data={"crop": "onion"},
+        files={"file": ("leaf.png", b"\x89PNG\r\n\x1a\nfake", "image/png")},
+    )
+    assert upload.status_code == 201
+    assert upload.json()["accepted"] is False
+    assert upload.json()["reason"] == "ml_model_not_trained_yet"
+    image_id = upload.json()["imageId"]
+
+    # Owner can fetch image bytes
+    img_resp = client.get(f"/api/v1/farms/{farm_id}/leaf-images/{image_id}")
+    assert img_resp.status_code == 200
+    assert img_resp.content == b"\x89PNG\r\n\x1a\nfake"
+
+    # Farmer B is blocked
+    active_user["user"] = AuthenticatedUser(uid="farmerB")
+    assert client.get(f"/api/v1/farms/{farm_id}/leaf-images/{image_id}").status_code == 403
+
+    # Admin provisions device, Farmer A pairs & ingests, Admin revokes
+    active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
+    prov = client.post("/api/v1/admin/devices", json={"deviceId": "esp32-1"})
+    assert prov.status_code == 201
+    raw_key = prov.json()["deviceKey"]
+
+    active_user["user"] = AuthenticatedUser(uid="farmerA")
+    pair = client.post(
+        f"/api/v1/farms/{farm_id}/pair-device",
+        json={"deviceId": "esp32-1", "deviceKey": raw_key},
+    )
+    assert pair.status_code == 200
+
+    ingest = client.post(
+        "/api/v1/sensors/ingest",
+        json={
+            "airTempC": 27.5,
+            "airHumidityPct": 72.0,
+            "soilMoisturePct": 58.0,
+            "soilPh": 6.4,
+            "recordedAt": "2026-12-08T08:45:00Z",
+        },
+    )
+    assert ingest.status_code == 201
+
+    active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
+    assert client.post("/api/v1/admin/devices/esp32-1/revoke").status_code == 200
+    assert (
+        client.post(
+            "/api/v1/sensors/ingest",
+            json={"soilPh": 6.5, "recordedAt": "2026-12-08T09:00:00Z"},
+        ).status_code
+        == 403
+    )

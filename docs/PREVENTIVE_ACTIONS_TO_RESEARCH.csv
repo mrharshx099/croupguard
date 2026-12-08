@@ -1,0 +1,9 @@
+crop,disease_id,disease_name_en,action_order,action_en,action_mr,action_hi,source,verified,notes
+cotton,bacterial_blight,Bacterial Blight,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+onion,purple_blotch,Purple Blotch,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+onion,stemphylium_blight,Stemphylium Blight,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+turmeric,leaf_blotch,Leaf Blotch,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+turmeric,rhizome_rot,Rhizome Rot,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+groundnut,early_and_late_leaf_spot,Early and Late Leaf Spot (Tikka),1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."
+groundnut,rust,Rust,1,,,,,,"Add cited advice in EN/MR/HI; duplicate row with action_order=2,3..."

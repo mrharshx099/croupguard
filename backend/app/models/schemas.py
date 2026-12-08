@@ -20,11 +20,18 @@ class HealthResponse(BaseModel):
     service: str
     version: str
     environment: str
+    firebase_configured: bool = Field(alias="firebaseConfigured")
+    openweather_configured: bool = Field(alias="openweatherConfigured")
+    emulator_mode: bool = Field(alias="emulatorMode")
+
+    model_config = {"populate_by_name": True}
 
 
 class UserSyncRequest(BaseModel):
     language: LanguageCode = "en"
     fcm_token: Optional[str] = Field(default=None, alias="fcmToken")
+
+    model_config = {"populate_by_name": True}
 
 
 class UserProfileResponse(BaseModel):
@@ -33,6 +40,8 @@ class UserProfileResponse(BaseModel):
     display_name: Optional[str] = Field(default=None, alias="displayName")
     role: Literal["farmer", "admin"] = "farmer"
     language: LanguageCode = "en"
+
+    model_config = {"populate_by_name": True}
 
 
 class SoilNpk(BaseModel):
@@ -49,6 +58,49 @@ class FarmCreateRequest(BaseModel):
     latitude: float = Field(ge=-90.0, le=90.0)
     longitude: float = Field(ge=-180.0, le=180.0)
     soil_npk: Optional[SoilNpk] = Field(default=None, alias="soilNpk")
+
+    model_config = {"populate_by_name": True}
+
+
+class FarmUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    crop: Optional[CropType] = None
+    sowing_date: Optional[date] = Field(default=None, alias="sowingDate")
+    district: Optional[str] = Field(default=None, min_length=2, max_length=60)
+    latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    soil_npk: Optional[SoilNpk] = Field(default=None, alias="soilNpk")
+    active: Optional[bool] = None
+
+    model_config = {"populate_by_name": True}
+
+
+class PairDeviceRequest(BaseModel):
+    device_id: str = Field(min_length=3, max_length=64, alias="deviceId")
+    device_key: str = Field(min_length=8, max_length=128, alias="deviceKey")
+
+    model_config = {"populate_by_name": True}
+
+
+class ManualReadingRequest(BaseModel):
+    air_temp_c: Optional[float] = Field(default=None, ge=-10.0, le=65.0, alias="airTempC")
+    air_humidity_pct: Optional[float] = Field(
+        default=None, ge=0.0, le=100.0, alias="airHumidityPct"
+    )
+    soil_moisture_pct: Optional[float] = Field(
+        default=None, ge=0.0, le=100.0, alias="soilMoisturePct"
+    )
+    soil_ph: Optional[float] = Field(default=None, ge=0.0, le=14.0, alias="soilPh")
+
+    model_config = {"populate_by_name": True}
+
+
+class DeviceCreateRequest(BaseModel):
+    device_id: str = Field(
+        min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$", alias="deviceId"
+    )
+
+    model_config = {"populate_by_name": True}
 
 
 class SensorIngestRequest(BaseModel):
