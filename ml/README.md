@@ -51,9 +51,9 @@ Because `data.mendeley.com` intermittently blocks Colab IPs with Cloudflare `403
    - Cell 5 trains **MobileNetV3-Large** (Stage 1: `5` epochs frozen `lr=1e-3`, `label_smoothing=0.1`; Stage 2: `18` epochs `features[10:]` + classifier unfrozen, cosine decay `lr=1e-4`, class-weighted loss, train-only augmentations, elapsed/ETA prints).
    - Cells 6–8 fit temperature scaling (`T`), sweep rejection threshold on `val` + `OOD` + synthetic non-leaf images, evaluate the unseen `15%` test set, verify `model.onnx`, and package **`cropguard_leaf_model.zip`**.
 4. Download **`cropguard_leaf_model.zip`** when Cell 8 finishes. It contains:
-   - Required by backend: **`model.onnx`**, **`labels.json`**, **`calibration.json`**
-   - Evaluation outputs: **`metrics.json`**, **`confusion_matrix.png`**, **`report.txt`**
-5. Unzip all files into **`ml/model/`** on your Mac, install backend ONNX deps, and restart `uvicorn`:
+   - Required by backend in `ml/model/`: **`model.onnx`**, **`model.onnx.data`** *(if exported separately)*, **`labels.json`**, **`calibration.json`**
+   - Evaluation outputs in `ml/artifacts/export/`: **`metrics.json`**, **`confusion_matrix.png`**, **`report.txt`**
+5. If retraining in Colab, unzip `cropguard_leaf_model.zip` into **`ml/model/`** on your Mac (`ml/model/` is already populated from the local Apple MPS run via `ml/train_local.py`), install backend ONNX deps, and restart `uvicorn`:
    ```bash
    unzip ~/Downloads/cropguard_leaf_model.zip -d "/Users/harshwardhantushardangat/Documents/EDI FINAL/ml/model/"
    cd "/Users/harshwardhantushardangat/Documents/EDI FINAL/backend"
@@ -63,12 +63,24 @@ Because `data.mendeley.com` intermittently blocks Colab IPs with Cloudflare `403
 
 ---
 
+## 3B. Connected Experimental Model Summary (`ml/model/` via `ml/train_local.py`)
+
+- **Training run:** 23 epochs MobileNetV3-Large on Apple MPS (`batch_size=16`, `best val macro-F1 = 0.9992`), exported cleanly to `ml/artifacts/export/` and copied to `ml/model/` (gitignored via `.gitignore`).
+- **Held-out 15% test metrics (`1,406` images):** Top-1 Accuracy **`0.9972`**, Macro Precision **`0.9983`**, Macro Recall **`0.9985`**, Macro F1 **`0.9984`**.
+- **Rejection & non-leaf guards (`calibration.json`):**
+  - Calibrated temperature **`T = 0.25`** with **`confidenceThreshold = 0.70`**
+  - Uncalibrated (`T = 1.0`) probability floor **`rawConfidenceThreshold = 0.45`** and logit floor **`minMaxLogit = 2.00`** (prevents `T = 0.25` from inflating weak non-leaf logits into confident predictions; retains **`98.66%`** supported-crop held-out test accept rate)
+  - **`healthyOnlyCrops = ["onion"]`**: rejects Onion predictions as `unsure` (`unsupported_crop_diseases`), achieving **`389 / 389` (`100%`)** rejection on Onion OOD disease leaves instead of misclassifying them as `onion__healthy`
+  - **Non-leaf verification:** **`0 / 14` (`0.00%`)** false accepts across 14 CC-licensed non-leaf photos (`backend/tests/fixtures/non_leaf/`) across all 4 farm crops and **`0 / 24`** on synthetic controls
+
+---
+
 ## 4. Limitations
 
-- **Small Cotton and Turmeric counts:** After deduplication, Cotton (`171–189` images/class) and Turmeric (`211–233` images/class) have ~7–15x fewer photos than Groundnut (`1,584–2,819`), which can reduce per-class recall/F1 on Cotton and Turmeric.
-- **Not-supported diseases:** `onion__purple_blotch`, `onion__stemphylium_blight`, and `turmeric__rhizome_rot` are explicitly excluded from leaf CNN training and flagged on the Farmer App Leaf Photo screen (`Diseases Not Supported by Leaf AI`).
-- **Field-photo domain shift:** Dataset images differ in camera distance, background clutter, and lighting from real smartphone photos in Maharashtra fields.
-- **Screening suggestion only:** Accepted predictions report confidence and a non-diagnostic advisory note; they supplement rule-based risk checks rather than replacing agronomists.
+- **Small Cotton and Turmeric counts:** After deduplication, Cotton (`171–189` images/class) and Turmeric (`211–233` images/class) have ~7–15x fewer photos than Groundnut (`1,584–2,819`), which increases variance on real-world inputs despite high dataset-split accuracy.
+- **Not-supported diseases & Onion unsure policy:** `onion__purple_blotch`, `onion__stemphylium_blight`, and `turmeric__rhizome_rot` are excluded from active prediction; because Onion has only `onion__healthy`, all Onion photos currently return **Unsure** rather than risking false-"healthy" results.
+- **Field-photo domain shift (unverified):** Held-out dataset splits differ in camera distance, background clutter, and lighting from real smartphone photos in Maharashtra fields.
+- **Experimental screening only:** Accepted predictions display **Experimental**, confidence, and a non-diagnostic advisory note; leaf predictions do not alter the rule-based risk score.
 
 ---
 
@@ -78,7 +90,7 @@ Because `data.mendeley.com` intermittently blocks Colab IPs with Cloudflare `403
 MobileNetV3-Large uses depthwise separable convolutions and squeeze-and-excitation blocks pretrained on ImageNet-1K (`~5.4M` parameters). Training from scratch would overfit badly on our smaller Cotton and Turmeric classes, whereas 2-stage transfer learning converges quickly and exports to CPU ONNX (`model.onnx`) without needing a GPU in production.
 
 **Q2. Why remove MD5 and dHash duplicates and mark 3 diseases "not supported"?**
-Deduplicating before the `70/15/15` split prevents identical or near-identical burst photos from appearing in both train and test. Marking Onion Purple Blotch (`18` images — statistically too small for deep learning), Onion `Stemphylium + Collectrichum` (ambiguous mixed pathogens), and Turmeric Rhizome Rot (underground rhizome disease) as `not supported` prevents overfitting or mislabeling instead of faking accuracy.
+Deduplicating before the `70/15/15` split prevents identical or near-identical burst photos from appearing in both train and test. Marking Onion Purple Blotch (`18` images — statistically too small for deep learning), Onion `Stemphylium + Collectrichum` (ambiguous mixed pathogens), and Turmeric Rhizome Rot (underground rhizome disease) as `not supported` — and putting Onion in `healthyOnlyCrops` (`unsure`) — prevents false-"healthy" alerts instead of faking accuracy.
 
-**Q3. How do temperature scaling and OOD / wrong-crop rejection work?**
-Softmax outputs from deep classifiers tend to be overconfident. We optimize scalar temperature `T` on the validation set (`logits / T`), sweep the probability threshold against validation + `2,703` OOD images + synthetic non-leaf controls, and reject anything below `confidenceThreshold` (`low_confidence`) or matching a different crop (`wrong_crop`) instead of guessing.
+**Q3. How do temperature scaling, the `T=1.0`/logit non-leaf guard, and wrong-crop rejection work?**
+Softmax with temperature (`T = 0.25`) restores Groundnut's weighted-loss confidence, but a low temperature also amplifies small noise logits on non-leaf photos. Therefore `LeafInferenceService` requires **all three** signals before accepting a prediction: calibrated probability `>= 0.70`, uncalibrated (`T = 1.0`) probability `>= 0.45`, and max raw logit `>= 2.00`, plus crop matching (`wrong_crop`) and checking `healthyOnlyCrops` (`unsupported_crop_diseases`). Any failure returns **Unsure** without affecting risk scores.
