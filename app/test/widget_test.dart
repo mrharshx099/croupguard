@@ -8,7 +8,9 @@ import 'package:cropguard_app/core/utils/validators.dart';
 import 'package:cropguard_app/l10n/app_localizations.dart';
 import 'package:cropguard_app/l10n/localized_risk_text.dart';
 import 'package:cropguard_app/main.dart';
+import 'package:cropguard_app/models/assessment_model.dart';
 import 'package:cropguard_app/models/farm_model.dart';
+import 'package:cropguard_app/screens/dashboard_screen.dart';
 import 'package:cropguard_app/screens/leaf_photo_screen.dart';
 import 'package:cropguard_app/screens/sensor_pairing_screen.dart';
 import 'package:cropguard_app/services/api_client.dart';
@@ -1117,15 +1119,18 @@ void main() {
     };
     await pumpLeafWithResult(acceptedResp, 'en');
     expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Experimental'), findsOneWidget);
     expect(find.text('Purple Blotch'), findsOneWidget);
     expect(find.text('Confidence: 91%'), findsOneWidget);
     expect(find.text('Detected crop: Onion'), findsOneWidget);
 
     await pumpLeafWithResult(acceptedResp, 'mr');
+    expect(find.text('प्रायोगिक (Experimental)'), findsOneWidget);
     expect(find.text('जांभळा करपा'), findsOneWidget);
     expect(find.text('विश्वासार्हता: 91%'), findsOneWidget);
 
     await pumpLeafWithResult(acceptedResp, 'hi');
+    expect(find.text('प्रायोगिक (Experimental)'), findsOneWidget);
     expect(find.text('बैंगनी धब्बा'), findsOneWidget);
     expect(find.text('विश्वास: 91%'), findsOneWidget);
 
@@ -1133,6 +1138,7 @@ void main() {
     final lowConfResp = {
       'imageId': 'img-low',
       'accepted': false,
+      'status': 'unsure',
       'predictedLabel': null,
       'predictedCrop': 'onion',
       'confidence': 0.42,
@@ -1140,14 +1146,41 @@ void main() {
       'reason': 'low_confidence',
     };
     await pumpLeafWithResult(lowConfResp, 'en');
+    expect(find.text('Unsure'), findsOneWidget);
     expect(find.text('Photo unclear — could not classify'), findsOneWidget);
     expect(find.textContaining('42%'), findsOneWidget);
 
     await pumpLeafWithResult(lowConfResp, 'mr');
+    expect(find.text('अनिश्चित (Unsure)'), findsOneWidget);
     expect(find.text('फोटो अस्पष्ट — ओळखता आले नाही'), findsOneWidget);
 
     await pumpLeafWithResult(lowConfResp, 'hi');
+    expect(find.text('अनिश्चित (Unsure)'), findsOneWidget);
     expect(find.text('फोटो अस्पष्ट — पहचान नहीं हो सकी'), findsOneWidget);
+
+    // 4. Healthy-only crop (Onion) unsupported disease guard -> Unsure in EN, MR, HI
+    final onionUnsureResp = {
+      'imageId': 'img-onion-unsure',
+      'accepted': false,
+      'status': 'unsure',
+      'predictedLabel': null,
+      'predictedCrop': 'onion',
+      'confidence': 1.0,
+      'modelVersion': 'mobilenet_v3_large_v1',
+      'reason': 'unsupported_crop_diseases',
+    };
+    await pumpLeafWithResult(onionUnsureResp, 'en');
+    expect(find.text('Unsure'), findsOneWidget);
+    expect(find.text('Unsure — unsupported crop diseases'), findsOneWidget);
+    expect(find.textContaining('cannot screen diseases for this crop yet'), findsOneWidget);
+
+    await pumpLeafWithResult(onionUnsureResp, 'mr');
+    expect(find.text('अनिश्चित (Unsure)'), findsOneWidget);
+    expect(find.text('अनिश्चित — या पिकाचे रोग समर्थित नाहीत'), findsOneWidget);
+
+    await pumpLeafWithResult(onionUnsureResp, 'hi');
+    expect(find.text('अनिश्चित (Unsure)'), findsOneWidget);
+    expect(find.text('अनिश्चित — इस फसल के रोग समर्थित नहीं हैं'), findsOneWidget);
 
     // 4. Wrong crop in EN, MR, HI
     final wrongCropResp = {
@@ -1203,6 +1236,76 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No sensor connected'), findsOneWidget);
+  });
+
+  testWidgets('Dashboard shows localized unavailable placeholder when rain24hMm is null (en/mr/hi)', (tester) async {
+    const farm = FarmModel(
+      farmId: 'farm-rain-null',
+      ownerUid: 'farmer-1',
+      name: 'Akola Cotton',
+      crop: 'cotton',
+      sowingDate: '2026-06-15',
+      district: 'Akola',
+      latitude: 20.70,
+      longitude: 77.00,
+      soilNpk: SoilNpkModel(),
+    );
+    final assessmentWithNullRain = AssessmentModel.fromJson({
+      'assessmentId': 'assess-rain-null',
+      'crop': 'cotton',
+      'cropStage': 'vegetative',
+      'createdAt': '2026-12-09T12:00:00Z',
+      'weatherSnapshot': {
+        'source': 'Weather API',
+        'status': 'live',
+        'tempC': 29.0,
+        'humidityPct': 85.0,
+        'rain24hMm': null,
+        'fetchedAt': '2026-12-09T12:00:00Z',
+        'cached': false,
+        'stale': false,
+      },
+      'sensorSnapshot': {'status': 'unavailable'},
+      'results': [],
+    });
+
+    final mockClient = MockClient((req) async {
+      final path = req.url.path;
+      if (path.endsWith('/users/me/sync')) return _jsonResponse({'uid': 'farmer-1'});
+      if (path.endsWith('/farms')) return _jsonResponse([farm.toJson()]);
+      if (path.endsWith('/readings/latest')) return _jsonResponse({'reading': null});
+      if (path.endsWith('/alerts')) return _jsonResponse([]);
+      if (path.endsWith('/assessments')) {
+        return _jsonResponse([assessmentWithNullRain.toJson()]);
+      }
+      return _jsonResponse({}, 404);
+    });
+
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(client: mockClient),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      listenAuth: false,
+    );
+    await state.signInWithGoogle();
+
+    Future<void> verifyLocale(String code, String expectedSub) async {
+      await state.setLanguage(code);
+      await tester.pumpWidget(
+        ChangeNotifierProviderFallback(
+          state: state,
+          child: const Scaffold(body: DashboardScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('0 mm'), findsNothing);
+      expect(find.textContaining(expectedSub), findsOneWidget);
+    }
+
+    await verifyLocale('en', 'Rain: unavailable');
+    await verifyLocale('mr', 'पाऊस: उपलब्ध नाही');
+    await verifyLocale('hi', 'वर्षा: उपलब्ध नहीं');
   });
 }
 

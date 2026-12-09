@@ -116,6 +116,10 @@
     }
   },
   "leafUnsupportedDiseasesTitle": "Diseases Not Supported by Leaf AI",
+  "leafExperimentalBadge": "Experimental",
+  "leafUnsureBadge": "Unsure",
+  "leafUnsureUnsupportedTitle": "Unsure — unsupported crop diseases",
+  "leafUnsureUnsupportedBody": "Unsure: leaf photo AI cannot screen diseases for this crop yet. Please rely on the weather and soil risk check.",
   "leafUnsupportedOnionNote": "Purple Blotch and Stemphylium Blight are currently not supported for leaf photo AI detection (please rely on weather/soil risk checks).",
   "leafUnsupportedTurmericNote": "Rhizome Rot is not supported by leaf photo AI (root/rhizome disease; checked via farm rules). Leaf Blotch is supported.",
   "consentLocationTitle": "Location Permission",
@@ -154,13 +158,14 @@
   "weatherCachedLabel": "Cached",
   "weatherStaleLabel": "Cached (Stale)",
   "weatherUnavailable": "Weather API unavailable — temperature, humidity & rainfall marked as missing.",
+  "metricUnavailable": "unavailable",
   "weatherExpired": "Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.",
   "lastUpdated": "Last updated",
   "soilSourceLabel": "Source",
   "sourceSoilSensor": "Sensor",
   "sourceManual": "Manual",
   "sourceSimulated": "Simulated",
-  "weatherMetricsLine": "Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain} mm",
+  "weatherMetricsLine": "Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain}",
   "@weatherMetricsLine": {
     "placeholders": {
       "temp": { "type": "String" },

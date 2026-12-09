@@ -297,6 +297,20 @@ class AppLocalizationsMr extends AppLocalizations {
       'पानाच्या AI द्वारे समर्थित नसलेले रोग';
 
   @override
+  String get leafExperimentalBadge => 'प्रायोगिक (Experimental)';
+
+  @override
+  String get leafUnsureBadge => 'अनिश्चित (Unsure)';
+
+  @override
+  String get leafUnsureUnsupportedTitle =>
+      'अनिश्चित — या पिकाचे रोग समर्थित नाहीत';
+
+  @override
+  String get leafUnsureUnsupportedBody =>
+      'अनिश्चित: या पिकाच्या रोगांसाठी पानांच्या फोटोची AI तपासणी अद्याप समर्थित नाही. कृपया हवामान व माती धोका तपासणी वापरा.';
+
+  @override
   String get leafUnsupportedOnionNote =>
       'जांभळा करपा आणि स्टेम्फिलियम करपा सध्या पानाच्या फोटो AI साठी समर्थित नाहीत (कृपया हवामान/माती जोखीम तपासणी वापरा).';
 
@@ -399,6 +413,9 @@ class AppLocalizationsMr extends AppLocalizations {
       'Weather API उपलब्ध नाही — तापमान, आर्द्रता व पाऊस गहाळ म्हणून नोंदवले आहेत.';
 
   @override
+  String get metricUnavailable => 'उपलब्ध नाही';
+
+  @override
   String get weatherExpired =>
       'कॅश केलेले हवामान २४ तासांपेक्षा जुने आहे आणि थेट Weather API अयशस्वी झाले — तापमान, आर्द्रता व पाऊस गहाळ मानले आहेत.';
 
@@ -419,7 +436,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String weatherMetricsLine(String temp, String humidity, String rain) {
-    return 'तापमान: $temp °C • आर्द्रता: $humidity% • पाऊस: $rain mm';
+    return 'तापमान: $temp °C • आर्द्रता: $humidity% • पाऊस: $rain';
   }
 
   @override

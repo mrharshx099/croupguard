@@ -634,6 +634,30 @@ abstract class AppLocalizations {
   /// **'Diseases Not Supported by Leaf AI'**
   String get leafUnsupportedDiseasesTitle;
 
+  /// No description provided for @leafExperimentalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental'**
+  String get leafExperimentalBadge;
+
+  /// No description provided for @leafUnsureBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure'**
+  String get leafUnsureBadge;
+
+  /// No description provided for @leafUnsureUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure — unsupported crop diseases'**
+  String get leafUnsureUnsupportedTitle;
+
+  /// No description provided for @leafUnsureUnsupportedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure: leaf photo AI cannot screen diseases for this crop yet. Please rely on the weather and soil risk check.'**
+  String get leafUnsureUnsupportedBody;
+
   /// No description provided for @leafUnsupportedOnionNote.
   ///
   /// In en, this message translates to:
@@ -814,6 +838,12 @@ abstract class AppLocalizations {
   /// **'Weather API unavailable — temperature, humidity & rainfall marked as missing.'**
   String get weatherUnavailable;
 
+  /// No description provided for @metricUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'unavailable'**
+  String get metricUnavailable;
+
   /// No description provided for @weatherExpired.
   ///
   /// In en, this message translates to:
@@ -853,7 +883,7 @@ abstract class AppLocalizations {
   /// No description provided for @weatherMetricsLine.
   ///
   /// In en, this message translates to:
-  /// **'Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain} mm'**
+  /// **'Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain}'**
   String weatherMetricsLine(String temp, String humidity, String rain);
 
   /// No description provided for @forecastRainAddon.

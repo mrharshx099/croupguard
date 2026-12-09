@@ -298,6 +298,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Diseases Not Supported by Leaf AI';
 
   @override
+  String get leafExperimentalBadge => 'Experimental';
+
+  @override
+  String get leafUnsureBadge => 'Unsure';
+
+  @override
+  String get leafUnsureUnsupportedTitle => 'Unsure — unsupported crop diseases';
+
+  @override
+  String get leafUnsureUnsupportedBody =>
+      'Unsure: leaf photo AI cannot screen diseases for this crop yet. Please rely on the weather and soil risk check.';
+
+  @override
   String get leafUnsupportedOnionNote =>
       'Purple Blotch and Stemphylium Blight are currently not supported for leaf photo AI detection (please rely on weather/soil risk checks).';
 
@@ -402,6 +415,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Weather API unavailable — temperature, humidity & rainfall marked as missing.';
 
   @override
+  String get metricUnavailable => 'unavailable';
+
+  @override
   String get weatherExpired =>
       'Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.';
 
@@ -422,7 +438,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weatherMetricsLine(String temp, String humidity, String rain) {
-    return 'Temp: $temp °C • Humidity: $humidity% • Rain: $rain mm';
+    return 'Temp: $temp °C • Humidity: $humidity% • Rain: $rain';
   }
 
   @override

@@ -298,6 +298,20 @@ class AppLocalizationsHi extends AppLocalizations {
       'पत्ती AI द्वारा समर्थित नहीं होने वाले रोग';
 
   @override
+  String get leafExperimentalBadge => 'प्रायोगिक (Experimental)';
+
+  @override
+  String get leafUnsureBadge => 'अनिश्चित (Unsure)';
+
+  @override
+  String get leafUnsureUnsupportedTitle =>
+      'अनिश्चित — इस फसल के रोग समर्थित नहीं हैं';
+
+  @override
+  String get leafUnsureUnsupportedBody =>
+      'अनिश्चित: इस फसल के रोगों के लिए पत्ती फोटो AI जांच अभी समर्थित नहीं है। कृपया मौसम और मिट्टी जोखिम जांच पर निर्भर रहें।';
+
+  @override
   String get leafUnsupportedOnionNote =>
       'बैंगनी धब्बा और स्टेम्फीलियम झुलसा अभी पत्ती फोटो AI पहचान के लिए समर्थित नहीं हैं (कृपया मौसम/मिट्टी जोखिम जांच का उपयोग करें)।';
 
@@ -401,6 +415,9 @@ class AppLocalizationsHi extends AppLocalizations {
       'Weather API उपलब्ध नहीं — तापमान, नमी और वर्षा छूटी हुई मानी गई हैं।';
 
   @override
+  String get metricUnavailable => 'उपलब्ध नहीं';
+
+  @override
   String get weatherExpired =>
       'कैश्ड मौसम 24 घंटे से अधिक पुराना है और लाइव Weather API विफल रहा — तापमान, नमी व वर्षा छूटी हुई मानी गई हैं।';
 
@@ -421,7 +438,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String weatherMetricsLine(String temp, String humidity, String rain) {
-    return 'तापमान: $temp °C • नमी: $humidity% • वर्षा: $rain mm';
+    return 'तापमान: $temp °C • नमी: $humidity% • वर्षा: $rain';
   }
 
   @override

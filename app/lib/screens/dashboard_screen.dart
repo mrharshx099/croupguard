@@ -42,9 +42,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           : LocalizedRiskText.diseaseName(l10n, rawLabel);
       final pct = (((analysis['confidence'] as num?)?.toDouble() ?? 0.0) * 100)
           .round();
-      return '${l10n.leafPhotoSavedBadge}: $label ($pct%)';
+      return '${l10n.leafPhotoSavedBadge} (${l10n.leafExperimentalBadge}): $label ($pct%)';
     }
-    return l10n.leafPhotoSavedBadge;
+    return '${l10n.leafPhotoSavedBadge} (${l10n.leafUnsureBadge})';
   }
 
   Widget _buildWeatherCard(BuildContext context, AssessmentModel assessment) {
@@ -69,7 +69,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final temp = (w['tempC'] ?? '--').toString();
     final hum = (w['humidityPct'] ?? '--').toString();
-    final rain = (w['rain24hMm'] ?? 0).toString();
+    final rawRain = w['rain24hMm'];
+    final rain = rawRain != null ? '$rawRain mm' : l10n.metricUnavailable;
     final fcRain = w['forecastRainMm'];
     final fetchedAt = _formatTimestamp(w['fetchedAt']);
     final baseMetrics = l10n.weatherMetricsLine(temp, hum, rain);
