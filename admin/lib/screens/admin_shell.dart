@@ -4,6 +4,74 @@ import 'package:provider/provider.dart';
 import '../state/admin_state.dart';
 import '../utils/date_time_utils.dart';
 
+/// Formats a parameter key with its measurement unit directly beside the name.
+String formatParameterHeading(Map<String, dynamic> param) {
+  final key = (param['key'] ?? '').toString();
+  final unit = (param['unit'] ?? '').toString().trim();
+  final type = (param['type'] ?? '').toString().trim();
+  if (unit.isNotEmpty) {
+    return '$key ($unit)';
+  }
+  return type.isNotEmpty ? '$key ($type)' : key;
+}
+
+/// Checks whether edited min/max bounds look physically mismatched for the unit.
+List<String> collectUnitMismatchWarnings(List<Map<String, dynamic>> params) {
+  final warnings = <String>[];
+  for (final p in params) {
+    final key = (p['key'] ?? '').toString();
+    final unit = (p['unit'] ?? '').toString().trim();
+    final minVal = (p['min'] as num?)?.toDouble();
+    final maxVal = (p['max'] as num?)?.toDouble();
+    if (minVal == null && maxVal == null) continue;
+
+    final heading = formatParameterHeading(p);
+    if (minVal != null && maxVal != null && minVal > maxVal) {
+      warnings.add('$heading: Min ($minVal) is greater than Max ($maxVal).');
+      continue;
+    }
+
+    if (unit == '%') {
+      if ((minVal != null && (minVal < 0 || minVal > 100)) ||
+          (maxVal != null && (maxVal < 0 || maxVal > 100))) {
+        warnings.add('$heading: Percentage must be within 0–100%.');
+      }
+    } else if (unit == 'mm' ||
+        key == 'rain_24h_mm' ||
+        key == 'forecast_rain_mm') {
+      if ((minVal != null && minVal < 0) || (maxVal != null && maxVal < 0)) {
+        warnings.add('$heading: Rainfall (mm) cannot be negative.');
+      } else if (minVal != null && minVal >= 60) {
+        warnings.add(
+          '$heading: Min $minVal mm is unusually high for rainfall (check you did not paste % humidity into mm).',
+        );
+      } else if (maxVal != null && maxVal >= 250) {
+        warnings.add(
+          '$heading: Max $maxVal mm is unusually high for a single rainfall threshold.',
+        );
+      }
+    } else if (unit == '°C' || key == 'air_temp_c') {
+      if ((minVal != null && (minVal < -10 || minVal > 55)) ||
+          (maxVal != null && (maxVal < -10 || maxVal > 55))) {
+        warnings.add(
+          '$heading: Value is outside expected ambient °C range (-10 to 55).',
+        );
+      }
+    } else if (unit.toLowerCase() == 'ph' || key == 'soil_ph') {
+      if ((minVal != null && (minVal < 0 || minVal > 14)) ||
+          (maxVal != null && (maxVal < 0 || maxVal > 14))) {
+        warnings.add('$heading: Soil pH must be within 0–14.');
+      }
+    } else if (unit == 'kg/ha') {
+      if ((minVal != null && (minVal < 0 || minVal > 1000)) ||
+          (maxVal != null && (maxVal < 0 || maxVal > 1000))) {
+        warnings.add('$heading: NPK value looks outside 0–1000 kg/ha.');
+      }
+    }
+  }
+  return warnings;
+}
+
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
 
@@ -150,7 +218,7 @@ class _AdminShellState extends State<AdminShell> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '${rawParams[i]['key']} (${rawParams[i]['type']}${(rawParams[i]['unit'] ?? '').toString().isEmpty ? '' : ', ${rawParams[i]['unit']}'})',
+                                        formatParameterHeading(rawParams[i]),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -261,13 +329,47 @@ class _AdminShellState extends State<AdminShell> {
                       updatedParams.add(p);
                     }
 
+                    final nav = Navigator.of(ctx);
+                    final warnings = collectUnitMismatchWarnings(updatedParams);
+                    if (warnings.isNotEmpty) {
+                      final proceed = await showDialog<bool>(
+                        context: ctx,
+                        builder: (warnCtx) => AlertDialog(
+                          title: const Text('Unit Mismatch Warning'),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final w in warnings)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: Text('• $w'),
+                                ),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(warnCtx).pop(false),
+                              child: const Text('Review'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.of(warnCtx).pop(true),
+                              child: const Text('Save Anyway'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (proceed != true || !ctx.mounted) {
+                        return;
+                      }
+                    }
+
                     final payload = {
                       ...rule,
                       'source': trimmedSource,
                       'verified': verified,
                       'parameters': updatedParams,
                     };
-                    final nav = Navigator.of(ctx);
                     final ok = await state.saveRule(ruleId, payload);
                     if (ok) {
                       nav.pop();

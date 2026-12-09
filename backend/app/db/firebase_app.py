@@ -27,6 +27,15 @@ def is_firebase_configured() -> bool:
     return cred_path.is_file()
 
 
+class _EmulatorAnonymousCredential(credentials.Base):
+    """Anonymous credential so Firebase Admin works with local emulators without ADC."""
+
+    def get_credential(self) -> Any:
+        from google.auth.credentials import AnonymousCredentials
+
+        return AnonymousCredentials()
+
+
 def get_firebase_app() -> firebase_admin.App:
     """Return initialized Firebase Admin App, or raise MissingConfigurationError."""
     if firebase_admin._apps:  # noqa: SLF001
@@ -37,7 +46,10 @@ def get_firebase_app() -> firebase_admin.App:
         project_id = settings.firebase_project_id or os.getenv(
             "GOOGLE_CLOUD_PROJECT", "demo-cropguard"
         )
-        return firebase_admin.initialize_app(options={"projectId": project_id})
+        return firebase_admin.initialize_app(
+            credential=_EmulatorAnonymousCredential(),
+            options={"projectId": project_id},
+        )
 
     cred_path = Path(settings.firebase_credentials_path)
     if not cred_path.is_file():

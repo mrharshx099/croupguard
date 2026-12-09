@@ -81,3 +81,27 @@ def test_sensor_ingest_rejects_out_of_range_and_unsynced_ntp() -> None:
                 "recordedAt": "1970-01-01T00:01:00Z",
             }
         )
+
+
+def test_emulator_mode_uses_anonymous_credentials_without_adc(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import firebase_admin
+    from google.auth.credentials import AnonymousCredentials
+    from app.db import firebase_app
+
+    for name in list(firebase_admin._apps.keys()):  # noqa: SLF001
+        firebase_admin.delete_app(firebase_admin._apps[name])  # noqa: SLF001
+
+    monkeypatch.setenv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8080")
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", "demo-cropguard")
+
+    try:
+        fb_app = firebase_app.get_firebase_app()
+        assert isinstance(fb_app.credential.get_credential(), AnonymousCredentials)
+        fs_client = firebase_app.get_firestore_client()
+        assert fs_client.project == "demo-cropguard"
+    finally:
+        for name in list(firebase_admin._apps.keys()):  # noqa: SLF001
+            firebase_admin.delete_app(firebase_admin._apps[name])  # noqa: SLF001

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cropguard_admin/main.dart';
+import 'package:cropguard_admin/screens/admin_shell.dart';
 import 'package:cropguard_admin/services/admin_api_client.dart';
 import 'package:cropguard_admin/services/admin_auth_service.dart';
 import 'package:cropguard_admin/state/admin_state.dart';
@@ -202,5 +203,113 @@ void main() {
     expect(updatedRules.length, 1);
     expect(updatedRules.first['verified'], isTrue);
     expect(find.text('Verified'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Rules editor shows parameter units and warns before saving mismatched values in mm field',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    var putCalls = 0;
+    final rules = <Map<String, dynamic>>[
+      {
+        'ruleId': 'onion__purple_blotch',
+        'crop': 'onion',
+        'diseaseId': 'purple_blotch',
+        'verified': false,
+        'source': 'Plantix',
+        'parameters': [
+          {
+            'key': 'air_humidity_pct',
+            'type': 'numeric',
+            'unit': '%',
+            'min': 80.0,
+            'max': 100.0,
+            'weight': 65.0,
+            'source': 'Plantix',
+            'verified': false,
+          },
+          {
+            'key': 'rain_24h_mm',
+            'type': 'numeric',
+            'unit': 'mm',
+            'min': null,
+            'max': null,
+            'weight': null,
+            'source': '',
+            'verified': false,
+          },
+        ],
+      }
+    ];
+
+    final mockClient = MockClient((req) async {
+      final path = req.url.path;
+      if (path.endsWith('/admin/overview')) {
+        return http.Response(
+          jsonEncode({'totalFarms': 0, 'totalDevices': 0, 'activeDevices': 0, 'riskCounts': {}, 'farms': []}),
+          200,
+        );
+      }
+      if (path.endsWith('/admin/analytics')) {
+        return http.Response(
+          jsonEncode({'byCrop': {}, 'byDistrict': {}, 'riskByCrop': {}, 'riskByDistrict': {}}),
+          200,
+        );
+      }
+      if (path.endsWith('/admin/devices')) return http.Response('[]', 200);
+      if (path.endsWith('/rules')) return http.Response(jsonEncode(rules), 200);
+      if (path.contains('/admin/rules/') && req.method == 'PUT') {
+        putCalls++;
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        rules[0] = body;
+        return http.Response(jsonEncode(body), 200);
+      }
+      return http.Response('{}', 404);
+    });
+
+    final state = AdminState(
+      authRepo: FakeAdminAuthRepo(allowAdmin: true),
+      apiClient: AdminApiClient(client: mockClient),
+    );
+    await tester.pumpWidget(CropGuardAdminApp(adminState: state));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sign in with Google (Admin)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rules'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // Units appear right next to parameter names
+    expect(find.text('air_humidity_pct (%)'), findsOneWidget);
+    expect(find.text('rain_24h_mm (mm)'), findsOneWidget);
+    expect(collectUnitMismatchWarnings(
+      (rules[0]['parameters'] as List).cast<Map<String, dynamic>>(),
+    ), isEmpty);
+
+    // Enter 80 to 90 in rain_24h_mm (mm) -> must warn before saving
+    final minFields = find.widgetWithText(TextField, 'Min');
+    final maxFields = find.widgetWithText(TextField, 'Max');
+    final weightFields = find.widgetWithText(TextField, 'Weight');
+    await tester.enterText(minFields.at(1), '80');
+    await tester.enterText(maxFields.at(1), '90');
+    await tester.enterText(weightFields.at(1), '20');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save Rule'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unit Mismatch Warning'), findsOneWidget);
+    expect(find.textContaining('rain_24h_mm (mm)'), findsWidgets);
+    expect(putCalls, 0);
+
+    // Clicking Review returns without saving
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    expect(putCalls, 0);
   });
 }

@@ -30,8 +30,7 @@ Exact step-by-step commands (in order) to run the local Firestore & Auth Emulato
 ### Emulator Runtime Overrides (Backend Shell Only)
 - `FIRESTORE_EMULATOR_HOST` (`127.0.0.1:8080`)
 - `FIREBASE_AUTH_EMULATOR_HOST` (`127.0.0.1:9099` when testing Auth + Firestore emulators together)
-- `GOOGLE_APPLICATION_CREDENTIALS` (`./secrets/firebase-adminsdk.json` — required by `firebase-admin` `firestore.client()` even in emulator mode if `gcloud` ADC is not set)
-- `GOOGLE_CLOUD_PROJECT` (optional; defaults to `FIREBASE_PROJECT_ID` or `demo-cropguard`)
+- `GOOGLE_CLOUD_PROJECT` (optional; defaults to `FIREBASE_PROJECT_ID` or `demo-cropguard`; backend uses anonymous emulator credentials automatically when `FIRESTORE_EMULATOR_HOST` is set)
 
 ### Flutter Apps (`--dart-define`)
 - `BACKEND_BASE_URL` (optional; Chrome defaults to `http://127.0.0.1:8000/api/v1`, Android emulator defaults to `http://10.0.2.2:8000/api/v1`)
@@ -56,14 +55,14 @@ cd "/Users/harshwardhantushardangat/Documents/EDI FINAL/firebase"
 1. Seed the 9 disease rules from `backend/app/seed/rules_template.json` into the running Firestore emulator:
    ```bash
    cd "/Users/harshwardhantushardangat/Documents/EDI FINAL/backend"
-   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GOOGLE_APPLICATION_CREDENTIALS=./secrets/firebase-adminsdk.json FIREBASE_PROJECT_ID=demo-cropguard .venv/bin/python scripts/seed_rules_firestore.py
+   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-cropguard .venv/bin/python scripts/seed_rules_firestore.py
    ```
    *(For live Cloud Firestore instead of the emulator, omit `FIRESTORE_EMULATOR_HOST` and use `.env` credentials: `.venv/bin/python scripts/seed_rules_firestore.py`.)*
 
 2. Start `uvicorn` bound to `0.0.0.0:8000` (pointing at the running emulators):
    ```bash
    cd "/Users/harshwardhantushardangat/Documents/EDI FINAL/backend"
-   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GOOGLE_APPLICATION_CREDENTIALS=./secrets/firebase-adminsdk.json FIREBASE_PROJECT_ID=demo-cropguard .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-cropguard .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
    ```
    *(To run against live Firebase Auth + live Cloud Firestore using `backend/.env`, omit the emulator env vars and run `.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000`.)*
 
