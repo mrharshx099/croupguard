@@ -237,7 +237,40 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Plant a bacterial-blight-resistant cotton variety and use clean seed.",
+          "mr": "जिवाणूजन्य करपा रोगास प्रतिकारक कापूस वाण लावा आणि स्वच्छ बियाणे वापरा.",
+          "hi": "जीवाणु झुलसा रोग प्रतिरोधी कपास किस्म लगाएं और साफ बीज का उपयोग करें।",
+          "source": "https://www.aces.edu/wp-content/uploads/2026/07/ANR-3270_BacterialBlightOfCotton_072426L-G.pdf ; https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "Keep enough potassium in the soil, and avoid poor tillage and late irrigation.",
+          "mr": "जमिनीत पुरेसे पोटॅश ठेवा; खराब मशागत आणि उशिरा सिंचन टाळा.",
+          "hi": "मिट्टी में पर्याप्त पोटाश रखें; खराब जुताई और देर से सिंचाई से बचें।",
+          "source": "https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html (inferred from the favourable-conditions list)",
+          "verified": false
+        },
+        {
+          "order": 3,
+          "en": "After harvest, shred or remove cotton stalks, and avoid moving equipment through wet fields.",
+          "mr": "काढणीनंतर कापसाच्या काड्या तोडून टाका किंवा काढून टाका; ओल्या शेतात अवजारे नेणे टाळा.",
+          "hi": "कटाई के बाद कपास के डंठल काटकर नष्ट करें या हटा दें; गीले खेत में उपकरण चलाने से बचें।",
+          "source": "https://cropscience.bayer.us/articles/dad/bacterial-blight-in-cotton",
+          "verified": false
+        },
+        {
+          "order": 4,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "cotton__alternaria_leaf_spot",
@@ -476,7 +509,32 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Remove and destroy infected plant residues, and plough deeply in summer.",
+          "mr": "रोगग्रस्त पिकाचे अवशेष काढून नष्ट करा आणि उन्हाळ्यात खोल नांगरट करा.",
+          "hi": "रोगग्रस्त फसल अवशेष हटाकर नष्ट करें और गर्मियों में गहरी जुताई करें।",
+          "source": "https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d6.html",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "Keep enough space between plants for air to move, and avoid potassium deficiency.",
+          "mr": "हवा खेळती राहण्यासाठी रोपांमध्ये पुरेसे अंतर ठेवा आणि पोटॅशची कमतरता टाळा.",
+          "hi": "हवा के आवागमन के लिए पौधों के बीच पर्याप्त दूरी रखें और पोटाश की कमी न होने दें।",
+          "source": "https://plantix.net/en/library/plant-diseases/100104/alternaria-leaf-spot-of-cotton/",
+          "verified": false
+        },
+        {
+          "order": 3,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "onion__purple_blotch",
@@ -1205,7 +1263,32 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Collect infected, dried leaves and burn them.",
+          "mr": "रोगग्रस्त वाळलेली पाने गोळा करून जाळून टाका.",
+          "hi": "रोगग्रस्त सूखी पत्तियां इकट्ठा करके जला दें।",
+          "source": "https://eagriorg.github.io/eagri50/PATH272/lecture07/lec07.pdf",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "Rotate crops where possible.",
+          "mr": "शक्य असेल तेथे पिकांची फेरपालट करा.",
+          "hi": "जहां संभव हो फसल चक्र अपनाएं।",
+          "source": "https://eagriorg.github.io/eagri50/PATH272/lecture07/lec07.pdf ; https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html",
+          "verified": false
+        },
+        {
+          "order": 3,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "turmeric__rhizome_rot",
@@ -1430,7 +1513,40 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Rotate crops where possible.",
+          "mr": "शक्य असेल तेथे पिकांची फेरपालट करा.",
+          "hi": "जहां संभव हो फसल चक्र अपनाएं।",
+          "source": "https://eagriorg.github.io/eagri50/PATH272/lecture07/lec07.pdf ; https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "Grow turmeric in light, well-drained soil and avoid waterlogging.",
+          "mr": "हळद हलक्या, चांगला निचरा होणाऱ्या जमिनीत लावा आणि पाणी साचू देऊ नका.",
+          "hi": "हल्दी हल्की, अच्छे जल निकास वाली मिट्टी में लगाएं और पानी जमा न होने दें।",
+          "source": "https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html ; https://plantix.net/en/library/plant-diseases/100365/rhizome-rot/",
+          "verified": false
+        },
+        {
+          "order": 3,
+          "en": "Plant only disease-free rhizomes.",
+          "mr": "फक्त रोगमुक्त कंद लावा.",
+          "hi": "केवल रोगमुक्त प्रकंद लगाएं।",
+          "source": "https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html",
+          "verified": false
+        },
+        {
+          "order": 4,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "groundnut__early_leaf_spot",
@@ -1655,7 +1771,24 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Avoid heavy doses of nitrogen and phosphorus fertiliser.",
+          "mr": "नत्र आणि स्फुरद खतांच्या जास्त मात्रा टाळा.",
+          "hi": "नाइट्रोजन और फॉस्फोरस उर्वरक की अधिक मात्रा से बचें।",
+          "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-4.html",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "groundnut__late_leaf_spot",
@@ -1880,7 +2013,16 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     },
     {
       "ruleId": "groundnut__rust",
@@ -2105,7 +2247,24 @@
           "verified": false
         }
       ],
-      "preventiveActions": []
+      "preventiveActions": [
+        {
+          "order": 1,
+          "en": "Remove volunteer groundnut plants, because rust survives on them.",
+          "mr": "आपोआप उगवलेली भुईमुगाची रोपे काढून टाका, कारण त्यावर तांबेरा टिकून राहतो.",
+          "hi": "अपने आप उगे मूंगफली के पौधे हटा दें, क्योंकि रस्ट उन पर बचा रहता है।",
+          "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-6.html",
+          "verified": false
+        },
+        {
+          "order": 2,
+          "en": "Ask your local agriculture officer before spraying any fungicide.",
+          "mr": "बुरशीनाशक फवारण्यापूर्वी स्थानिक कृषी अधिकाऱ्यांचा सल्ला घ्या.",
+          "hi": "फफूंदनाशक छिड़कने से पहले स्थानीय कृषि अधिकारी से सलाह लें।",
+          "source": "general safety advice, no citation",
+          "verified": false
+        }
+      ]
     }
   ]
 }

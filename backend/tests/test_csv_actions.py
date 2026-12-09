@@ -39,19 +39,29 @@ def _write_actions_csv(path: Path, rows: list[dict[str, str]]) -> Path:
     return path
 
 
-def test_repo_actions_csv_has_9_diseases_and_onion_unverified_actions() -> None:
+def test_repo_actions_csv_has_9_diseases_with_cited_unverified_actions() -> None:
     res = validate_actions_csv(REPO_ACTIONS_CSV)
     assert res.is_valid, f"Unexpected errors: {res.errors}"
-    assert res.total_rows == 24
-    assert res.configured_rows == 10
+    assert res.total_rows == 29
+    assert res.configured_rows == 29
     assert res.verified_rows == 0
     assert len(res.actions_by_rule_id) == 9
-    for rid, items in res.actions_by_rule_id.items():
-        if rid in {"onion__purple_blotch", "onion__stemphylium_blight"}:
-            assert len(items) == 5
-            assert all(item["verified"] is False for item in items)
-        else:
-            assert items == []
+    expected_counts = {
+        "cotton__bacterial_blight": 4,
+        "cotton__alternaria_leaf_spot": 3,
+        "onion__purple_blotch": 5,
+        "onion__stemphylium_blight": 5,
+        "turmeric__leaf_blotch": 3,
+        "turmeric__rhizome_rot": 4,
+        "groundnut__early_leaf_spot": 2,
+        "groundnut__late_leaf_spot": 1,
+        "groundnut__rust": 2,
+    }
+    for rid, expected in expected_counts.items():
+        items = res.actions_by_rule_id[rid]
+        assert len(items) == expected
+        assert all(item["verified"] is False for item in items)
+        assert all(bool(item["source"]) for item in items)
 
 
 def test_merge_actions_does_not_overwrite_existing_parameters(tmp_path: Path) -> None:

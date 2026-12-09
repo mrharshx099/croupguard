@@ -263,7 +263,7 @@ def test_unconfigured_turmeric_rhizome_rot_stays_not_configured(rule_id: str) ->
     rule = rules[rule_id]
     assert rule.verified is False
     assert rule.source == ""
-    assert rule.preventive_actions == ()
+    assert len(rule.preventive_actions) == 4
 
     result = RiskFusionEngine().evaluate_disease(
         rule,
@@ -286,8 +286,17 @@ def test_eight_configured_diseases_reach_low_medium_high_with_35_65_weights(
     rule = rules[rule_id]
     assert rule.verified is False
     assert rule.source != ""
-    expected_actions = 5 if rule.crop == "onion" else 0
-    assert len(rule.preventive_actions) == expected_actions
+    expected_action_counts = {
+        "cotton__bacterial_blight": 4,
+        "cotton__alternaria_leaf_spot": 3,
+        "onion__purple_blotch": 5,
+        "onion__stemphylium_blight": 5,
+        "turmeric__leaf_blotch": 3,
+        "groundnut__early_leaf_spot": 2,
+        "groundnut__late_leaf_spot": 1,
+        "groundnut__rust": 2,
+    }
+    assert len(rule.preventive_actions) == expected_action_counts[rule_id]
 
     configured = {p.key: p for p in rule.parameters if p.is_configured()}
     assert set(configured.keys()) == {"air_temp_c", "air_humidity_pct"}
