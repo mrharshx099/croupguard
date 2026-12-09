@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import threading
 from typing import Any
 
 import firebase_admin
@@ -9,6 +10,8 @@ from firebase_admin import credentials, firestore
 
 from app.config import get_settings
 from app.core.exceptions import MissingConfigurationError
+
+_firebase_init_lock = threading.Lock()
 
 
 def is_emulator_mode() -> bool:
@@ -41,28 +44,32 @@ def get_firebase_app() -> firebase_admin.App:
     if firebase_admin._apps:  # noqa: SLF001
         return firebase_admin.get_app()
 
-    settings = get_settings()
-    if is_emulator_mode():
-        project_id = settings.firebase_project_id or os.getenv(
-            "GOOGLE_CLOUD_PROJECT", "demo-cropguard"
-        )
-        return firebase_admin.initialize_app(
-            credential=_EmulatorAnonymousCredential(),
-            options={"projectId": project_id},
-        )
+    with _firebase_init_lock:
+        if firebase_admin._apps:  # noqa: SLF001
+            return firebase_admin.get_app()
 
-    cred_path = Path(settings.firebase_credentials_path)
-    if not cred_path.is_file():
-        raise MissingConfigurationError(
-            "Firebase credentials not configured. Set FIREBASE_CREDENTIALS_PATH "
-            "to your service account JSON or start the Firebase Emulator."
-        )
+        settings = get_settings()
+        if is_emulator_mode():
+            project_id = settings.firebase_project_id or os.getenv(
+                "GOOGLE_CLOUD_PROJECT", "demo-cropguard"
+            )
+            return firebase_admin.initialize_app(
+                credential=_EmulatorAnonymousCredential(),
+                options={"projectId": project_id},
+            )
 
-    cred = credentials.Certificate(str(cred_path))
-    options: dict[str, Any] = {}
-    if settings.firebase_project_id:
-        options["projectId"] = settings.firebase_project_id
-    return firebase_admin.initialize_app(cred, options=options or None)
+        cred_path = Path(settings.firebase_credentials_path)
+        if not cred_path.is_file():
+            raise MissingConfigurationError(
+                "Firebase credentials not configured. Set FIREBASE_CREDENTIALS_PATH "
+                "to your service account JSON or start the Firebase Emulator."
+            )
+
+        cred = credentials.Certificate(str(cred_path))
+        options: dict[str, Any] = {}
+        if settings.firebase_project_id:
+            options["projectId"] = settings.firebase_project_id
+        return firebase_admin.initialize_app(cred, options=options or None)
 
 
 def get_firestore_client() -> Any:

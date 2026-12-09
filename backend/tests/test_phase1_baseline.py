@@ -139,3 +139,24 @@ def test_cors_allows_deployed_firebase_hosting_origins(
             assert resp.headers.get("access-control-allow-private-network") == "true"
     finally:
         get_settings.cache_clear()
+
+
+def test_get_firebase_app_is_thread_safe(monkeypatch: pytest.MonkeyPatch) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    import firebase_admin
+    from app.db import firebase_app
+
+    for name in list(firebase_admin._apps.keys()):  # noqa: SLF001
+        firebase_admin.delete_app(firebase_admin._apps[name])  # noqa: SLF001
+
+    monkeypatch.setenv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8080")
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", "demo-cropguard")
+
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            apps = list(pool.map(lambda _: firebase_app.get_firebase_app(), range(8)))
+        assert len({id(a) for a in apps}) == 1
+    finally:
+        for name in list(firebase_admin._apps.keys()):  # noqa: SLF001
+            firebase_admin.delete_app(firebase_admin._apps[name])  # noqa: SLF001
