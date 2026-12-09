@@ -31,10 +31,12 @@ backend/storage/leaf_images/*
 # ML datasets and large artifacts
 ml/data/
 ml/datasets/
+ml/artifacts/
 *.pt
 *.pth
 *.h5
 *.ckpt
+*.onnx
 
 # Flutter / Dart
 .dart_tool/
