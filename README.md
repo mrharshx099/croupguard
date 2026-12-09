@@ -10,8 +10,8 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
   - **Turmeric:** Leaf Blotch, Rhizome Rot
   - **Groundnut:** Early Leaf Spot (Tikka), Late Leaf Spot (Tikka), Rust
 - **Project Status:**
-  - **Implemented:** Python FastAPI backend (`backend/`), pure-Python Risk Fusion Engine (`backend/app/engine/`), CSV rule/action importers (`backend/scripts/`), Firestore rules & single-field indexes (`firebase/`), Flutter Farmer App (`app/` — EN / MR / HI), and Phase 5 moisture-only ESP32 Arduino sketch (`firmware/`).
-  - **Not Started Yet:** Leaf CNN training & inference (`ml/`), Admin Web Dashboard (`admin/` UI), and Firebase Cloud Messaging (FCM) background scheduler push delivery (alert eligibility and 24h cooldown logic are recorded in Firestore on `/assess`, while live FCM dispatch is not active).
+  - **Implemented & Unit-Tested:** Python FastAPI backend (`backend/`), pure-Python Risk Fusion Engine (`backend/app/engine/`), CSV rule/action importers (`backend/scripts/`), deployed Firestore rules & single-field indexes (`firebase/`), Flutter Farmer App (`app/` — EN / MR / HI + TTS + Leaf Screening UI), Flutter Admin Web Dashboard (`admin/` — admin-claim gated), APScheduler/FCM push service (`backend/app/services/fcm_service.py`), ESP32 moisture-only Arduino sketch (`firmware/`), and Phase 6 dataset prep + MobileNetV3-Large Colab notebook + CPU ONNX wrapper (`ml/`, `backend/app/services/leaf_inference.py`).
+  - **Built Locally / Pending Live Verification or Training:** `ml/data/ml_prepared.zip` (`147.93 MB`, `10` active classes + `2,703` OOD images) is prepared locally; **Colab GPU training has not run yet** (`ml/model/` contains only `.gitkeep`, so `/leaf-analyze` safely returns `"Coming soon"`). Physical ESP32 hardware calibration, live Android FCM push delivery (`verified: false` on all current rules), and cloud server deployment remain pending.
 
 ---
 
@@ -67,16 +67,16 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 │   │   ├── db/            # DatabaseRepository & FirestoreRepository
 │   │   ├── engine/        # Pure-Python risk_engine.py, crop_stage.py, rule_loader, CSV tools
 │   │   ├── routers/       # farms, sensors, risk, leaf, rules, users, admin
-│   │   ├── seed/          # rules_template.json (placeholder/unverified rules)
-│   │   ├── services/      # weather_service.py, soil_service.py, alert_service.py
+│   │   ├── seed/          # rules_template.json (8/9 diseases temp/humidity filled, verified: false)
+│   │   ├── services/      # weather_service.py, soil_service.py, assessment_service.py, alert_service.py, fcm_service.py, leaf_inference.py
 │   │   └── storage/       # ImageStorageInterface & LocalImageStore
-│   ├── scripts/           # import_rules_csv.py, import_actions_csv.py, seed_rules_firestore.py, provision_device.py
-│   └── tests/             # pytest unit & API tests
+│   ├── scripts/           # import_rules_csv.py, import_actions_csv.py, seed_rules_firestore.py, provision_device.py, set_admin_claim.py
+│   └── tests/             # pytest unit, API, CSV, risk engine, & leaf inference tests
 ├── firmware/              # Phase 5 ESP32 moisture-only sketch + calibration guide
 ├── firebase/              # firestore.rules, firestore.indexes.json, emulator security tests
 ├── docs/                  # API_CONTRACT.md, DATABASE_SCHEMA.md, CSV research templates
-├── admin/                 # Flutter admin web scaffold (not built yet)
-└── ml/                    # ML workspace scaffold (not built yet)
+├── admin/                 # Flutter admin web dashboard (Overview, Devices, Analytics, Rules Editor)
+└── ml/                    # Phase 6 dataset prep (ml_prepared.zip), train_colab.ipynb, & model/ export target
 ```
 
 ---
@@ -95,8 +95,9 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
    - Air temperature, humidity, and rainfall never come from hardware sensors.
 
 3. **Disease Rules (`disease_rules` collection):**
-   - Stored in Firestore (`disease_rules/{ruleId}`), seeded from `backend/app/seed/rules_template.json`.
-   - Currently all rules carry placeholder demo values with `"verified": false` and `"source": ""`.
+   - Stored in Firestore (`disease_rules/{ruleId}`), seeded from `backend/app/seed/rules_template.json` / `docs/RULES_TO_RESEARCH.csv` + `docs/PREVENTIVE_ACTIONS_TO_RESEARCH.csv`.
+   - Currently `8/9` diseases have cited `air_temp_c` (weight `35`) and `air_humidity_pct` (weight `65`) configured (`16/135` parameter rows; `turmeric__rhizome_rot` has `0` configured), plus `29` cited preventive actions across all `9` diseases. All carry `"verified": false` pending final manual sign-off.
+   - Partial rules (`min`/`max` without positive `weight`) and invalid unit ranges (`% > 100`, negative rainfall, `pH` outside `0–14`) are blocked by CSV validation, seed validation, and `PUT /api/v1/admin/rules/{ruleId}`.
 
 4. **Risk Fusion Engine (`backend/app/engine/risk_engine.py`):**
    - Pure Python module with zero framework/network imports.
@@ -196,6 +197,23 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 3. Copy `firmware/cropguard_esp32/secrets.h.example` to `firmware/cropguard_esp32/secrets.h` and fill in your 2.4 GHz Wi-Fi credentials, laptop LAN IP URL, `DEVICE_ID`, and `DEVICE_API_KEY`.
 4. Follow [firmware/README.md](firmware/README.md) for the 3-wire wiring diagram (`GPIO 34`), uploading `cropguard_esp32.ino`, and calibrating `MOISTURE_RAW_DRY` and `MOISTURE_RAW_WET`.
 
+### E. Admin Web Dashboard (`admin/`)
+
+1. Grant your Firebase UID the `admin` custom claim:
+   ```bash
+   cd backend
+   .venv/bin/python scripts/set_admin_claim.py --uid <YOUR_FIREBASE_UID>
+   ```
+2. Run the admin web app in Chrome:
+   ```bash
+   cd admin
+   flutter run -d chrome
+   ```
+
+### F. Leaf Disease CNN Training & Deployment (`ml/`)
+
+See [ml/README.md](ml/README.md) for dataset attribution, the prepared `ml/data/ml_prepared.zip` bundle (`10` active classes; `onion__purple_blotch`, `onion__stemphylium_blight`, and `turmeric__rhizome_rot` marked not supported), exact Colab T4 steps with `ml/train_colab.ipynb`, and unzipping `cropguard_leaf_model.zip` into `ml/model/`.
+
 ---
 
 ## 5. Environment Variables & Build Flags
@@ -216,6 +234,7 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 | `SOIL_PH_MAX_STALE_DAYS` | `30` | Max age for manual soil pH before marking pH missing |
 | `IMAGE_STORAGE_BACKEND` | `local` | Leaf image storage backend (`ImageStorageInterface`) |
 | `LOCAL_IMAGE_STORAGE_DIR` | `./storage/leaf_images` | Local directory for uploaded leaf photos |
+| `LEAF_MODEL_DIR` | `../ml/model` | Directory containing `model.onnx`, `labels.json`, and `calibration.json` (`"Coming soon"` when missing) |
 | `MAX_LEAF_IMAGE_BYTES` | `5242880` | Max uploaded photo size (`5 MB`) |
 | `RISK_MEDIUM_MIN` | `40.0` | Lower bound for `medium` risk (`>= 40.0` and `< 70.0`) |
 | `RISK_HIGH_MIN` | `70.0` | Lower bound for `high` risk (`>= 70.0`) |
@@ -259,9 +278,10 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 
 | Suite | Command | Last Verified Result | What Is Covered |
 | :--- | :--- | :--- | :--- |
-| **Backend (`pytest`)** | `cd backend && .venv/bin/pytest -q` | **62 passed** (offline in-memory repo + mocked OpenWeatherMap) | Risk engine boundaries (`39.5`, `39.999`, `40.0`, `69.5`, `69.999`, `70.0`), configurable thresholds, `<50%` insufficient data, empty/not-configured rules, all 9 diseases reaching Low/Medium/High, moisture-only ESP32 ingest & rejection of `soilPh`/`airTempC`, pH-only manual entry, independent 24h moisture vs 30d pH expiry & merging, farmer isolation & admin role checks, 24h weather expiry & no-key `503` errors, CSV importers, `LocalImageStore` |
-| **Flutter Analyze & Tests** | `cd app && flutter gen-l10n && flutter analyze && flutter test` | **0 analyze issues, 9 tests passed** (mocked HTTP, auth, TTS) | Dashboard weather + separate Moisture (`Sensor` / `Simulated`) & pH (`Manual`) lines, leaf image attachment on assess, localized Why-Risk & Hindi/Marathi TTS fallback (`en`, `mr`, `hi`), `History` trend chart & `About & Privacy` screen, `0–14` pH and `0–100` moisture validators, independent 24h moisture & 30d pH expiry display, pH-only submission |
-| **Firestore Security Rules** | `cd firebase/tests && npm test` *(requires Firestore Emulator)* | **Not re-run in this session** (verified 4/4 in an earlier phase) | `security_rules.test.js`: farmerA own-data access, farmerB blocked from farmerA's data, blocking self-assigned admin role or `disease_rules` writes, admin read & `disease_rules` write while blocking client `weather_cache` reads |
+| **Backend + ML (`pytest`)** | `.venv/bin/pytest -q ml/tests backend/tests` | **76 passed** (offline in-memory repo, mocked OpenWeatherMap/FCM, stubbed CNN runner) | Risk engine boundaries (`39.5`..`70.0`), 8 configured diseases (`35/65` weights) + unconfigured rhizome rot, partial-rule rejection (`csv_rules.py` & `PUT /admin/rules/{ruleId}`), farmer isolation & admin claim checks, 24h weather/moisture & 30d pH expiry, scheduled checks + 24h FCM cooldown, CPU leaf inference states (`ml_model_not_trained_yet`, `low_confidence`, `wrong_crop`, accepted), & dataset MD5/dHash/packaging (`ml/tests`) |
+| **Farmer App (`app/`)** | `cd app && flutter gen-l10n && flutter analyze && flutter test` | **0 analyze issues, 15 tests passed** (mocked HTTP, auth, TTS) | Dashboard weather + Moisture/pH source lines, leaf attachment, localized Why-Risk & Hindi/Marathi TTS fallback (`en`, `mr`, `hi`), `History` chart, `About & Privacy`, `SensorPairingScreen` `"No sensor connected"`, `LeafPhotoScreen` prediction/rejections/not-supported notices |
+| **Admin Dashboard (`admin/`)** | `cd admin && flutter analyze && flutter test` | **0 analyze issues, 2 tests passed** (mocked HTTP & auth) | Rejects non-admin users; Admin views Overview, Devices, Analytics, and saves edited Disease Rules |
+| **Firestore Security Rules** | `cd firebase/tests && npm test` *(requires Firestore Emulator)* | **Not re-run in this session** (verified 4/4 in Phase 3) | `security_rules.test.js`: farmerA own-data access, farmerB blocked, blocking self-assigned admin role or `disease_rules` writes, admin read & `disease_rules` write |
 
 ### Key Backend & Flutter Test Functions
 - **Risk Engine (`backend/tests/test_risk_engine.py`):** `test_engine_has_no_framework_or_network_imports`, `test_score_boundaries_and_unrounded_classification`, `test_configurable_thresholds`, `test_missing_data_excluded_and_under_half_returns_insufficient_data`, `test_empty_and_unconfigured_rules_do_not_count_as_matched_or_unmatched`, `test_all_nine_diseases_reach_low_medium_high_with_placeholder_rules`, `test_partially_configured_rule_separates_not_configured_parameters`, `test_all_four_crops_with_categorical_pests_and_explanations`, `test_crop_stage_computation`, `test_missing_weather_parameters_excluded_and_soil_temperature_ignored`, `test_soil_ph_does_not_repeat_unit_in_reason`.
@@ -280,13 +300,12 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 
 ## 8. Known Limitations
 
-1. **Demo placeholder rules:** All disease parameter ranges, weights, and preventive actions currently have `verified: false` and `source: ""` and are **not real agricultural advice** until replaced with peer-reviewed / ICAR / MPKV citations.
-2. **Weather grid approximation:** Farm coordinates are rounded to `0.01°` (~1.1 km grid) and fetched from OpenWeatherMap point forecasts; hyperlocal field microclimates (shade, irrigation timing) are not directly captured.
+1. **Unverified rules & preventive actions:** Although `8/9` diseases have cited `air_temp_c` and `air_humidity_pct` values (`35` / `65` design weights) and `29` cited preventive actions exist, all still have `verified: false` pending manual review; `turmeric__rhizome_rot` has `0` configured parameters and the other `13` parameters per disease (rainfall, soil, stage, pests, NPK, leaf photo) are not yet configured.
+2. **Weather grid approximation:** Farm coordinates are rounded to `0.01°` (~1.1 km grid) and fetched from OpenWeatherMap point forecasts; hyperlocal field microclimates are not directly captured.
 3. **Device-dependent TTS voices:** Marathi (`mr-IN`) and Hindi (`hi-IN`) Read-Aloud depend on voices installed in the browser or Android TTS engine; when missing, speaking is blocked cleanly and an explicit fallback button is shown.
-4. **Leaf AI model not yet trained:** Photos are stored safely on the backend and attached to history, while CNN classification currently returns `accepted: false` (`"Coming soon"`).
-5. **ESP32 moisture calibration & single-parameter scope:** Capacitive sensors drift slightly across soil types/units and require per-unit dry-air and clean-water calibration (`MOISTURE_RAW_DRY`, `MOISTURE_RAW_WET`). Hardware measures moisture only; soil pH relies on manual farmer entry.
-6. **Local-only hosting until deployed:** Both the FastAPI server and `LocalImageStore` currently run on a local machine (`0.0.0.0:8000`) rather than a public cloud HTTPS endpoint.
-7. **Unbuilt modules & live hardware untested:** Admin web UI (`admin/`), ML CNN (`ml/`), and live FCM push notifications are not built yet, and [cropguard_esp32.ino](firmware/cropguard_esp32/cropguard_esp32.ino) has not been compiled (`arduino-cli` unavailable) or tested on physical ESP32 hardware.
+4. **Leaf AI training not yet run on GPU:** `ml/data/ml_prepared.zip` is ready (`10` active classes), backend ONNX inference & app UI are wired, and **`onion__purple_blotch`**, **`onion__stemphylium_blight`**, and **`turmeric__rhizome_rot`** are marked **"not supported"**. Until you run `ml/train_colab.ipynb` and unzip `cropguard_leaf_model.zip` into `ml/model/`, `/leaf-analyze` returns `ml_model_not_trained_yet` (`"Coming soon"`).
+5. **ESP32 moisture calibration & hardware untested:** Capacitive sensors require per-unit dry-air and clean-water calibration (`MOISTURE_RAW_DRY`, `MOISTURE_RAW_WET`). `cropguard_esp32.ino` has not been flashed or tested on physical ESP32 hardware (`0` devices currently paired in Firestore).
+6. **Live Android FCM & cloud hosting pending:** APScheduler and FCM push code exist and pass mocked unit tests, but no physical Android FCM token or live high-risk verified push has been tested yet, and backend/web apps run locally (`0.0.0.0:8000`) rather than on a cloud HTTPS endpoint.
 
 ---
 
@@ -294,39 +313,26 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 
 ### Q1. How is a CropGuard risk score computed step by step?
 
-Using the placeholder rule `cotton__bacterial_blight` from `backend/app/seed/rules_template.json` (total configured weight = `100.0`):
+Using the current `cotton__bacterial_blight` rule in `backend/app/seed/rules_template.json` (total configured weight = `100.0`: `air_temp_c` `30–40 °C` weight `35.0`, `air_humidity_pct` `85–100%` weight `65.0`; remaining `13` parameters are currently `not_configured`):
 
 1. **Collect Normalized Farm Inputs (`POST /assess`):**
-   Suppose a farmer runs a check with live OpenWeatherMap data, an ESP32 soil moisture reading (20 minutes old), a manual Soil Health Card pH (5 days old), no NPK values entered, no leaf CNN result yet, and pest selections = `"none"`:
+   Suppose OpenWeatherMap reports `air_temp_c = 28.0 °C` and `air_humidity_pct = 90.0%` while rainfall/soil/pest rules remain `not_configured`:
    - **Matched parameters (inside favourable range):**
-     - `air_temp_c = 28.5 °C` (`24.0–33.0`, weight `20.0`) -> **+20.0**
-     - `air_humidity_pct = 82.0%` (`70.0–95.0`, weight `20.0`) -> **+20.0**
-     - `forecast_max_humidity_pct = 88.0%` (`75.0–100.0`, weight `8.0`) -> **+8.0**
-     - `soil_moisture_pct = 66.0%` (from ESP32, `50.0–85.0`, weight `14.0`) -> **+14.0**
-     - `crop_stage = "vegetative"` (`["vegetative", "reproductive"]`, weight `4.0`) -> **+4.0**
-     - **`matched_weight` = `20 + 20 + 8 + 14 + 4 = 66.0`**
+     - `air_humidity_pct = 90.0%` (`85.0–100.0`, weight `65.0`) -> **`matched_weight = 65.0`**
    - **Unmatched parameters (available, outside favourable range):**
-     - `rain_24h_mm = 0.0 mm` (`2.0–80.0`, weight `8.0`) -> `0` matched
-     - `forecast_rain_mm = 1.0 mm` (`5.0–120.0`, weight `6.0`) -> `0` matched
-     - `soil_ph = 7.9` (manual Soil Health Card, `5.8–7.4`, weight `10.0`) -> `0` matched
-     - `pest_whitefly = "none"`, `pest_bollworm = "none"`, `pest_jassid = "none"`, `pest_thrips = "none"` (weights `2 + 2 + 1 + 1 = 6.0`) -> `0` matched
-     - **`unmatched_weight` = `8 + 6 + 10 + 6 = 30.0`**
-   - **Missing parameters (excluded completely, never counted as safe):**
-     - `soil_n`, `soil_p`, `soil_k` (`None`, weights `1 + 1 + 1 = 3.0`)
-     - `leaf_disease_match` (`None`, weight `1.0`)
-     - **`missing_weight` = `4.0`**
+     - `air_temp_c = 28.0 °C` (`30.0–40.0`, weight `35.0`) -> **`unmatched_weight = 35.0`**
+   - **Not configured / missing parameters:** Excluded completely from both numerator and denominator.
 
 2. **Check Minimum Data Completeness (`>= 50%`):**
-   - `available_weight = matched_weight + unmatched_weight = 66.0 + 30.0 = 96.0`
-   - `data_completeness_pct = (96.0 / 100.0) * 100 = 96.0%` (`>= 50%`, so scoring proceeds). If `available_weight < 50.0`, the engine stops and returns `level = "insufficient_data"` (`"Not enough data"`) and `score = None`.
+   - `available_weight = matched_weight + unmatched_weight = 65.0 + 35.0 = 100.0` (`100% >= 50%`, so scoring proceeds). If OpenWeatherMap fails and no `<24h` cache exists, both `air_temp_c` and `air_humidity_pct` become `missing` (`available_weight = 0.0 < 50%`), returning `level = "insufficient_data"` (`"Not enough data"`) and `score = None`.
 
 3. **Compute Weighted Risk Score:**
-   $$\text{score} = \frac{\text{matched\_weight}}{\text{available\_weight}} \times 100 = \frac{66.0}{96.0} \times 100 = 68.75$$
+   $$\text{score} = \frac{\text{matched\_weight}}{\text{available\_weight}} \times 100 = \frac{65.0}{100.0} \times 100 = 65.0$$
 
 4. **Classify Using the Unrounded Score:**
    - Thresholds (`EngineThresholds`): `< 40.0` = `low`, `40.0 <= score < 70.0` = `medium`, `>= 70.0` = `high`.
-   - Since `40.0 <= 68.75 < 70.0`, the result is **`medium`**.
-   - *Why compare unrounded?* If a score is `69.5` (or `69.6`), UI rounding might display `70`, whereas `69.5 < 70.0` ensures consistent classification as **`medium`** without threshold drift.
+   - Since `40.0 <= 65.0 < 70.0`, the result is **`medium`** (whereas if `air_temp_c` were `32.0 °C`, score = `100.0` -> **`high`**).
+   - *Why compare unrounded?* If a weighted score is `69.5`, UI rounding might display `70`, whereas `69.5 < 70.0` ensures consistent classification as **`medium`** without threshold drift.
 
 ---
 
