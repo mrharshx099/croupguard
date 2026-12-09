@@ -34,6 +34,7 @@ ml/datasets/
 ml/artifacts/
 ml/model/*
 !ml/model/.gitkeep
+ml.zip
 *.pt
 *.pth
 *.h5
