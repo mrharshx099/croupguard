@@ -240,24 +240,24 @@ def test_empty_and_unconfigured_rules_do_not_count_as_matched_or_unmatched() -> 
     assert all(item.status == "not_configured" for item in res.not_configured)
 
 
-UNCONFIGURED_SEVEN_RULE_IDS = [
+CONFIGURED_EIGHT_RULE_IDS = [
     "cotton__bacterial_blight",
     "cotton__alternaria_leaf_spot",
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
     "turmeric__leaf_blotch",
-    "turmeric__rhizome_rot",
     "groundnut__early_leaf_spot",
     "groundnut__late_leaf_spot",
     "groundnut__rust",
 ]
 
-ONION_RULE_IDS = [
-    "onion__purple_blotch",
-    "onion__stemphylium_blight",
+UNCONFIGURED_RULE_IDS = [
+    "turmeric__rhizome_rot",
 ]
 
 
-@pytest.mark.parametrize("rule_id", UNCONFIGURED_SEVEN_RULE_IDS)
-def test_unconfigured_non_onion_diseases_stay_not_configured(rule_id: str) -> None:
+@pytest.mark.parametrize("rule_id", UNCONFIGURED_RULE_IDS)
+def test_unconfigured_turmeric_rhizome_rot_stays_not_configured(rule_id: str) -> None:
     rules = {r.rule_id: r for r in load_rules_from_json(RULES_TEMPLATE_PATH)}
     assert len(rules) == 9
     rule = rules[rule_id]
@@ -276,9 +276,9 @@ def test_unconfigured_non_onion_diseases_stay_not_configured(rule_id: str) -> No
     assert len(result.not_configured) == len(rule.parameters)
 
 
-@pytest.mark.parametrize("rule_id", ONION_RULE_IDS)
+@pytest.mark.parametrize("rule_id", CONFIGURED_EIGHT_RULE_IDS)
 @pytest.mark.parametrize("target_level", ["low", "medium", "high"])
-def test_onion_diseases_reach_low_medium_high_and_keep_unfilled_not_configured(
+def test_eight_configured_diseases_reach_low_medium_high_with_35_65_weights(
     rule_id: str,
     target_level: str,
 ) -> None:
@@ -286,20 +286,32 @@ def test_onion_diseases_reach_low_medium_high_and_keep_unfilled_not_configured(
     rule = rules[rule_id]
     assert rule.verified is False
     assert rule.source != ""
-    assert len(rule.preventive_actions) == 5
+    expected_actions = 5 if rule.crop == "onion" else 0
+    assert len(rule.preventive_actions) == expected_actions
 
-    configured_params = [p for p in rule.parameters if p.is_configured()]
-    assert {p.key for p in configured_params} == {"air_temp_c", "air_humidity_pct"}
+    configured = {p.key: p for p in rule.parameters if p.is_configured()}
+    assert set(configured.keys()) == {"air_temp_c", "air_humidity_pct"}
+    assert configured["air_temp_c"].weight == 35.0
+    assert configured["air_humidity_pct"].weight == 65.0
 
-    temp_mid = 25.0 if rule_id == "onion__purple_blotch" else 22.0
+    temp_p = configured["air_temp_c"]
+    hum_p = configured["air_humidity_pct"]
+    assert temp_p.min_value is not None and temp_p.max_value is not None
+    assert hum_p.min_value is not None and hum_p.max_value is not None
+
+    temp_in = (temp_p.min_value + temp_p.max_value) / 2.0
+    temp_out = temp_p.max_value + 15.0
+    hum_in = (hum_p.min_value + hum_p.max_value) / 2.0
+    hum_out = 40.0
+
     if target_level == "low":
-        # Only air_temp_c (weight 35) matches -> 35 / 100 = 35.0 (Low)
-        values = {"air_temp_c": temp_mid, "air_humidity_pct": 50.0}
+        # Only air_temp_c (weight 35) matches -> 35.0 (Low)
+        values = {"air_temp_c": temp_in, "air_humidity_pct": hum_out}
     elif target_level == "medium":
-        # Only air_humidity_pct (weight 65) matches -> 65 / 100 = 65.0 (Medium)
-        values = {"air_temp_c": 40.0, "air_humidity_pct": 88.0}
+        # Only air_humidity_pct (weight 65) matches -> 65.0 (Medium)
+        values = {"air_temp_c": temp_out, "air_humidity_pct": hum_in}
     else:
-        values = {"air_temp_c": temp_mid, "air_humidity_pct": 88.0}
+        values = {"air_temp_c": temp_in, "air_humidity_pct": hum_in}
 
     result = RiskFusionEngine().evaluate_disease(rule, FarmReadings(values))
     assert result.verified_rule is False

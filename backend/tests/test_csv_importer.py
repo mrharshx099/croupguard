@@ -42,19 +42,21 @@ def _write_csv(path: Path, rows: list[dict[str, str]]) -> Path:
     return path
 
 
-def test_repo_research_csv_has_9_diseases_and_only_onion_configured() -> None:
+def test_repo_research_csv_has_9_diseases_with_8_configured_and_rhizome_rot_unconfigured() -> None:
     result = validate_and_build_rules_from_csv(REPO_CSV_PATH)
     assert result.is_valid, f"Unexpected errors: {result.errors}"
     assert result.total_rows == 135
-    assert result.configured_rows == 4
+    assert result.configured_rows == 16
     assert result.verified_rows == 0
     assert len(result.rules_payload["rules"]) == 9
-    groundnut_ids = {
-        r["diseaseId"]
-        for r in result.rules_payload["rules"]
-        if r["crop"] == "groundnut"
+    by_id = {r["ruleId"]: r for r in result.rules_payload["rules"]}
+    assert {r["diseaseId"] for r in by_id.values() if r["crop"] == "groundnut"} == {
+        "early_leaf_spot",
+        "late_leaf_spot",
+        "rust",
     }
-    assert groundnut_ids == {"early_leaf_spot", "late_leaf_spot", "rust"}
+    rhizome = by_id["turmeric__rhizome_rot"]
+    assert all(p["weight"] is None for p in rhizome["parameters"])
 
 
 def test_import_valid_filled_csv_roundtrip(tmp_path: Path) -> None:

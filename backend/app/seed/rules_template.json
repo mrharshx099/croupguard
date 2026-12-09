@@ -10,7 +10,7 @@
         "hi": "जीवाणु झुलसा"
       },
       "verified": false,
-      "source": "",
+      "source": "https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html ; https://www.aces.edu/wp-content/uploads/2026/07/ANR-3270_BacterialBlightOfCotton_072426L-G.pdf",
       "parameters": [
         {
           "key": "air_temp_c",
@@ -19,11 +19,11 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 30.0,
+          "max": 40.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 35.0,
+          "source": "https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html ; https://www.aces.edu/wp-content/uploads/2026/07/ANR-3270_BacterialBlightOfCotton_072426L-G.pdf",
           "verified": false
         },
         {
@@ -33,11 +33,11 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 85.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 65.0,
+          "source": "https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html ; https://www.aces.edu/wp-content/uploads/2026/07/ANR-3270_BacterialBlightOfCotton_072426L-G.pdf",
           "verified": false
         },
         {
@@ -249,7 +249,7 @@
         "hi": "अल्टरनेरिया पत्ती धब्बा"
       },
       "verified": false,
-      "source": "",
+      "source": "https://agris.fao.org/search/en/records/65df33796eef00c2cea21624 ; https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d6.html",
       "parameters": [
         {
           "key": "air_temp_c",
@@ -258,11 +258,11 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 20.0,
+          "max": 30.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 35.0,
+          "source": "https://agris.fao.org/search/en/records/65df33796eef00c2cea21624 ; https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d6.html",
           "verified": false
         },
         {
@@ -272,11 +272,11 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 80.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 65.0,
+          "source": "https://agris.fao.org/search/en/records/65df33796eef00c2cea21624 ; https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d6.html",
           "verified": false
         },
         {
@@ -992,7 +992,7 @@
         "hi": "पत्ती धब्बा"
       },
       "verified": false,
-      "source": "",
+      "source": "https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html ; https://www.celkau.in/crops/Spices/Turmeric/plant_protection.aspx",
       "parameters": [
         {
           "key": "air_temp_c",
@@ -1001,11 +1001,11 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 21.0,
+          "max": 24.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 35.0,
+          "source": "https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html ; https://www.celkau.in/crops/Spices/Turmeric/plant_protection.aspx",
           "verified": false
         },
         {
@@ -1015,11 +1015,11 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 80.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 65.0,
+          "source": "https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html ; https://www.celkau.in/crops/Spices/Turmeric/plant_protection.aspx",
           "verified": false
         },
         {
@@ -1442,7 +1442,7 @@
         "hi": "अगेती टिक्का रोग"
       },
       "verified": false,
-      "source": "",
+      "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-4.html (low confidence)",
       "parameters": [
         {
           "key": "air_temp_c",
@@ -1451,11 +1451,11 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 20.0,
+          "max": 30.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 35.0,
+          "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-4.html (low confidence)",
           "verified": false
         },
         {
@@ -1465,11 +1465,11 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 85.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 65.0,
+          "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-4.html (low confidence)",
           "verified": false
         },
         {
@@ -1667,7 +1667,7 @@
         "hi": "पछेती टिक्का रोग"
       },
       "verified": false,
-      "source": "",
+      "source": "https://oar.icrisat.org/4621/1/CP_576.pdf (low confidence; interpolated)",
       "parameters": [
         {
           "key": "air_temp_c",
@@ -1676,11 +1676,11 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 20.0,
+          "max": 30.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 35.0,
+          "source": "https://oar.icrisat.org/4621/1/CP_576.pdf (low confidence; interpolated)",
           "verified": false
         },
         {
@@ -1690,11 +1690,11 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 85.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 65.0,
+          "source": "https://oar.icrisat.org/4621/1/CP_576.pdf (low confidence; interpolated)",
           "verified": false
         },
         {
@@ -1892,7 +1892,7 @@
         "hi": "रतुआ रोग"
       },
       "verified": false,
-      "source": "",
+      "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-6.html",
       "parameters": [
         {
           "key": "air_temp_c",
@@ -1901,11 +1901,11 @@
           },
           "type": "numeric",
           "unit": "°C",
-          "min": null,
-          "max": null,
+          "min": 20.0,
+          "max": 25.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 35.0,
+          "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-6.html",
           "verified": false
         },
         {
@@ -1915,11 +1915,11 @@
           },
           "type": "numeric",
           "unit": "%",
-          "min": null,
-          "max": null,
+          "min": 85.0,
+          "max": 100.0,
           "favourableValues": [],
-          "weight": null,
-          "source": "",
+          "weight": 65.0,
+          "source": "https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-6.html",
           "verified": false
         },
         {

@@ -1,6 +1,6 @@
 crop,disease_id,disease_name_en,disease_name_mr,disease_name_hi,parameter_key,parameter_label_en,parameter_type,unit,min,max,favourable_values,weight,source,verified,notes
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,30,40,,35,https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html ; https://www.aces.edu/wp-content/uploads/2026/07/ANR-3270_BacterialBlightOfCotton_072426L-G.pdf,false,Design weight 35 by team; cited source unverified pending user confirmation
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_humidity_pct,Air Relative Humidity,numeric,%,85,100,,65,https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d9.html ; https://www.aces.edu/wp-content/uploads/2026/07/ANR-3270_BacterialBlightOfCotton_072426L-G.pdf,false,Design weight 65 by team; cited source unverified pending user confirmation
 cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
 cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
 cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
@@ -15,8 +15,8 @@ cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन�
 cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_jassid,Jassid Activity,categorical,,,,,,,false,
 cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
 cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,20,30,,35,https://agris.fao.org/search/en/records/65df33796eef00c2cea21624 ; https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d6.html,false,Design weight 35 by team; cited source unverified pending user confirmation
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,80,100,,65,https://agris.fao.org/search/en/records/65df33796eef00c2cea21624 ; https://agritech.tnau.ac.in/crop_protection/cotton_diseases/cotton_d6.html,false,Design weight 65 by team; cited source unverified pending user confirmation
 cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
 cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
 cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
@@ -59,8 +59,8 @@ onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम
 onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
 onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,pest_caterpillar,Caterpillar Activity,categorical,,,,,,,false,
 onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,21,24,,35,https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html ; https://www.celkau.in/crops/Spices/Turmeric/plant_protection.aspx,false,Design weight 35 by team; cited source unverified pending user confirmation
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,80,100,,65,https://agritech.tnau.ac.in/govt_schemes_services/aas/turmeric_ex.html ; https://www.celkau.in/crops/Spices/Turmeric/plant_protection.aspx,false,Design weight 65 by team; cited source unverified pending user confirmation
 turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
 turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
 turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
@@ -89,8 +89,8 @@ turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़
 turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_shoot_borer,Shoot Borer Activity,categorical,,,,,,,false,
 turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_thrips,Thrips Activity,categorical,,,,,,,false,
 turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,20,30,,35,https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-4.html (low confidence),false,Design weight 35 by team; cited source unverified pending user confirmation
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,85,100,,65,https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-4.html (low confidence),false,Design weight 65 by team; cited source unverified pending user confirmation
 groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
 groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
 groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
@@ -104,8 +104,8 @@ groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणार�
 groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_thrips,Thrips Activity,categorical,,,,,,,false,
 groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,,,,false,
 groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,20,30,,35,https://oar.icrisat.org/4621/1/CP_576.pdf (low confidence; interpolated),false,Design weight 35 by team; cited source unverified pending user confirmation
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,85,100,,65,https://oar.icrisat.org/4621/1/CP_576.pdf (low confidence; interpolated),false,Design weight 65 by team; cited source unverified pending user confirmation
 groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
 groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
 groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
@@ -119,8 +119,8 @@ groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणार�
 groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_thrips,Thrips Activity,categorical,,,,,,,false,
 groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,,,,false,
 groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_temp_c,Air Temperature,numeric,°C,20,25,,35,https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-6.html,false,Design weight 35 by team; cited source unverified pending user confirmation
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_humidity_pct,Air Relative Humidity,numeric,%,85,100,,65,https://agritech.tnau.ac.in/agriculture/Crop-production-pathology-crp-6.html,false,Design weight 65 by team; cited source unverified pending user confirmation
 groundnut,rust,Rust,तांबेरा,रतुआ रोग,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
 groundnut,rust,Rust,तांबेरा,रतुआ रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
 groundnut,rust,Rust,तांबेरा,रतुआ रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
