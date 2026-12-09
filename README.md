@@ -300,16 +300,16 @@ See [ml/README.md](ml/README.md) for dataset attribution, `ml/data/ml_prepared.z
 
 ## 8. Known Limitations
 
-1. **Unverified rules & preventive actions:** Although `8/9` diseases have cited `air_temp_c` and `air_humidity_pct` values (`35` / `65` design weights) and `29` cited preventive actions exist, all still have `verified: false` pending manual review; `turmeric__rhizome_rot` has `0` configured parameters and the other `13` parameters per disease (rainfall, soil, stage, pests, NPK, leaf photo) are not yet configured.
-2. **Weather grid approximation:** Farm coordinates are rounded to `0.01°` (~1.1 km grid) and fetched from OpenWeatherMap point forecasts; hyperlocal field microclimates are not directly captured.
-3. **Device-dependent TTS voices:** Marathi (`mr-IN`) and Hindi (`hi-IN`) Read-Aloud depend on voices installed in the browser or Android TTS engine; when missing, speaking is blocked cleanly and an explicit fallback button is shown.
+1. **Unverified rules & preventive actions:** Although `8/9` diseases have cited `air_temp_c` and `air_humidity_pct` values (`35` / `65` design weights) and `29` cited preventive actions exist, all still have `verified: false` pending manual review; `turmeric__rhizome_rot` has `0` configured parameters and the other `13` parameters per disease (rainfall, soil, stage, pests, NPK, leaf photo) are not yet configured (so weather currently drives risk scores until remaining parameters are verified).
+2. **Weather grid approximation & missing rain fallback:** Farm coordinates are rounded to `0.01°` (~1.1 km grid) and fetched from OpenWeatherMap point forecasts (`humidity`, `temp`) plus Open-Meteo trailing-24h hourly rainfall (`rain24hMm`). If Open-Meteo fails or returns incomplete hours, `rain24hMm` is `null` (`missing`), never defaulted to `0`.
+3. **Device-dependent TTS voices:** Marathi (`mr-IN`) and Hindi (`hi-IN`) Read-Aloud depend on voices installed in the browser or Android TTS engine; when missing, speaking is blocked cleanly and an explicit fallback button is shown (including optional approximate Hindi playback for Marathi).
 4. **Experimental Leaf AI only & unverified on real field photos:** MobileNetV3-Large was trained locally (`ml/train_local.py`) and wired experimentally into `ml/model/` (`model.onnx`, `model.onnx.data`, `labels.json`, `calibration.json`). Because **`onion__purple_blotch`**, **`onion__stemphylium_blight`**, and **`turmeric__rhizome_rot`** are marked **"not supported"**, `onion` is listed in `healthyOnlyCrops` so all Onion photos conservatively return **Unsure**. Although public Mendeley held-out accuracy is `99.72%` (`1,406` images) and CC-licensed non-leaf false-accept rate is `0/14` under the `cal >= 0.70` + `raw >= 0.45` + `max_logit >= 2.00` guard, real Maharashtra smartphone field photos remain unverified.
 5. **ESP32 moisture calibration & hardware untested:** Capacitive sensors require per-unit dry-air and clean-water calibration (`MOISTURE_RAW_DRY`, `MOISTURE_RAW_WET`). `cropguard_esp32.ino` has not been flashed or tested on physical ESP32 hardware (`0` devices currently paired in Firestore).
-6. **Live Android FCM & cloud hosting pending:** APScheduler and FCM push code exist and pass mocked unit tests, but no physical Android FCM token or live high-risk verified push has been tested yet, and backend/web apps run locally (`0.0.0.0:8000`) rather than on a cloud HTTPS endpoint.
+6. **Live Android FCM, farmer evaluation & cloud hosting pending:** APScheduler and FCM push code exist and pass mocked unit tests (plus offline `backend/scripts/simulate_alert.py` proof), but no physical Android FCM token or live high-risk push has been tested yet; API latency is benchmarked only locally against emulators (`docs/PHASE8_BOM_COSTS_AND_EVALUATION.md`), farmer evaluation is **not measured**, and services currently run locally pending [DEPLOY.md](DEPLOY.md).
 
 ---
 
-## 9. Viva Q&A (Step-by-Step Risk Score Walkthrough)
+## 9. Viva Q&A (Architecture, Risk Computation & Design Decisions)
 
 ### Q1. How is a CropGuard risk score computed step by step?
 
@@ -336,20 +336,19 @@ Using the current `cotton__bacterial_blight` rule in `backend/app/seed/rules_tem
 
 ---
 
-### Q2. Why does CropGuard exclude missing or expired inputs instead of treating them as zero?
-Treating a missing reading (for example, offline weather or an expired `>24h` moisture sensor or `>30d` pH entry) as `0` would silently pull the risk score down and give the farmer a false sense of safety. Instead, excluding missing weights from the `available_weight` denominator reflects true uncertainty and returns `insufficient_data` whenever less than half (`< 50%`) of the rule weight is present.
+### Q2. Why does CropGuard send High-risk alerts ONLY from verified rules (`verifiedRule == true`)?
+Because sending push notifications for unverified demo thresholds could cause farmers to spend money on unnecessary sprays or false alarms. Separating `"Demo data, not farming advice"` rules from `verifiedRule == true` pushes (enforced with a 24-hour per-`(farmId, diseaseId)` cooldown in `alert_service.py`) ensures safety first: unverified rules remain educational and inspectable without alerting farmers prematurely.
 
-### Q3. Why is ESP32 moisture separated from manual soil pH?
-A capacitive soil moisture probe works reliably at `3.3V` on ESP32 ADC1 (`GPIO 34`) without extra voltage-divider/buffer hardware, while soil pH changes slowly and farmers already obtain reliable pH values from lab Soil Health Cards. Keeping ESP32 moisture on a **24-hour** freshness limit and manual pH on a **30-day** freshness limit reduces hardware cost and prevents unnecessary failures in the field.
+### Q3. Why does CropGuard exclude missing or expired inputs instead of treating them as zero?
+Treating a missing reading (for example, offline weather, failed Open-Meteo `rain24hMm`, or an expired `>24h` moisture sensor / `>30d` pH entry) as `0` would silently pull the risk score down and give the farmer a false sense of safety. Instead, excluding missing weights from the `available_weight` denominator reflects true uncertainty and returns `insufficient_data` whenever less than half (`< 50%`) of the rule weight is present.
 
-### Q4. Why use `GPIO 34` instead of other analog pins on the ESP32?
-On ESP32 boards, `ADC2` pins share hardware resources with the Wi-Fi driver and fail when Wi-Fi is active. `GPIO 34` belongs to `ADC1` (`ADC1_CH6`), which reads analog voltages reliably alongside continuous Wi-Fi HTTP communication.
+### Q4. Why is ESP32 moisture separated from manual soil pH, and why use `GPIO 34`?
+A capacitive soil moisture probe works reliably at `3.3V` on ESP32 ADC1 (`GPIO 34`) without extra voltage-divider/buffer hardware, while soil pH changes slowly and farmers already obtain reliable pH values from lab Soil Health Cards. Keeping ESP32 moisture on a **24-hour** freshness limit and manual pH on a **30-day** freshness limit reduces hardware cost and prevents unnecessary failures in the field. On ESP32 boards, `ADC2` pins share hardware resources with the Wi-Fi driver and fail while Wi-Fi is active; `GPIO 34` (`ADC1_CH6`) reads reliably alongside HTTP uploads.
 
-## Limitations and future work
-- Disease rules and preventive actions are demo data (verified: false) pending
-  agronomy validation; the app shows "Demo data, not farming advice".
-- High-risk push alerts (FCM) are intentionally disabled until rules are verified.
-- Live ESP32 hardware testing, real-device Android/FCM/TTS testing and cloud
-  deployment are planned as future work.
-- 24-hour rainfall is a real Open-Meteo sum; missing data is treated as missing,
-  never as zero.
+---
+
+## 10. Honest Future Work & Related Documents
+- **Remaining Agronomic Rules:** Verify the `8/9` configured diseases in Admin Dashboard, supply soil/rainfall/crop-stage/pest parameters where cited, and research Maharashtra parameters for **Turmeric rhizome rot** (`turmeric__rhizome_rot`).
+- **Pest Prediction Module (Stage 1 Proposed — Awaiting Approval):** Implement `pest_rules` + Stage 2 pest-pressure scoring reusing `RiskFusionEngine` (see [docs/PEST_PREDICTION_STAGE1.md](docs/PEST_PREDICTION_STAGE1.md)).
+- **Leaf AI Expansion:** Collect properly verified, field-captured Maharashtra images for Onion (*purple blotch* & confirmed *Stemphylium blight*), Cotton, and Turmeric.
+- **Cloud Deployment & Web Push:** Deploy FastAPI + swap `LocalImageStore` to cloud object storage ([DEPLOY.md](DEPLOY.md)), test physical Android FCM push + ESP32 hardware calibration ([HARDWARE_SETUP.md](HARDWARE_SETUP.md)), configure **VAPID keys** for browser/web push alerts, and complete farmer field evaluation ([docs/PHASE8_BOM_COSTS_AND_EVALUATION.md](docs/PHASE8_BOM_COSTS_AND_EVALUATION.md)).
