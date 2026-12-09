@@ -321,11 +321,37 @@ def test_farmer_isolation_and_admin_role_checks(test_context) -> None:
     )
     assert client.get("/api/v1/admin/overview").status_code == 403
 
-    # Admin can access admin routes
+    # Admin can access admin routes, overview risk counts, analytics, and rule verification
     active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
     ov = client.get("/api/v1/admin/overview")
     assert ov.status_code == 200
     assert ov.json()["totalFarms"] == 1
+    assert ov.json()["riskCounts"]["unassessed"] == 1
+    assert ov.json()["farms"][0]["farmId"] == farm_id
+
+    an = client.get("/api/v1/admin/analytics")
+    assert an.status_code == 200
+    assert an.json()["byCrop"]["cotton"] == 1
+    assert an.json()["riskByDistrict"]["Jalgaon"]["unassessed"] == 1
+
+    # Verified rule without source is rejected 422; with source succeeds 200
+    bad_rule = client.put(
+        "/api/v1/admin/rules/cotton__bacterial_blight",
+        json={"crop": "cotton", "diseaseId": "bacterial_blight", "verified": True, "source": ""},
+    )
+    assert bad_rule.status_code == 422
+    ok_rule = client.put(
+        "/api/v1/admin/rules/cotton__bacterial_blight",
+        json={
+            "crop": "cotton",
+            "diseaseId": "bacterial_blight",
+            "verified": True,
+            "source": "ICAR-CICR Advisory",
+            "parameters": [],
+        },
+    )
+    assert ok_rule.status_code == 200
+    assert ok_rule.json()["verified"] is True
 
 
 def test_assess_weather_caching_and_verified_24h_alert_dedup(test_context) -> None:
