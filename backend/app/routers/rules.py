@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.auth.firebase_auth import AuthenticatedUser, get_current_user, require_admin
 from app.db.firestore_repo import DatabaseRepository
 from app.dependencies import get_db_repo
+from app.engine.csv_rules import validate_rule_document
 from app.models.schemas import CropType
 
 
@@ -38,6 +39,13 @@ def upsert_disease_rule(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Verified rules must include a non-empty source citation.",
+        )
+
+    param_errors = validate_rule_document({"ruleId": rule_id, **body})
+    if param_errors:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="; ".join(param_errors),
         )
 
     payload = {

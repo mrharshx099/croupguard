@@ -14,6 +14,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.db.firestore_repo import FirestoreRepository  # noqa: E402
+from app.engine.csv_rules import validate_rule_document  # noqa: E402
 
 
 def main() -> int:
@@ -27,6 +28,11 @@ def main() -> int:
 
     data = json.loads(Path(args.json).read_text(encoding="utf-8"))
     rules = data.get("rules", [])
+    for rule in rules:
+        errs = validate_rule_document(rule)
+        if errs:
+            raise ValueError("Invalid seed rule(s): " + "; ".join(errs))
+
     repo = FirestoreRepository()
 
     for rule in rules:

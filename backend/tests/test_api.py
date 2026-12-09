@@ -1482,3 +1482,23 @@ def test_scheduled_risk_checks_and_verified_only_fcm_push_with_24h_cooldown(
     admin_run = client.post("/api/v1/admin/run-scheduled-checks")
     assert admin_run.status_code == 200
     assert admin_run.json()["farmsChecked"] == 1
+
+    # Admin rule update rejects partial rain_24h_mm (min/max without weight)
+    bad_rule_resp = client.put(
+        "/api/v1/admin/rules/onion__purple_blotch",
+        json={
+            **existing_rule,
+            "parameters": [
+                {
+                    "key": "rain_24h_mm",
+                    "type": "numeric",
+                    "unit": "mm",
+                    "min": 80,
+                    "max": 90,
+                    "weight": None,
+                }
+            ],
+        },
+    )
+    assert bad_rule_resp.status_code == 422
+    assert "partial configuration" in bad_rule_resp.json()["detail"].lower()

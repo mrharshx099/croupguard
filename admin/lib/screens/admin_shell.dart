@@ -150,7 +150,7 @@ class _AdminShellState extends State<AdminShell> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '${rawParams[i]['key']} (${rawParams[i]['type']})',
+                                        '${rawParams[i]['key']} (${rawParams[i]['type']}${(rawParams[i]['unit'] ?? '').toString().isEmpty ? '' : ', ${rawParams[i]['unit']}'})',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),

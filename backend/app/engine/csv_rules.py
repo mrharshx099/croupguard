@@ -53,6 +53,64 @@ class CsvValidationResult:
         return len(self.errors) == 0
 
 
+def validate_numeric_parameter_bounds(
+    param_key: str,
+    unit: str,
+    min_val: Optional[float],
+    max_val: Optional[float],
+    label: str,
+) -> list[str]:
+    """Validate physical range bounds so unit mismatches (e.g. RH in rainfall) fail."""
+    errs: list[str] = []
+    if min_val is not None and max_val is not None and min_val > max_val:
+        errs.append(f"{label}: min ({min_val}) cannot exceed max ({max_val}).")
+    for bound_name, val in (("min", min_val), ("max", max_val)):
+        if val is None:
+            continue
+        if unit == "%" and not (0.0 <= val <= 100.0):
+            errs.append(f"{label}: percentage {bound_name} ({val}) must be between 0 and 100.")
+        elif param_key in {"rain_24h_mm", "forecast_rain_mm"} and val < 0.0:
+            errs.append(f"{label}: rainfall {bound_name} ({val}) cannot be negative.")
+        elif param_key == "soil_ph" and not (0.0 <= val <= 14.0):
+            errs.append(f"{label}: soil_ph {bound_name} ({val}) must be between 0 and 14.")
+        elif param_key in {"soil_n", "soil_p", "soil_k"} and val < 0.0:
+            errs.append(f"{label}: NPK {bound_name} ({val}) cannot be negative.")
+    return errs
+
+
+def validate_rule_document(rule_doc: dict[str, Any]) -> list[str]:
+    """Validate a serialized disease rule dict (used by seed & admin API)."""
+    errors: list[str] = []
+    rule_id = str(rule_doc.get("ruleId") or "<unknown>")
+    for param in rule_doc.get("parameters") or []:
+        key = str(param.get("key") or "")
+        ptype = str(param.get("type") or "").lower()
+        unit = str(param.get("unit") or "")
+        min_v = param.get("min")
+        max_v = param.get("max")
+        fav = param.get("favourableValues") or []
+        weight = param.get("weight")
+        has_criteria = (min_v is not None or max_v is not None) if ptype == "numeric" else bool(fav)
+        has_weight = weight is not None
+        if has_weight and float(weight) <= 0:
+            errors.append(f"{rule_id}/{key}: weight must be > 0 when provided.")
+        if has_criteria != has_weight:
+            errors.append(
+                f"{rule_id}/{key}: partial configuration — provide both criteria and positive weight, or leave both empty."
+            )
+        if ptype == "numeric":
+            errors.extend(
+                validate_numeric_parameter_bounds(
+                    key,
+                    unit,
+                    float(min_v) if min_v is not None else None,
+                    float(max_v) if max_v is not None else None,
+                    f"{rule_id}/{key}",
+                )
+            )
+    return errors
+
+
 def _parse_optional_float(raw: str, field_name: str, row_num: int, errors: list[str]) -> Optional[float]:
     text = raw.strip()
     if not text:
@@ -142,8 +200,15 @@ def validate_and_build_rules_from_csv(csv_path: str | Path) -> CsvValidationResu
             if param_type == "numeric":
                 if fav_values:
                     errors.append(f"Row {idx}: numeric parameter cannot have 'favourable_values'.")
-                if min_val is not None and max_val is not None and min_val > max_val:
-                    errors.append(f"Row {idx}: min ({min_val}) cannot exceed max ({max_val}).")
+                errors.extend(
+                    validate_numeric_parameter_bounds(
+                        param_key,
+                        unit,
+                        min_val,
+                        max_val,
+                        f"Row {idx} ({param_key})",
+                    )
+                )
                 has_criteria = min_val is not None or max_val is not None
             elif param_type == "categorical":
                 if min_val is not None or max_val is not None:

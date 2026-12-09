@@ -3,7 +3,11 @@
 import csv
 from pathlib import Path
 
-from app.engine.csv_rules import import_csv_to_json, validate_and_build_rules_from_csv
+from app.engine.csv_rules import (
+    import_csv_to_json,
+    validate_and_build_rules_from_csv,
+    validate_rule_document,
+)
 from app.engine.risk_engine import FarmReadings, RiskFusionEngine
 from app.engine.rule_loader import load_rules_from_json
 
@@ -159,3 +163,50 @@ def test_csv_validation_rejects_bad_rows(tmp_path: Path) -> None:
     assert "cannot exceed max" in joined
     assert "non-empty 'source'" in joined
     assert "invalid pest levels" in joined
+
+
+def test_csv_and_seed_reject_stray_partial_rain_and_invalid_unit_bounds(tmp_path: Path) -> None:
+    bad_csv = _write_csv(
+        tmp_path / "bad_bounds.csv",
+        [
+            {
+                "crop": "onion",
+                "disease_id": "purple_blotch",
+                "disease_name_en": "Purple Blotch",
+                "parameter_key": "rain_24h_mm",
+                "parameter_label_en": "24h Rainfall",
+                "parameter_type": "numeric",
+                "unit": "mm",
+                "min": "80",
+                "max": "90",
+                "weight": "",
+            },
+            {
+                "crop": "onion",
+                "disease_id": "purple_blotch",
+                "disease_name_en": "Purple Blotch",
+                "parameter_key": "air_humidity_pct",
+                "parameter_label_en": "Humidity",
+                "parameter_type": "numeric",
+                "unit": "%",
+                "min": "80",
+                "max": "120",
+                "weight": "50",
+            },
+        ],
+    )
+    res = validate_and_build_rules_from_csv(bad_csv)
+    assert not res.is_valid
+    joined = "\n".join(res.errors)
+    assert "partial configuration for 'rain_24h_mm'" in joined
+    assert "must be between 0 and 100" in joined
+
+    errs = validate_rule_document(
+        {
+            "ruleId": "onion__purple_blotch",
+            "parameters": [
+                {"key": "rain_24h_mm", "type": "numeric", "unit": "mm", "min": 80, "max": 90, "weight": None}
+            ],
+        }
+    )
+    assert errs and "partial configuration" in errs[0]
