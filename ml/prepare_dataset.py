@@ -1,19 +1,21 @@
 """CropGuard Phase 6 Dataset Audit, Selective Downloader, Deduplicator, and Splitter.
 
-Design goals (viva-friendly, zero-leakage):
-1. Enforce a strict 2.0 GB total download cap by default. Full Turmeric on Mendeley
-   is ~3.10 GB (> 2 GB), so only original `blotch` and `healthy` folders are selected
-   unless explicitly overridden.
-2. Never train on pre-augmented copies from Mendeley. Only original/raw folders enter
-   the train/val/test pool.
-3. Require explicit confirmation before mapping Onion's `Leaf Blight` folder to
-   `onion__stemphylium_blight`, because Data in Brief 110524 Table 1 labels it as
-   Stemphylium leaf blight while one summary sentence mentions Colletotrichum.
-4. Remove exact (SHA-256) and near-duplicate (8x8 perceptual dHash) images BEFORE
-   splitting into stratified 70% train / 15% validation / 15% test sets.
-5. Keep excluded classes (e.g., Onion IYSV, Turmeric Aphids/Leaf Spot, Cotton Wilt,
-   Groundnut Nutrition Deficiency) in a separate OOD manifest for testing rejection
-   thresholds, never inside the 12 trained classes.
+Design goals:
+1. Enforce a 2.0 GiB (2,147,483,648 bytes) download cap by default. Full Turmeric
+   on Mendeley is 3.10 GiB (3.33 GB), so only original `blotch` and `healthy` folders
+   (~1.64 GiB / 1.76 GB) are selected, skipping `aphids_disease`, `leaf_spot`,
+   and all pre-augmented `aug_*` folders.
+2. Onion COLD dataset (`7nxxn4gj5s.2`): extract `resized_onion_raw.rar` (62.58 MB)
+   and inspect folder names + sample photos first.
+   - If a folder is explicitly named `Stemphylium`, map it to `onion__stemphylium_blight`.
+   - If it is named `Leaf Blight` (ambiguous between Stemphylium and Colletotrichum),
+     keep it out of training (map to `ood` for rejection calibration) and train on
+     `onion__purple_blotch` + `onion__healthy`, unless `--confirm-onion-leaf-blight`
+     is explicitly supplied after visual inspection.
+3. Remove exact duplicates (MD5) and near-duplicates (8x8 perceptual dHash) BEFORE
+   stratified 70% / 15% / 15% splitting with fixed seed and zero leakage.
+4. Generate `manifest.csv`, `ood_manifest.csv`, `class_counts.json`, and dynamic
+   `labels.json` (11 classes if Onion Stemphylium is unconfirmed, 12 if confirmed).
 """
 
 from __future__ import annotations
@@ -22,36 +24,33 @@ import argparse
 import csv
 import hashlib
 import json
-import os
 import random
 import re
 import shutil
 import subprocess
-import sys
 import zipfile
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Callable, Sequence
 
 import httpx
 
 try:
     from PIL import Image
-except ImportError:  # Local unit-test venv may not have Pillow installed.
+except ImportError:  # Local minimal venv may not have Pillow installed.
     Image = None
 
 
-DEFAULT_MAX_TOTAL_BYTES = 2_000_000_000  # Strict 2.0 GB cap unless approved.
+DEFAULT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024  # 2.0 GiB cap
 MENDELEY_API_BASE = "https://data.mendeley.com/public-api/datasets"
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 ONION_LEAF_BLIGHT_PAPER_NOTE = (
-    "Data in Brief Vol. 54, Article 110524 (10.1016/j.dib.2024.110524) Table 1 "
-    "lists 1,217 images under 'Leaf Blight (Stemphylium leaf blight)', while a "
-    "narrative summary sentence also mentions Colletotrichum leaf blight. Verify "
-    "extracted sample images/folders and pass --confirm-onion-leaf-blight before "
-    "including it as onion__stemphylium_blight."
+    "Data in Brief Vol. 54, Article 110524 (PMCID: PMC11170091) mentions both "
+    "Stemphylium leaf blight and Colletotrichum leaf blight for the onion COLD dataset, "
+    "while Mendeley (10.17632/7nxxn4gj5s.2) provides no folder-level mapping. Inspect "
+    "extracted folders/samples before passing --confirm-onion-leaf-blight."
 )
 
 TARGET_CLASSES: tuple[str, ...] = (
@@ -69,11 +68,17 @@ TARGET_CLASSES: tuple[str, ...] = (
     "groundnut__rust",
 )
 
+NON_DIAGNOSTIC_NOTE = (
+    "Automated visual screening suggestion only, not a confirmed diagnosis. "
+    "Consult an agriculture officer before spraying."
+)
+
 
 @dataclass(frozen=True)
 class DatasetSpec:
     crop: str
     dataset_id: str
+    doi: str
     title: str
     licence: str
 
@@ -82,24 +87,28 @@ MENDELEY_DATASETS: dict[str, DatasetSpec] = {
     "cotton": DatasetSpec(
         crop="cotton",
         dataset_id="t9hgvk2h9p",
+        doi="10.17632/t9hgvk2h9p.1",
         title="Cotton Leaf Disease Dataset (Original + Augmented)",
         licence="CC BY 4.0",
     ),
     "onion": DatasetSpec(
         crop="onion",
         dataset_id="7nxxn4gj5s",
-        title="Dataset of Chilli and Onion Plant Leaf Images",
+        doi="10.17632/7nxxn4gj5s.2",
+        title="COLD: Dataset of Chilli and Onion Plant Leaf Images",
         licence="CC BY 4.0",
     ),
     "turmeric": DatasetSpec(
         crop="turmeric",
         dataset_id="jtttfbx342",
+        doi="10.17632/jtttfbx342.2",
         title="Turmeric Plant Leaf Disease Dataset",
         licence="CC BY 4.0",
     ),
     "groundnut": DatasetSpec(
         crop="groundnut",
         dataset_id="22p2vcbxfk",
+        doi="10.17632/22p2vcbxfk.3",
         title="Groundnut Leaf Dataset",
         licence="CC BY 4.0",
     ),
@@ -120,7 +129,7 @@ class ImageRecord:
     crop: str
     label: str
     source_path: str
-    sha256: str
+    md5: str
     dhash: str | None
     folder_hint: str
 
@@ -129,14 +138,9 @@ class SizeLimitExceededError(RuntimeError):
     """Raised when planned downloads exceed the permitted byte limit."""
 
 
-class UnconfirmedOnionLabelError(RuntimeError):
-    """Raised when strict mode encounters unconfirmed Onion 'Leaf Blight'."""
-
-
 def normalize_token(text: str) -> str:
     """Normalize folder/file labels to lowercase underscore tokens."""
-    cleaned = re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
-    return cleaned
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
 def is_augmented_path(parts: Sequence[str]) -> bool:
@@ -175,10 +179,15 @@ def _select_mendeley_files_for_crop(
             if include_full_turmeric:
                 planned.append(PlannedDownload(crop, filename, rel_path, size, url))
                 continue
-            if "augment" in norm_path or "augment" in norm_name or "224" in norm_path:
+            if (
+                "augment" in norm_path
+                or "augment" in norm_name
+                or norm_name.startswith("aug_")
+                or "224" in norm_path
+            ):
                 continue
-            # Full Turmeric bundle is ~3.10 GB (> 2 GB). Select ONLY original
-            # high-res blotch_(...) and healthy_(...) images (~1.64 GB combined).
+            # Full Turmeric bundle is 3.10 GiB (> 2 GiB). Download ONLY original
+            # blotch (~892 MB) and healthy (~870 MB) folders, skipping aphids and leaf_spot.
             if filename.lower().startswith("blotch_(") or "blotch" in norm_path:
                 planned.append(
                     PlannedDownload(crop, filename, f"blotch/{filename}", size, url)
@@ -195,7 +204,7 @@ def fetch_mendeley_entries(
     dataset_id: str,
     client: httpx.Client | None = None,
 ) -> list[dict]:
-    """Fetch file list JSON for a Mendeley dataset (paginating if needed)."""
+    """Fetch file list JSON for a Mendeley dataset."""
     owns_client = client is None
     if client is None:
         client = httpx.Client(
@@ -204,12 +213,9 @@ def fetch_mendeley_entries(
             headers={"User-Agent": "Mozilla/5.0 (CropGuard ML Prep)"},
         )
     try:
-        url = f"{MENDELEY_API_BASE}/{dataset_id}"
-        resp = client.get(url)
+        resp = client.get(f"{MENDELEY_API_BASE}/{dataset_id}")
         resp.raise_for_status()
-        payload = resp.json()
-        files = list(payload.get("files") or [])
-        return files
+        return list(resp.json().get("files") or [])
     finally:
         if owns_client:
             client.close()
@@ -220,7 +226,7 @@ def plan_selective_downloads(
     include_full_turmeric: bool = False,
     max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
 ) -> tuple[list[PlannedDownload], dict[str, int]]:
-    """Build selective download plan and enforce strict byte cap before downloading."""
+    """Build selective download plan and enforce byte cap before downloading."""
     all_downloads: list[PlannedDownload] = []
     bytes_by_crop: dict[str, int] = {}
 
@@ -235,12 +241,11 @@ def plan_selective_downloads(
 
     total_bytes = sum(item.size_bytes for item in all_downloads)
     if total_bytes > max_total_bytes:
-        total_gb = total_bytes / 1_000_000_000
-        limit_gb = max_total_bytes / 1_000_000_000
+        total_gib = total_bytes / (1024 ** 3)
+        limit_gib = max_total_bytes / (1024 ** 3)
         raise SizeLimitExceededError(
-            f"Planned download size is {total_gb:.2f} GB ({total_bytes} bytes), "
-            f"which exceeds the {limit_gb:.2f} GB cap. Refusing to download without "
-            "explicit approval."
+            f"Planned download size is {total_gib:.2f} GiB ({total_bytes} bytes), "
+            f"which exceeds the {limit_gib:.2f} GiB cap."
         )
 
     return all_downloads, bytes_by_crop
@@ -282,7 +287,7 @@ def download_planned_files(
 
 
 def _extract_rar(archive_path: Path, target_dir: Path) -> None:
-    """Extract a .rar archive using available system CLI (`unrar`, `unar`, or `bsdtar`)."""
+    """Extract a .rar archive using system CLI (`unrar`, `unar`, or `bsdtar`)."""
     target_dir.mkdir(parents=True, exist_ok=True)
     if shutil.which("unrar"):
         subprocess.run(
@@ -308,9 +313,10 @@ def _extract_rar(archive_path: Path, target_dir: Path) -> None:
     )
 
 
-def extract_archives(raw_dir: Path, extracted_dir: Path) -> None:
+def extract_archives(raw_dir: Path, extracted_dir: Path, crops: Sequence[str] | None = None) -> None:
     """Extract .zip/.rar archives and copy loose raw images (e.g., Turmeric)."""
-    for crop in MENDELEY_DATASETS:
+    target_crops = tuple(crops) if crops else tuple(MENDELEY_DATASETS.keys())
+    for crop in target_crops:
         crop_raw = raw_dir / crop
         if not crop_raw.exists():
             continue
@@ -334,20 +340,34 @@ def extract_archives(raw_dir: Path, extracted_dir: Path) -> None:
                     shutil.copy2(path, dest)
 
 
+def inspect_onion_folders(extracted_dir: Path, samples_per_folder: int = 6) -> dict[str, dict]:
+    """List extracted Onion subfolders, image counts, and sample paths for visual inspection."""
+    onion_dir = extracted_dir / "onion"
+    summary: dict[str, dict] = {}
+    if not onion_dir.exists():
+        return summary
+
+    by_folder: dict[str, list[Path]] = defaultdict(list)
+    for file_path in sorted(onion_dir.rglob("*")):
+        if file_path.is_file() and file_path.suffix.lower() in IMAGE_EXTENSIONS:
+            rel_folder = str(file_path.parent.relative_to(onion_dir))
+            by_folder[rel_folder].append(file_path)
+
+    for folder in sorted(by_folder):
+        paths = by_folder[folder]
+        summary[folder] = {
+            "count": len(paths),
+            "samples": [str(p) for p in paths[:samples_per_folder]],
+        }
+    return summary
+
+
 def classify_raw_folder(
     crop: str,
     folder_parts: Sequence[str],
     confirm_onion_leaf_blight: bool = False,
 ) -> str:
-    """Map raw subfolder path segments to a CropGuard class, 'ood', or sentinel status.
-
-    Returns one of:
-    - A string in TARGET_CLASSES
-    - 'ood' for real non-target diseases/deficiencies kept for rejection calibration
-    - 'skip_augmented' for synthetic augmented directories
-    - 'unconfirmed_onion_leaf_blight' when Onion Leaf Blight is encountered unconfirmed
-    - 'skip_unknown' for unrelated wrapper/unrecognized directories
-    """
+    """Map raw subfolder segments to a CropGuard class, 'ood', 'ambiguous_leaf_blight_ood', or 'skip_*'."""
     if is_augmented_path(folder_parts):
         return "skip_augmented"
 
@@ -375,10 +395,13 @@ def classify_raw_folder(
             return "onion__purple_blotch"
         if any("stemphylium" in tok for tok in tokens):
             return "onion__stemphylium_blight"
+        if any("colletotrichum" in tok for tok in tokens):
+            return "ood"
         if any("leaf_blight" in tok or tok == "blight" for tok in tokens):
             if confirm_onion_leaf_blight:
                 return "onion__stemphylium_blight"
-            return "unconfirmed_onion_leaf_blight"
+            # Ambiguous 'Leaf Blight': DO NOT label stemphylium_blight; hold in OOD for rejection calibration.
+            return "ambiguous_leaf_blight_ood"
         if any(tok == "healthy" or tok.startswith("healthy_") or tok.endswith("_healthy") for tok in tokens):
             return "onion__healthy"
         if any(k in joined for k in ("iris", "iyv", "iysv", "virus", "alternaria", "anthracnose")):
@@ -410,9 +433,9 @@ def classify_raw_folder(
     raise ValueError(f"Unsupported crop: {crop}")
 
 
-def compute_sha256(path: Path) -> str:
-    """Return hex SHA-256 of file contents."""
-    hasher = hashlib.sha256()
+def compute_md5(path: Path) -> str:
+    """Return hex MD5 digest of file contents."""
+    hasher = hashlib.md5(usedforsecurity=False)
     with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(1024 * 128), b""):
             hasher.update(chunk)
@@ -420,10 +443,7 @@ def compute_sha256(path: Path) -> str:
 
 
 def compute_dhash(path: Path, hash_size: int = 8) -> str | None:
-    """Compute a 64-bit difference hash (dHash) using Pillow if available.
-
-    Returns a 16-char hex string when Pillow is installed, or None when unavailable.
-    """
+    """Compute a 64-bit difference hash (dHash) using Pillow if available."""
     if Image is None:
         return None
     with Image.open(path) as img:
@@ -450,7 +470,6 @@ def hamming_distance(hex_a: str, hex_b: str) -> int:
 def scan_extracted_dataset(
     extracted_dir: Path,
     confirm_onion_leaf_blight: bool = False,
-    strict_onion_confirm: bool = True,
     dhash_fn: Callable[[Path], str | None] | None = compute_dhash,
 ) -> tuple[list[ImageRecord], list[ImageRecord], dict[str, int]]:
     """Walk extracted crop folders and classify images into target vs OOD records."""
@@ -471,22 +490,29 @@ def scan_extracted_dataset(
                 rel_parts,
                 confirm_onion_leaf_blight=confirm_onion_leaf_blight,
             )
-            if mapped == "unconfirmed_onion_leaf_blight":
-                skipped_counts["unconfirmed_onion_leaf_blight"] += 1
-                if strict_onion_confirm:
-                    raise UnconfirmedOnionLabelError(
-                        f"Found unconfirmed Onion folder {rel_parts}. {ONION_LEAF_BLIGHT_PAPER_NOTE}"
-                    )
-                continue
             if mapped.startswith("skip_"):
                 skipped_counts[mapped] += 1
+                continue
+
+            if mapped == "ambiguous_leaf_blight_ood":
+                skipped_counts["ambiguous_onion_leaf_blight_routed_to_ood"] += 1
+                ood_records.append(
+                    ImageRecord(
+                        crop=crop,
+                        label="ood",
+                        source_path=str(file_path),
+                        md5=compute_md5(file_path),
+                        dhash=dhash_fn(file_path) if dhash_fn is not None else None,
+                        folder_hint="/".join(rel_parts),
+                    )
+                )
                 continue
 
             record = ImageRecord(
                 crop=crop,
                 label=mapped,
                 source_path=str(file_path),
-                sha256=compute_sha256(file_path),
+                md5=compute_md5(file_path),
                 dhash=dhash_fn(file_path) if dhash_fn is not None else None,
                 folder_hint="/".join(rel_parts),
             )
@@ -502,14 +528,9 @@ def deduplicate_records(
     records: Sequence[ImageRecord],
     dhash_max_distance: int = 4,
 ) -> tuple[list[ImageRecord], dict[str, int]]:
-    """Remove exact SHA-256 duplicates and near-duplicate dHash images before splitting.
-
-    Within each crop, identical hashes or dHashes within `dhash_max_distance` are
-    collapsed to the earliest deterministic sorted path so duplicate bursts never
-    appear across both train and test splits.
-    """
+    """Remove exact MD5 duplicates and near-duplicate dHash images before splitting."""
     sorted_records = sorted(records, key=lambda r: (r.crop, r.label, r.source_path))
-    seen_sha: set[str] = set()
+    seen_md5: set[str] = set()
     kept: list[ImageRecord] = []
     kept_dhashes_by_crop: dict[str, list[str]] = defaultdict(list)
 
@@ -517,7 +538,7 @@ def deduplicate_records(
     near_removed = 0
 
     for rec in sorted_records:
-        if rec.sha256 in seen_sha:
+        if rec.md5 in seen_md5:
             exact_removed += 1
             continue
 
@@ -531,7 +552,7 @@ def deduplicate_records(
             near_removed += 1
             continue
 
-        seen_sha.add(rec.sha256)
+        seen_md5.add(rec.md5)
         if rec.dhash is not None:
             kept_dhashes_by_crop[rec.crop].append(rec.dhash)
         kept.append(rec)
@@ -539,8 +560,8 @@ def deduplicate_records(
     return kept, {
         "input_count": len(sorted_records),
         "kept_count": len(kept),
-        "exact_duplicates_removed": exact_removed,
-        "near_duplicates_removed": near_removed,
+        "exact_md5_duplicates_removed": exact_removed,
+        "near_dhash_duplicates_removed": near_removed,
     }
 
 
@@ -551,7 +572,7 @@ def stratified_split(
     test_ratio: float = 0.15,
     seed: int = 42,
 ) -> dict[str, list[ImageRecord]]:
-    """Perform stratified train/val/test split per label with zero hash leakage."""
+    """Perform stratified 70/15/15 train/val/test split per label with zero leakage."""
     total_ratio = train_ratio + val_ratio + test_ratio
     if abs(total_ratio - 1.0) > 1e-6:
         raise ValueError(f"Split ratios must sum to 1.0, got {total_ratio}")
@@ -587,24 +608,41 @@ def stratified_split(
 
 
 def assert_zero_leakage(splits: dict[str, Sequence[ImageRecord]]) -> None:
-    """Verify no source path or SHA-256 hash appears in more than one split."""
-    split_shas: dict[str, set[str]] = {}
+    """Verify no source path or MD5 hash appears in more than one split."""
+    split_md5s: dict[str, set[str]] = {}
     split_paths: dict[str, set[str]] = {}
     for name, items in splits.items():
-        split_shas[name] = {item.sha256 for item in items}
+        split_md5s[name] = {item.md5 for item in items}
         split_paths[name] = {item.source_path for item in items}
 
     names = list(splits.keys())
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
             a, b = names[i], names[j]
-            sha_overlap = split_shas[a] & split_shas[b]
+            md5_overlap = split_md5s[a] & split_md5s[b]
             path_overlap = split_paths[a] & split_paths[b]
-            if sha_overlap or path_overlap:
+            if md5_overlap or path_overlap:
                 raise AssertionError(
                     f"Data leakage detected between {a} and {b}: "
-                    f"{len(sha_overlap)} shared SHA-256, {len(path_overlap)} shared paths."
+                    f"{len(md5_overlap)} shared MD5, {len(path_overlap)} shared paths."
                 )
+
+
+def build_labels_payload(
+    active_classes: Sequence[str],
+    confirm_onion_leaf_blight: bool = False,
+) -> dict:
+    """Build dynamic labels.json structure adapting to 11 vs 12 active classes."""
+    ordered = [c for c in TARGET_CLASSES if c in set(active_classes)]
+    stemphylium_present = "onion__stemphylium_blight" in ordered
+    return {
+        "numClasses": len(ordered),
+        "classes": ordered,
+        "stemphyliumActive": stemphylium_present,
+        "stemphyliumConfirmedManually": bool(confirm_onion_leaf_blight and stemphylium_present),
+        "excludedClasses": ["turmeric__rhizome_rot"]
+        + ([] if stemphylium_present else ["onion__stemphylium_blight"]),
+    }
 
 
 def write_manifests(
@@ -613,17 +651,19 @@ def write_manifests(
     output_dir: Path,
     dedup_stats: dict[str, int],
     skipped_counts: dict[str, int],
-) -> tuple[Path, Path, Path]:
-    """Write manifest.csv, ood_manifest.csv, and split_summary.json."""
+    confirm_onion_leaf_blight: bool = False,
+) -> dict[str, Path]:
+    """Write manifest.csv, ood_manifest.csv, class_counts.json, and labels.json."""
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = output_dir / "manifest.csv"
     ood_path = output_dir / "ood_manifest.csv"
-    summary_path = output_dir / "split_summary.json"
+    counts_path = output_dir / "class_counts.json"
+    labels_path = output_dir / "labels.json"
 
     with manifest_path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(
             fh,
-            fieldnames=["split", "crop", "label", "source_path", "sha256", "dhash", "folder_hint"],
+            fieldnames=["split", "crop", "label", "source_path", "md5", "dhash", "folder_hint"],
         )
         writer.writeheader()
         for split_name in ("train", "val", "test"):
@@ -635,7 +675,7 @@ def write_manifests(
     with ood_path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(
             fh,
-            fieldnames=["crop", "label", "source_path", "sha256", "dhash", "folder_hint"],
+            fieldnames=["crop", "label", "source_path", "md5", "dhash", "folder_hint"],
         )
         writer.writeheader()
         for rec in ood_records:
@@ -644,21 +684,36 @@ def write_manifests(
     counts_per_class: dict[str, dict[str, int]] = defaultdict(
         lambda: {"train": 0, "val": 0, "test": 0, "total": 0}
     )
+    present_classes: set[str] = set()
     for split_name in ("train", "val", "test"):
         for rec in splits[split_name]:
+            present_classes.add(rec.label)
             counts_per_class[rec.label][split_name] += 1
             counts_per_class[rec.label]["total"] += 1
 
-    summary = {
-        "target_classes": list(TARGET_CLASSES),
+    labels_payload = build_labels_payload(
+        sorted(present_classes),
+        confirm_onion_leaf_blight=confirm_onion_leaf_blight,
+    )
+    labels_path.write_text(json.dumps(labels_payload, indent=2), encoding="utf-8")
+
+    class_counts_report = {
+        "numActiveClasses": labels_payload["numClasses"],
+        "activeClasses": labels_payload["classes"],
+        "stemphyliumActive": labels_payload["stemphyliumActive"],
         "deduplication": dedup_stats,
         "skipped": skipped_counts,
-        "ood_count": len(ood_records),
-        "split_totals": {name: len(items) for name, items in splits.items()},
-        "per_class_counts": dict(sorted(counts_per_class.items())),
+        "oodCount": len(ood_records),
+        "splitTotals": {name: len(items) for name, items in splits.items()},
+        "perClassCounts": dict(sorted(counts_per_class.items())),
     }
-    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    return manifest_path, ood_path, summary_path
+    counts_path.write_text(json.dumps(class_counts_report, indent=2), encoding="utf-8")
+    return {
+        "manifest": manifest_path,
+        "ood_manifest": ood_path,
+        "class_counts": counts_path,
+        "labels": labels_path,
+    }
 
 
 def evaluate_inference_decision(
@@ -669,13 +724,12 @@ def evaluate_inference_decision(
     crop_match_min_sum: float = 0.50,
     model_version: str = "mobilenet_v3_large_v1",
 ) -> dict:
-    """Shared inference rejection policy matching backend LeafAnalysisResponse.
+    """Shared calibrated prediction and rejection policy for evaluation & backend.
 
-    Rejects:
-    - Predicted crop mismatch or low probability mass on expected crop -> 'unsupported_image'
-    - Low top confidence below confidence_threshold -> 'low_confidence'
-    Maps healthy class (`<crop>__healthy`) cleanly to `predictedLabel: None` with `accepted: True`
-    so the Risk Engine treats a healthy leaf as no foliar disease detected.
+    Order of checks:
+    1. Low confidence (`best_prob < confidence_threshold`) -> `accepted: False`, `reason: "low_confidence"`
+    2. Crop mismatch (`pred_crop != expected_crop` or low expected crop mass) -> `accepted: False`, `reason: "wrong_crop"`
+    3. Otherwise -> `accepted: True`, returns top class label (`healthy` or disease id), crop, confidence, and non-diagnostic note.
     """
     if len(probabilities) != len(class_names) or not probabilities:
         raise ValueError("probabilities and class_names must be non-empty and same length")
@@ -684,57 +738,74 @@ def evaluate_inference_decision(
     best_class = class_names[best_idx]
     best_prob = float(probabilities[best_idx])
 
-    pred_crop, pred_disease = best_class.split("__", 1)
+    pred_crop, pred_label = best_class.split("__", 1)
     expected_crop_mass = sum(
         float(prob)
         for prob, cls_name in zip(probabilities, class_names)
         if cls_name.startswith(f"{expected_crop}__")
     )
 
-    if pred_crop != expected_crop or expected_crop_mass < crop_match_min_sum:
-        return {
-            "accepted": False,
-            "predictedLabel": None,
-            "confidence": round(best_prob, 4),
-            "modelVersion": model_version,
-            "reason": "unsupported_image",
-        }
-
     if best_prob < confidence_threshold:
         return {
             "accepted": False,
             "predictedLabel": None,
+            "predictedCrop": pred_crop,
             "confidence": round(best_prob, 4),
             "modelVersion": model_version,
             "reason": "low_confidence",
+            "note": NON_DIAGNOSTIC_NOTE,
+        }
+
+    if pred_crop != expected_crop or expected_crop_mass < crop_match_min_sum:
+        return {
+            "accepted": False,
+            "predictedLabel": None,
+            "predictedCrop": pred_crop,
+            "confidence": round(best_prob, 4),
+            "modelVersion": model_version,
+            "reason": "wrong_crop",
+            "note": NON_DIAGNOSTIC_NOTE,
         }
 
     return {
         "accepted": True,
-        "predictedLabel": None if pred_disease == "healthy" else pred_disease,
+        "predictedLabel": pred_label,
+        "predictedCrop": pred_crop,
         "confidence": round(best_prob, 4),
         "modelVersion": model_version,
         "reason": None,
+        "note": NON_DIAGNOSTIC_NOTE,
     }
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
-    entries_by_crop: dict[str, list[dict]] = {}
-    for crop, spec in MENDELEY_DATASETS.items():
-        entries_by_crop[crop] = fetch_mendeley_entries(spec.dataset_id)
-
+    entries_by_crop = {
+        crop: fetch_mendeley_entries(spec.dataset_id)
+        for crop, spec in MENDELEY_DATASETS.items()
+    }
     planned, bytes_by_crop = plan_selective_downloads(
         entries_by_crop,
         include_full_turmeric=args.include_full_turmeric,
-        max_total_bytes=int(args.max_total_gb * 1_000_000_000),
+        max_total_bytes=int(args.max_total_gib * (1024 ** 3)),
     )
     total_bytes = sum(bytes_by_crop.values())
     print("CropGuard Mendeley Selective Download Plan:")
     for crop, size in bytes_by_crop.items():
         count = sum(1 for item in planned if item.crop == crop)
-        print(f"  - {crop:10s}: {count:4d} item(s), {size / 1_000_000:8.2f} MB")
-    print(f"  Total planned: {total_bytes / 1_000_000_000:.3f} GB (cap: {args.max_total_gb:.2f} GB)")
+        print(f"  - {crop:10s}: {count:4d} item(s), {size / 1e6:8.2f} MB ({size / (1024 ** 2):7.2f} MiB)")
+    print(f"  Total planned: {total_bytes / 1e9:.3f} GB / {total_bytes / (1024 ** 3):.3f} GiB (cap: {args.max_total_gib:.2f} GiB)")
     print(f"Note: {ONION_LEAF_BLIGHT_PAPER_NOTE}")
+    return 0
+
+
+def _cmd_download_onion_sample(args: argparse.Namespace) -> int:
+    entries = fetch_mendeley_entries(MENDELEY_DATASETS["onion"].dataset_id)
+    planned, _ = plan_selective_downloads({"onion": entries})
+    download_planned_files(planned, Path(args.raw_dir))
+    extract_archives(Path(args.raw_dir), Path(args.extracted_dir), crops=["onion"])
+    folders = inspect_onion_folders(Path(args.extracted_dir))
+    print("Extracted Onion folders:")
+    print(json.dumps(folders, indent=2))
     return 0
 
 
@@ -746,11 +817,11 @@ def _cmd_download(args: argparse.Namespace) -> int:
     planned, bytes_by_crop = plan_selective_downloads(
         entries_by_crop,
         include_full_turmeric=args.include_full_turmeric,
-        max_total_bytes=int(args.max_total_gb * 1_000_000_000),
+        max_total_bytes=int(args.max_total_gib * (1024 ** 3)),
     )
     print(
         f"Downloading {len(planned)} items totaling "
-        f"{sum(bytes_by_crop.values()) / 1_000_000_000:.3f} GB into {args.raw_dir}..."
+        f"{sum(bytes_by_crop.values()) / (1024 ** 3):.3f} GiB into {args.raw_dir}..."
     )
     download_planned_files(planned, Path(args.raw_dir))
     extract_archives(Path(args.raw_dir), Path(args.extracted_dir))
@@ -762,22 +833,22 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     targets, oods, skipped = scan_extracted_dataset(
         Path(args.extracted_dir),
         confirm_onion_leaf_blight=args.confirm_onion_leaf_blight,
-        strict_onion_confirm=not args.skip_unconfirmed_onion,
     )
     deduped, dedup_stats = deduplicate_records(
         targets,
         dhash_max_distance=args.dhash_threshold,
     )
     splits = stratified_split(deduped, seed=args.seed)
-    manifest_path, ood_path, summary_path = write_manifests(
+    outputs = write_manifests(
         splits,
         oods,
         Path(args.output_dir),
         dedup_stats=dedup_stats,
         skipped_counts=skipped,
+        confirm_onion_leaf_blight=args.confirm_onion_leaf_blight,
     )
-    print(f"Wrote {manifest_path}, {ood_path}, {summary_path}")
-    print(json.dumps(dedup_stats, indent=2))
+    print(json.dumps({k: str(v) for k, v in outputs.items()}, indent=2))
+    print(Path(outputs["class_counts"]).read_text(encoding="utf-8"))
     return 0
 
 
@@ -785,19 +856,24 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="CropGuard Phase 6 Dataset Preparation")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_inspect = sub.add_parser("inspect", help="Check Mendeley sizes against 2 GB cap")
-    p_inspect.add_argument("--max-total-gb", type=float, default=2.0)
+    p_inspect = sub.add_parser("inspect", help="Check Mendeley sizes against 2.0 GiB cap")
+    p_inspect.add_argument("--max-total-gib", type=float, default=2.0)
     p_inspect.add_argument("--include-full-turmeric", action="store_true")
     p_inspect.set_defaults(func=_cmd_inspect)
 
-    p_dl = sub.add_parser("download", help="Download selective datasets (<2 GB) and extract")
+    p_onion = sub.add_parser("inspect-onion", help="Download resized_onion_raw.rar only and list folders")
+    p_onion.add_argument("--raw-dir", default="ml/data/raw")
+    p_onion.add_argument("--extracted-dir", default="ml/data/extracted")
+    p_onion.set_defaults(func=_cmd_download_onion_sample)
+
+    p_dl = sub.add_parser("download", help="Download selective datasets (<2.0 GiB) and extract")
     p_dl.add_argument("--raw-dir", default="ml/data/raw")
     p_dl.add_argument("--extracted-dir", default="ml/data/extracted")
-    p_dl.add_argument("--max-total-gb", type=float, default=2.0)
+    p_dl.add_argument("--max-total-gib", type=float, default=2.0)
     p_dl.add_argument("--include-full-turmeric", action="store_true")
     p_dl.set_defaults(func=_cmd_download)
 
-    p_prep = sub.add_parser("prepare", help="Deduplicate and split 70/15/15 into manifests")
+    p_prep = sub.add_parser("prepare", help="MD5 + dHash deduplicate and split 70/15/15")
     p_prep.add_argument("--extracted-dir", default="ml/data/extracted")
     p_prep.add_argument("--output-dir", default="ml/data/prepared")
     p_prep.add_argument("--dhash-threshold", type=int, default=4)
@@ -805,12 +881,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_prep.add_argument(
         "--confirm-onion-leaf-blight",
         action="store_true",
-        help="Map Onion Leaf Blight folder to onion__stemphylium_blight after verifying samples.",
-    )
-    p_prep.add_argument(
-        "--skip-unconfirmed-onion",
-        action="store_true",
-        help="Skip unconfirmed Onion Leaf Blight instead of raising an error.",
+        help="Map ambiguous Onion Leaf Blight folder to onion__stemphylium_blight after viewing samples.",
     )
     p_prep.set_defaults(func=_cmd_prepare)
     return parser

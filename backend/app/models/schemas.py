@@ -140,6 +140,10 @@ class LeafAnalysisResponse(BaseModel):
     image_id: str = Field(alias="imageId")
     accepted: bool
     predicted_label: Optional[str] = Field(default=None, alias="predictedLabel")
+    predicted_crop: Optional[str] = Field(default=None, alias="predictedCrop")
     confidence: float = Field(ge=0.0, le=1.0)
     model_version: str = Field(alias="modelVersion")
     reason: Optional[str] = None
+    note: Optional[str] = None
+
+    model_config = {"populate_by_name": True}

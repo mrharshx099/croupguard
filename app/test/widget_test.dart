@@ -8,6 +8,8 @@ import 'package:cropguard_app/core/utils/validators.dart';
 import 'package:cropguard_app/l10n/app_localizations.dart';
 import 'package:cropguard_app/l10n/localized_risk_text.dart';
 import 'package:cropguard_app/main.dart';
+import 'package:cropguard_app/models/farm_model.dart';
+import 'package:cropguard_app/screens/leaf_photo_screen.dart';
 import 'package:cropguard_app/services/api_client.dart';
 import 'package:cropguard_app/services/auth_service.dart';
 import 'package:cropguard_app/services/cache_service.dart';
@@ -16,9 +18,11 @@ import 'package:cropguard_app/services/soil_sensor_source.dart';
 import 'package:cropguard_app/services/tts_service.dart';
 import 'package:cropguard_app/state/app_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeAuthRepo implements AuthRepository {
@@ -1026,6 +1030,167 @@ void main() {
     expect(syncedPayloads.length, 2);
     expect(syncedPayloads.last['fcmToken'], 'fcm-token-refreshed-456');
   });
+
+  testWidgets('LeafPhotoScreen renders accepted prediction, low confidence, wrong crop, and Coming soon in EN/MR/HI', (tester) async {
+    const onionFarm = FarmModel(
+      farmId: 'farm-leaf-1',
+      ownerUid: 'farmer-1',
+      name: 'Nashik Onion',
+      crop: 'onion',
+      sowingDate: '2026-10-01',
+      district: 'Nashik',
+      latitude: 19.9975,
+      longitude: 73.7898,
+      soilNpk: SoilNpkModel(),
+    );
+
+    Future<void> pumpLeafWithResult(
+      Map<String, dynamic> backendResponse,
+      String langCode,
+    ) async {
+      final mockClient = MockClient((req) async {
+        final path = req.url.path;
+        if (path.endsWith('/users/me/sync')) return _jsonResponse({'uid': 'farmer-1'});
+        if (path.endsWith('/farms')) return _jsonResponse([onionFarm.toJson()]);
+        if (path.endsWith('/readings/latest')) return _jsonResponse({'reading': null});
+        if (path.endsWith('/alerts')) return _jsonResponse([]);
+        if (path.endsWith('/assessments')) return _jsonResponse([]);
+        if (path.endsWith('/leaf-analyze')) return _jsonResponse(backendResponse, 201);
+        return _jsonResponse({}, 404);
+      });
+
+      final state = AppState(
+        authRepo: FakeAuthRepo(),
+        apiClient: CropGuardApiClient(client: mockClient),
+        cacheService: CacheService(),
+        ttsService: RecordingTtsService(),
+        listenAuth: false,
+      );
+      await state.setLanguage(langCode);
+      await state.uploadLeafPhoto(
+        farmId: 'farm-leaf-1',
+        crop: 'onion',
+        bytes: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A]),
+        filename: 'leaf.png',
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProviderFallback(
+          state: state,
+          child: const LeafPhotoScreen(farm: onionFarm),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // 1. Model unavailable -> Coming soon in EN
+    await pumpLeafWithResult({
+      'imageId': 'img-untrained',
+      'accepted': false,
+      'predictedLabel': null,
+      'confidence': 0.0,
+      'modelVersion': 'untrained',
+      'reason': 'ml_model_not_trained_yet',
+    }, 'en');
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.textContaining('AI leaf analysis: Coming soon'), findsOneWidget);
+
+    // 2. Accepted prediction in EN, MR, HI
+    final acceptedResp = {
+      'imageId': 'img-ok',
+      'accepted': true,
+      'predictedLabel': 'purple_blotch',
+      'predictedCrop': 'onion',
+      'confidence': 0.91,
+      'modelVersion': 'mobilenet_v3_large_v1',
+      'reason': null,
+      'note': 'Suggestion only',
+    };
+    await pumpLeafWithResult(acceptedResp, 'en');
+    expect(find.text('Coming soon'), findsNothing);
+    expect(find.text('Purple Blotch'), findsOneWidget);
+    expect(find.text('Confidence: 91%'), findsOneWidget);
+    expect(find.text('Detected crop: Onion'), findsOneWidget);
+
+    await pumpLeafWithResult(acceptedResp, 'mr');
+    expect(find.text('जांभळा करपा'), findsOneWidget);
+    expect(find.text('विश्वासार्हता: 91%'), findsOneWidget);
+
+    await pumpLeafWithResult(acceptedResp, 'hi');
+    expect(find.text('बैंगनी धब्बा'), findsOneWidget);
+    expect(find.text('विश्वास: 91%'), findsOneWidget);
+
+    // 3. Low confidence in EN, MR, HI
+    final lowConfResp = {
+      'imageId': 'img-low',
+      'accepted': false,
+      'predictedLabel': null,
+      'predictedCrop': 'onion',
+      'confidence': 0.42,
+      'modelVersion': 'mobilenet_v3_large_v1',
+      'reason': 'low_confidence',
+    };
+    await pumpLeafWithResult(lowConfResp, 'en');
+    expect(find.text('Photo unclear — could not classify'), findsOneWidget);
+    expect(find.textContaining('42%'), findsOneWidget);
+
+    await pumpLeafWithResult(lowConfResp, 'mr');
+    expect(find.text('फोटो अस्पष्ट — ओळखता आले नाही'), findsOneWidget);
+
+    await pumpLeafWithResult(lowConfResp, 'hi');
+    expect(find.text('फोटो अस्पष्ट — पहचान नहीं हो सकी'), findsOneWidget);
+
+    // 4. Wrong crop in EN, MR, HI
+    final wrongCropResp = {
+      'imageId': 'img-wrong',
+      'accepted': false,
+      'predictedLabel': null,
+      'predictedCrop': 'cotton',
+      'confidence': 0.88,
+      'modelVersion': 'mobilenet_v3_large_v1',
+      'reason': 'wrong_crop',
+    };
+    await pumpLeafWithResult(wrongCropResp, 'en');
+    expect(find.text('Wrong crop detected'), findsOneWidget);
+    expect(find.textContaining('Cotton'), findsOneWidget);
+
+    await pumpLeafWithResult(wrongCropResp, 'mr');
+    expect(find.text('चुकीचे पीक आढळले'), findsOneWidget);
+    expect(find.textContaining('कापूस'), findsOneWidget);
+
+    await pumpLeafWithResult(wrongCropResp, 'hi');
+    expect(find.text('गलत फसल की पहचान'), findsOneWidget);
+    expect(find.textContaining('कपास'), findsOneWidget);
+  });
+}
+
+class ChangeNotifierProviderFallback extends StatelessWidget {
+  final AppState state;
+  final Widget child;
+
+  const ChangeNotifierProviderFallback({
+    super.key,
+    required this.state,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<AppState>.value(
+      value: state,
+      child: MaterialApp(
+        locale: state.locale,
+        supportedLocales: const [Locale('en'), Locale('mr'), Locale('hi')],
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: child,
+      ),
+    );
+  }
 }
 
 class _FakeFcmRepo implements FcmTokenRepository {

@@ -254,6 +254,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leafPhotoSavedBadge => 'Leaf photo saved';
 
   @override
+  String get leafAnalysisSuggestionTitle => 'Leaf Screening Result';
+
+  @override
+  String get leafHealthyLabel => 'Healthy Leaf';
+
+  @override
+  String leafPredictedCrop(String crop) {
+    return 'Detected crop: $crop';
+  }
+
+  @override
+  String leafConfidencePct(int pct) {
+    return 'Confidence: $pct%';
+  }
+
+  @override
+  String get leafSuggestionNote =>
+      'Automated visual suggestion only — not a confirmed diagnosis. Check the full risk score and consult an agriculture officer before spraying.';
+
+  @override
+  String get leafRejectedLowConfidenceTitle =>
+      'Photo unclear — could not classify';
+
+  @override
+  String leafRejectedLowConfidenceBody(int pct) {
+    return 'Confidence was only $pct%. The photo was saved without guessing a disease. Please retake a sharp, well-lit close-up of a single leaf.';
+  }
+
+  @override
+  String get leafRejectedWrongCropTitle => 'Wrong crop detected';
+
+  @override
+  String leafRejectedWrongCropBody(String detectedCrop, String farmCrop) {
+    return 'This leaf looks like $detectedCrop, not $farmCrop. The photo was saved without a prediction. Please capture a leaf from your $farmCrop farm.';
+  }
+
+  @override
   String get consentLocationTitle => 'Location Permission';
 
   @override

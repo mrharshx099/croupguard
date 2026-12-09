@@ -84,21 +84,196 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
     setState(() => _uploadResult = res);
   }
 
+  Widget _buildAnalysisResultCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, dynamic> result,
+  ) {
+    final imageId = (result['imageId'] ?? '').toString();
+    final accepted = result['accepted'] == true;
+    final reason = result['reason']?.toString();
+    final confidence = (result['confidence'] as num?)?.toDouble() ?? 0.0;
+    final pct = (confidence * 100).round();
+    final predictedLabel = (result['predictedLabel'] ?? '').toString();
+    final predictedCrop = (result['predictedCrop'] ?? '').toString();
+
+    if (accepted) {
+      final displayLabel = predictedLabel == 'healthy'
+          ? l10n.leafHealthyLabel
+          : LocalizedRiskText.diseaseName(l10n, predictedLabel);
+
+      return Card(
+        color: Colors.teal.shade50,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.biotech_outlined, color: Colors.teal.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.leafAnalysisSuggestionTitle,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.teal.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                displayLabel,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Text(l10n.leafConfidencePct(pct)),
+              if (predictedCrop.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  l10n.leafPredictedCrop(
+                    LocalizedRiskText.cropName(l10n, predictedCrop),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                l10n.leafSuggestionNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.leafImageSavedId(imageId),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (reason == 'low_confidence') {
+      return Card(
+        color: Colors.amber.shade50,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.leafRejectedLowConfidenceTitle,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.amber.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.leafRejectedLowConfidenceBody(pct)),
+              const SizedBox(height: 6),
+              Text(
+                l10n.leafImageSavedId(imageId),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (reason == 'wrong_crop') {
+      final detectedCropLabel = predictedCrop.isEmpty
+          ? '—'
+          : LocalizedRiskText.cropName(l10n, predictedCrop);
+      final farmCropLabel = LocalizedRiskText.cropName(l10n, widget.farm.crop);
+
+      return Card(
+        color: Colors.deepOrange.shade50,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.error_outline, color: Colors.deepOrange.shade900),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.leafRejectedWrongCropTitle,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.deepOrange.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.leafRejectedWrongCropBody(detectedCropLabel, farmCropLabel)),
+              const SizedBox(height: 6),
+              Text(
+                l10n.leafImageSavedId(imageId),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.leafImageSavedId(imageId),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(l10n.leafModelComingSoon),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+    final result = _uploadResult ?? state.attachedLeafAnalysis;
+    final showComingSoonChip =
+        result == null || result['reason'] == 'ml_model_not_trained_yet';
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.leafPhotoTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Chip(
-            avatar: const Icon(Icons.schedule, size: 18),
-            label: Text(l10n.comingSoonLabel),
-          ),
-          const SizedBox(height: 12),
+          if (showComingSoonChip) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Chip(
+                avatar: const Icon(Icons.schedule, size: 18),
+                label: Text(l10n.comingSoonLabel),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           FilledButton.icon(
             onPressed: state.isBusy
                 ? null
@@ -125,25 +300,7 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
               ),
             ),
           const SizedBox(height: 16),
-          if (_uploadResult != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.leafImageSavedId(
-                        (_uploadResult!['imageId'] ?? '').toString(),
-                      ),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(l10n.leafModelComingSoon),
-                  ],
-                ),
-              ),
-            ),
+          if (result != null) _buildAnalysisResultCard(context, l10n, result),
           if (state.lastError != null)
             Container(
               padding: const EdgeInsets.all(12),

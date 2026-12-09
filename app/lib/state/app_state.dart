@@ -38,6 +38,7 @@ class AppState extends ChangeNotifier {
   List<AssessmentModel> _assessmentsHistory = [];
   List<AlertModel> _alerts = [];
   String? _attachedLeafImageId;
+  Map<String, dynamic>? _attachedLeafAnalysis;
 
   bool _isBusy = false;
   Object? _lastError;
@@ -96,6 +97,7 @@ class AppState extends ChangeNotifier {
   List<AssessmentModel> get assessmentsHistory => _assessmentsHistory;
   List<AlertModel> get alerts => _alerts;
   String? get attachedLeafImageId => _attachedLeafImageId;
+  Map<String, dynamic>? get attachedLeafAnalysis => _attachedLeafAnalysis;
   bool get isBusy => _isBusy;
   Object? get lastError => _lastError;
   String? get errorMessage => _lastError?.toString();
@@ -186,6 +188,7 @@ class AppState extends ChangeNotifier {
     _assessmentsHistory = [];
     _alerts = [];
     _attachedLeafImageId = null;
+    _attachedLeafAnalysis = null;
     _lastError = null;
     notifyListeners();
   }
@@ -227,6 +230,7 @@ class AppState extends ChangeNotifier {
   Future<void> selectFarm(String farmId) async {
     _selectedFarmId = farmId;
     _attachedLeafImageId = null;
+    _attachedLeafAnalysis = null;
     notifyListeners();
     if (_user == null) return;
     _setBusy(true);
@@ -375,6 +379,9 @@ class AppState extends ChangeNotifier {
 
   void attachLeafImage(String? imageId) {
     _attachedLeafImageId = imageId;
+    if (imageId == null) {
+      _attachedLeafAnalysis = null;
+    }
     notifyListeners();
   }
 
@@ -396,6 +403,7 @@ class AppState extends ChangeNotifier {
         leafImageId: effectiveLeafId,
       );
       _attachedLeafImageId = null;
+      _attachedLeafAnalysis = null;
       _latestAssessment = result;
       await cacheService.cacheLastAssessment(farmId, result);
       await _loadFarmDetails(token, farmId);
@@ -430,6 +438,7 @@ class AppState extends ChangeNotifier {
       final id = res['imageId']?.toString();
       if (id != null && id.isNotEmpty) {
         _attachedLeafImageId = id;
+        _attachedLeafAnalysis = res;
         notifyListeners();
       }
       return res;

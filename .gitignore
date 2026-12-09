@@ -32,6 +32,8 @@ backend/storage/leaf_images/*
 ml/data/
 ml/datasets/
 ml/artifacts/
+ml/model/*
+!ml/model/.gitkeep
 *.pt
 *.pth
 *.h5

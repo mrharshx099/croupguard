@@ -90,6 +90,30 @@
   },
   "leafPhotoAttached": "Leaf photo attached (AI: Coming soon)",
   "leafPhotoSavedBadge": "Leaf photo saved",
+  "leafAnalysisSuggestionTitle": "Leaf Screening Result",
+  "leafHealthyLabel": "Healthy Leaf",
+  "leafPredictedCrop": "Detected crop: {crop}",
+  "@leafPredictedCrop": {
+    "placeholders": { "crop": { "type": "String" } }
+  },
+  "leafConfidencePct": "Confidence: {pct}%",
+  "@leafConfidencePct": {
+    "placeholders": { "pct": { "type": "int" } }
+  },
+  "leafSuggestionNote": "Automated visual suggestion only — not a confirmed diagnosis. Check the full risk score and consult an agriculture officer before spraying.",
+  "leafRejectedLowConfidenceTitle": "Photo unclear — could not classify",
+  "leafRejectedLowConfidenceBody": "Confidence was only {pct}%. The photo was saved without guessing a disease. Please retake a sharp, well-lit close-up of a single leaf.",
+  "@leafRejectedLowConfidenceBody": {
+    "placeholders": { "pct": { "type": "int" } }
+  },
+  "leafRejectedWrongCropTitle": "Wrong crop detected",
+  "leafRejectedWrongCropBody": "This leaf looks like {detectedCrop}, not {farmCrop}. The photo was saved without a prediction. Please capture a leaf from your {farmCrop} farm.",
+  "@leafRejectedWrongCropBody": {
+    "placeholders": {
+      "detectedCrop": { "type": "String" },
+      "farmCrop": { "type": "String" }
+    }
+  },
   "consentLocationTitle": "Location Permission",
   "consentLocationBody": "CropGuard uses your farm location only to fetch local weather forecasts from OpenWeatherMap. You can choose a Maharashtra district manually instead.",
   "consentCameraTitle": "Camera & Photo Permission",

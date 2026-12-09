@@ -27,6 +27,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String _formatTimestamp(dynamic raw) => formatIstTimestamp(raw);
 
+  String _attachedLeafChipLabel(
+    AppLocalizations l10n,
+    Map<String, dynamic>? analysis,
+  ) {
+    if (analysis == null ||
+        analysis['reason'] == 'ml_model_not_trained_yet') {
+      return l10n.leafPhotoAttached;
+    }
+    if (analysis['accepted'] == true) {
+      final rawLabel = (analysis['predictedLabel'] ?? '').toString();
+      final label = rawLabel == 'healthy'
+          ? l10n.leafHealthyLabel
+          : LocalizedRiskText.diseaseName(l10n, rawLabel);
+      final pct = (((analysis['confidence'] as num?)?.toDouble() ?? 0.0) * 100)
+          .round();
+      return '${l10n.leafPhotoSavedBadge}: $label ($pct%)';
+    }
+    return l10n.leafPhotoSavedBadge;
+  }
+
   Widget _buildWeatherCard(BuildContext context, AssessmentModel assessment) {
     final l10n = AppLocalizations.of(context)!;
     final w = assessment.weatherSnapshot;
@@ -467,7 +487,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 alignment: Alignment.centerLeft,
                 child: InputChip(
                   avatar: const Icon(Icons.photo_camera_back, size: 18),
-                  label: Text(l10n.leafPhotoAttached),
+                  label: Text(_attachedLeafChipLabel(l10n, state.attachedLeafAnalysis)),
                   onDeleted: () => state.attachLeafImage(null),
                 ),
               ),

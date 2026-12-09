@@ -1,0 +1,266 @@
+"""CPU inference service for CropGuard Phase 6 leaf disease CNN (ONNX / stub runner)."""
+
+from __future__ import annotations
+
+import io
+import json
+import math
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol, Sequence
+
+
+DEFAULT_MEAN = (0.485, 0.456, 0.406)
+DEFAULT_STD = (0.229, 0.224, 0.225)
+NON_DIAGNOSTIC_NOTE = (
+    "Automated visual screening suggestion only, not a confirmed diagnosis. "
+    "Consult an agriculture officer before spraying."
+)
+
+
+class LeafModelRunner(Protocol):
+    """Pluggable model runner interface for CPU inference and test stubs."""
+
+    classes: tuple[str, ...]
+    temperature: float
+    confidence_threshold: float
+    crop_match_min_sum: float
+    model_version: str
+    note: str
+
+    def predict_logits(self, image_bytes: bytes) -> Sequence[float]:
+        """Run forward pass and return raw class logits."""
+
+
+def softmax_with_temperature(logits: Sequence[float], temperature: float = 1.0) -> list[float]:
+    """Compute numerically stable softmax probabilities after temperature scaling."""
+    if not logits:
+        raise ValueError("logits must be non-empty")
+    temp = max(float(temperature), 1e-4)
+    scaled = [float(x) / temp for x in logits]
+    max_val = max(scaled)
+    exps = [math.exp(v - max_val) for v in scaled]
+    denom = sum(exps) or 1.0
+    return [v / denom for v in exps]
+
+
+def interpret_prediction(
+    logits: Sequence[float],
+    classes: Sequence[str],
+    expected_crop: str,
+    temperature: float = 1.0,
+    confidence_threshold: float = 0.70,
+    crop_match_min_sum: float = 0.50,
+    model_version: str = "mobilenet_v3_large_v1",
+    note: str = NON_DIAGNOSTIC_NOTE,
+) -> dict[str, Any]:
+    """Apply temperature scaling, confidence thresholding, and crop-mismatch rejection."""
+    if len(logits) != len(classes):
+        raise ValueError(
+            f"Logits length ({len(logits)}) does not match classes length ({len(classes)})."
+        )
+
+    probs = softmax_with_temperature(logits, temperature=temperature)
+    best_idx = max(range(len(probs)), key=lambda i: probs[i])
+    best_class = classes[best_idx]
+    best_prob = float(probs[best_idx])
+
+    if "__" in best_class:
+        pred_crop, pred_label = best_class.split("__", 1)
+    else:
+        pred_crop, pred_label = expected_crop, best_class
+
+    expected_crop_mass = sum(
+        float(p)
+        for p, cls_name in zip(probs, classes)
+        if cls_name.startswith(f"{expected_crop}__")
+    )
+
+    if best_prob < confidence_threshold:
+        return {
+            "accepted": False,
+            "predictedLabel": None,
+            "predictedCrop": pred_crop,
+            "confidence": round(best_prob, 4),
+            "modelVersion": model_version,
+            "reason": "low_confidence",
+            "note": note,
+        }
+
+    if pred_crop != expected_crop or expected_crop_mass < crop_match_min_sum:
+        return {
+            "accepted": False,
+            "predictedLabel": None,
+            "predictedCrop": pred_crop,
+            "confidence": round(best_prob, 4),
+            "modelVersion": model_version,
+            "reason": "wrong_crop",
+            "note": note,
+        }
+
+    return {
+        "accepted": True,
+        "predictedLabel": pred_label,
+        "predictedCrop": pred_crop,
+        "confidence": round(best_prob, 4),
+        "modelVersion": model_version,
+        "reason": None,
+        "note": note,
+    }
+
+
+def preprocess_image_bytes(
+    image_bytes: bytes,
+    resize_size: int = 256,
+    image_size: int = 224,
+    mean: Sequence[float] = DEFAULT_MEAN,
+    std: Sequence[float] = DEFAULT_STD,
+) -> Any:
+    """Preprocess JPEG/PNG bytes identically to torchvision eval transforms (NCHW float32)."""
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    with Image.open(io.BytesIO(image_bytes)) as raw:
+        img = ImageOps.exif_transpose(raw).convert("RGB")
+        w, h = img.size
+        # torchvision.transforms.Resize(resize_size): shorter edge -> resize_size
+        if w < h:
+            new_w = resize_size
+            new_h = max(1, round(h * (resize_size / w)))
+        else:
+            new_h = resize_size
+            new_w = max(1, round(w * (resize_size / h)))
+        resized = img.resize((new_w, new_h), Image.Resampling.BILINEAR)
+
+        left = max(0, (new_w - image_size) // 2)
+        top = max(0, (new_h - image_size) // 2)
+        cropped = resized.crop((left, top, left + image_size, top + image_size))
+
+    arr = np.asarray(cropped, dtype=np.float32) / 255.0
+    mean_arr = np.asarray(mean, dtype=np.float32).reshape(1, 1, 3)
+    std_arr = np.asarray(std, dtype=np.float32).reshape(1, 1, 3)
+    normalized = (arr - mean_arr) / std_arr
+    return np.transpose(normalized, (2, 0, 1))[np.newaxis, ...].astype(np.float32)
+
+
+@dataclass
+class OnnxLeafModelRunner:
+    """Loads exported model.onnx, labels.json, and calibration.json for CPU inference."""
+
+    model_path: Path
+    classes: tuple[str, ...]
+    temperature: float
+    confidence_threshold: float
+    crop_match_min_sum: float
+    model_version: str
+    note: str
+    resize_size: int
+    image_size: int
+    mean: tuple[float, float, float]
+    std: tuple[float, float, float]
+    _session: Any = None
+
+    @classmethod
+    def from_dir(cls, model_dir: Path) -> "OnnxLeafModelRunner":
+        labels_data = json.loads((model_dir / "labels.json").read_text(encoding="utf-8"))
+        cal_data = json.loads((model_dir / "calibration.json").read_text(encoding="utf-8"))
+
+        raw_classes = labels_data["classes"] if isinstance(labels_data, dict) else labels_data
+        classes = tuple(str(c) for c in raw_classes)
+        mean_raw = cal_data.get("mean", list(DEFAULT_MEAN))
+        std_raw = cal_data.get("std", list(DEFAULT_STD))
+
+        import onnxruntime as ort
+
+        onnx_path = model_dir / "model.onnx"
+        session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+
+        return cls(
+            model_path=onnx_path,
+            classes=classes,
+            temperature=float(cal_data.get("temperature", 1.0)),
+            confidence_threshold=float(cal_data.get("confidenceThreshold", 0.70)),
+            crop_match_min_sum=float(cal_data.get("cropMatchMinSum", 0.50)),
+            model_version=str(cal_data.get("modelVersion", "mobilenet_v3_large_v1")),
+            note=str(cal_data.get("note", NON_DIAGNOSTIC_NOTE)),
+            resize_size=int(cal_data.get("resizeSize", 256)),
+            image_size=int(cal_data.get("imageSize", 224)),
+            mean=(float(mean_raw[0]), float(mean_raw[1]), float(mean_raw[2])),
+            std=(float(std_raw[0]), float(std_raw[1]), float(std_raw[2])),
+            _session=session,
+        )
+
+    def predict_logits(self, image_bytes: bytes) -> list[float]:
+        tensor = preprocess_image_bytes(
+            image_bytes,
+            resize_size=self.resize_size,
+            image_size=self.image_size,
+            mean=self.mean,
+            std=self.std,
+        )
+        input_name = self._session.get_inputs()[0].name
+        outputs = self._session.run(None, {input_name: tensor})
+        return [float(v) for v in outputs[0][0]]
+
+
+class LeafInferenceService:
+    """Runs leaf CNN inference when artifacts exist; otherwise returns 'Coming soon'."""
+
+    REQUIRED_FILES = ("model.onnx", "labels.json", "calibration.json")
+
+    def __init__(
+        self,
+        model_dir: str | Path | None = None,
+        runner: LeafModelRunner | None = None,
+    ) -> None:
+        self._model_dir = Path(model_dir) if model_dir is not None else None
+        self._explicit_runner = runner
+        self._cached_runner: LeafModelRunner | None = None
+        self._cached_mtimes: tuple[float, ...] | None = None
+
+    @staticmethod
+    def unavailable_result() -> dict[str, Any]:
+        """Response when the trained model files are absent on disk."""
+        return {
+            "accepted": False,
+            "predictedLabel": None,
+            "predictedCrop": None,
+            "confidence": 0.0,
+            "modelVersion": "untrained",
+            "reason": "ml_model_not_trained_yet",
+            "note": None,
+        }
+
+    def _resolve_runner(self) -> LeafModelRunner | None:
+        if self._explicit_runner is not None:
+            return self._explicit_runner
+        if self._model_dir is None:
+            return None
+
+        paths = [self._model_dir / name for name in self.REQUIRED_FILES]
+        if not all(p.is_file() for p in paths):
+            return None
+
+        mtimes = tuple(p.stat().st_mtime for p in paths)
+        if self._cached_runner is None or self._cached_mtimes != mtimes:
+            self._cached_runner = OnnxLeafModelRunner.from_dir(self._model_dir)
+            self._cached_mtimes = mtimes
+        return self._cached_runner
+
+    def analyze(self, image_bytes: bytes, expected_crop: str) -> dict[str, Any]:
+        """Predict leaf class and apply calibrated confidence + crop rejection."""
+        runner = self._resolve_runner()
+        if runner is None:
+            return self.unavailable_result()
+
+        logits = runner.predict_logits(image_bytes)
+        return interpret_prediction(
+            logits=logits,
+            classes=runner.classes,
+            expected_crop=expected_crop,
+            temperature=runner.temperature,
+            confidence_threshold=runner.confidence_threshold,
+            crop_match_min_sum=runner.crop_match_min_sum,
+            model_version=runner.model_version,
+            note=runner.note,
+        )

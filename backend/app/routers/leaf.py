@@ -8,8 +8,14 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, Upl
 from app.auth.firebase_auth import AuthenticatedUser, get_current_user
 from app.config import get_settings
 from app.db.firestore_repo import DatabaseRepository
-from app.dependencies import get_db_repo, get_image_store, get_owned_farm_or_403
+from app.dependencies import (
+    get_db_repo,
+    get_image_store,
+    get_leaf_inference_service,
+    get_owned_farm_or_403,
+)
 from app.models.schemas import CropType, LeafAnalysisResponse
+from app.services.leaf_inference import LeafInferenceService
 from app.storage.image_store import ImageStorageInterface
 
 
@@ -43,8 +49,9 @@ async def upload_and_analyze_leaf(
     user: AuthenticatedUser = Depends(get_current_user),
     repo: DatabaseRepository = Depends(get_db_repo),
     image_store: ImageStorageInterface = Depends(get_image_store),
+    inference: LeafInferenceService = Depends(get_leaf_inference_service),
 ) -> LeafAnalysisResponse:
-    """Save leaf image via ImageStorageInterface; ML inference attaches in Phase 6."""
+    """Save leaf image and run CPU CNN inference when model artifacts exist."""
     farm = get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
     settings = get_settings()
 
@@ -76,14 +83,7 @@ async def upload_and_analyze_leaf(
     image_id = uuid.uuid4().hex[:16]
     storage_key = image_store.save(farm["ownerUid"], farm_id, image_id, content, ext)
 
-    # Phase 6 will run trained CNN inference here. Never fake a diagnosis.
-    analysis = {
-        "accepted": False,
-        "predictedLabel": None,
-        "confidence": 0.0,
-        "modelVersion": "untrained",
-        "reason": "ml_model_not_trained_yet",
-    }
+    analysis = inference.analyze(content, expected_crop=crop)
 
     repo.save_leaf_image_meta(
         farm_id,

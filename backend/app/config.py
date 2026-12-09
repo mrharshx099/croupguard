@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     image_storage_backend: str = "local"
     local_image_storage_dir: str = "./storage/leaf_images"
     max_leaf_image_bytes: int = 5 * 1024 * 1024  # 5 MB
+    leaf_model_dir: str = "../ml/model"
 
     # Risk Fusion Engine thresholds (0-100, compared against unrounded score)
     risk_medium_min: float = 40.0

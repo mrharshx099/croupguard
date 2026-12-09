@@ -568,6 +568,60 @@ abstract class AppLocalizations {
   /// **'Leaf photo saved'**
   String get leafPhotoSavedBadge;
 
+  /// No description provided for @leafAnalysisSuggestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf Screening Result'**
+  String get leafAnalysisSuggestionTitle;
+
+  /// No description provided for @leafHealthyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy Leaf'**
+  String get leafHealthyLabel;
+
+  /// No description provided for @leafPredictedCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected crop: {crop}'**
+  String leafPredictedCrop(String crop);
+
+  /// No description provided for @leafConfidencePct.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence: {pct}%'**
+  String leafConfidencePct(int pct);
+
+  /// No description provided for @leafSuggestionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Automated visual suggestion only — not a confirmed diagnosis. Check the full risk score and consult an agriculture officer before spraying.'**
+  String get leafSuggestionNote;
+
+  /// No description provided for @leafRejectedLowConfidenceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo unclear — could not classify'**
+  String get leafRejectedLowConfidenceTitle;
+
+  /// No description provided for @leafRejectedLowConfidenceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence was only {pct}%. The photo was saved without guessing a disease. Please retake a sharp, well-lit close-up of a single leaf.'**
+  String leafRejectedLowConfidenceBody(int pct);
+
+  /// No description provided for @leafRejectedWrongCropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong crop detected'**
+  String get leafRejectedWrongCropTitle;
+
+  /// No description provided for @leafRejectedWrongCropBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This leaf looks like {detectedCrop}, not {farmCrop}. The photo was saved without a prediction. Please capture a leaf from your {farmCrop} farm.'**
+  String leafRejectedWrongCropBody(String detectedCrop, String farmCrop);
+
   /// No description provided for @consentLocationTitle.
   ///
   /// In en, this message translates to:

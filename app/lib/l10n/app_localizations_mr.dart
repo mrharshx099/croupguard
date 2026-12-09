@@ -254,6 +254,42 @@ class AppLocalizationsMr extends AppLocalizations {
   String get leafPhotoSavedBadge => 'पानाचा फोटो जतन';
 
   @override
+  String get leafAnalysisSuggestionTitle => 'पानाच्या तपासणीचा अंदाज';
+
+  @override
+  String get leafHealthyLabel => 'निरोगी पान';
+
+  @override
+  String leafPredictedCrop(String crop) {
+    return 'ओळखलेले पीक: $crop';
+  }
+
+  @override
+  String leafConfidencePct(int pct) {
+    return 'विश्वासार्हता: $pct%';
+  }
+
+  @override
+  String get leafSuggestionNote =>
+      'हा फक्त प्राथमिक दृश्य अंदाज आहे — पक्के निदान नाही. फवारणीपूर्वी पूर्ण धोका तपासणी पहा आणि कृषी अधिकाऱ्यांचा सल्ला घ्या.';
+
+  @override
+  String get leafRejectedLowConfidenceTitle => 'फोटो अस्पष्ट — ओळखता आले नाही';
+
+  @override
+  String leafRejectedLowConfidenceBody(int pct) {
+    return 'विश्वासार्हता फक्त $pct% होती. अंदाज न बांधता फोटो जतन केला आहे. कृपया एकाच पानाचा स्पष्ट आणि उजेडातील फोटो पुन्हा काढा.';
+  }
+
+  @override
+  String get leafRejectedWrongCropTitle => 'चुकीचे पीक आढळले';
+
+  @override
+  String leafRejectedWrongCropBody(String detectedCrop, String farmCrop) {
+    return 'हे पान $farmCrop ऐवजी $detectedCrop चे वाटते. अंदाजाशिवाय फोटो जतन केला आहे. कृपया तुमच्या $farmCrop शेतातील पानाचा फोटो घ्या.';
+  }
+
+  @override
   String get consentLocationTitle => 'ठिकाण परवानगी';
 
   @override

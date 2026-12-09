@@ -254,6 +254,43 @@ class AppLocalizationsHi extends AppLocalizations {
   String get leafPhotoSavedBadge => 'पत्ती की फोटो सहेजी गई';
 
   @override
+  String get leafAnalysisSuggestionTitle => 'पत्ती जांच का सुझाव';
+
+  @override
+  String get leafHealthyLabel => 'स्वस्थ पत्ती';
+
+  @override
+  String leafPredictedCrop(String crop) {
+    return 'पहचानी गई फसल: $crop';
+  }
+
+  @override
+  String leafConfidencePct(int pct) {
+    return 'विश्वास: $pct%';
+  }
+
+  @override
+  String get leafSuggestionNote =>
+      'यह केवल प्रारंभिक दृश्य सुझाव है — पक्का निदान नहीं। छिड़काव से पहले पूरा जोखिम स्कोर देखें और कृषि अधिकारी से सलाह लें।';
+
+  @override
+  String get leafRejectedLowConfidenceTitle =>
+      'फोटो अस्पष्ट — पहचान नहीं हो सकी';
+
+  @override
+  String leafRejectedLowConfidenceBody(int pct) {
+    return 'विश्वास केवल $pct% था। बिना अनुमान लगाए फोटो सहेजा गया है। कृपया एक पत्ती की साफ और रोशनी में नज़दीकी फोटो दोबारा लें।';
+  }
+
+  @override
+  String get leafRejectedWrongCropTitle => 'गलत फसल की पहचान';
+
+  @override
+  String leafRejectedWrongCropBody(String detectedCrop, String farmCrop) {
+    return 'यह पत्ती $farmCrop के बजाय $detectedCrop की लगती है। बिना सुझाव के फोटो सहेजा गया है। कृपया अपने $farmCrop खेत की पत्ती की फोटो लें।';
+  }
+
+  @override
   String get consentLocationTitle => 'स्थान अनुमति';
 
   @override

@@ -1,10 +1,13 @@
 """FastAPI dependency providers."""
 
+from functools import lru_cache
+
 from fastapi import HTTPException, status
 
 from app.config import get_settings
 from app.core.exceptions import MissingConfigurationError
 from app.db.firestore_repo import DatabaseRepository, FirestoreRepository
+from app.services.leaf_inference import LeafInferenceService
 from app.storage.image_store import ImageStorageInterface, LocalImageStore
 
 
@@ -28,6 +31,16 @@ def get_image_store() -> ImageStorageInterface:
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         detail=f"Unsupported image storage backend: {settings.image_storage_backend}",
     )
+
+
+@lru_cache
+def _cached_leaf_inference(model_dir: str) -> LeafInferenceService:
+    return LeafInferenceService(model_dir=model_dir)
+
+
+def get_leaf_inference_service() -> LeafInferenceService:
+    """Provide configured LeafInferenceService (returns 'Coming soon' if files absent)."""
+    return _cached_leaf_inference(get_settings().leaf_model_dir)
 
 
 def get_owned_farm_or_403(
