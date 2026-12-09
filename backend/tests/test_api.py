@@ -6,12 +6,16 @@ code raises explicit 503 errors whenever keys are missing.
 """
 
 from datetime import datetime, timedelta, timezone
+import logging
 from pathlib import Path
 from typing import Any, Optional
 import uuid
 
 from fastapi.testclient import TestClient
+import httpx
 import pytest
+
+from app.core.exceptions import SanitizingLogFilter, sanitize_error_message
 
 from app.auth.firebase_auth import (
     AuthenticatedDevice,
@@ -1016,7 +1020,8 @@ def test_merged_moisture_and_manual_ph_and_missing_ph_excluded(
     assert {m["key"] for m in first_res["missing"]} == {"soil_ph"}
     assert first_res["score"] == 100.0
 
-    # 2) Add an older valid manual pH reading (5 days ago) + newer ESP32 moisture reading
+    # 2) Pair device, add an older valid manual pH reading (5 days ago) + newer ESP32 moisture reading
+    repo.update_farm(farm_id, {"pairedDeviceId": "esp32-merge-1"})
     repo.readings[farm_id].clear()
     ph_time = datetime.now(timezone.utc) - timedelta(days=5)
     repo.add_reading(
@@ -1168,3 +1173,145 @@ def test_leaf_upload_accepts_magic_bytes_with_wrong_or_missing_content_type(
         files={"file": ("notes.txt", b"plain text not an image", "text/plain")},
     )
     assert bad_file.status_code == 415
+
+
+def test_weather_errors_never_leak_api_key_or_upstream_url(
+    test_context,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    client, repo, _, monkeypatch = test_context
+    sentinel_key = "SECRET_OWM_SENTINEL_987654"
+    monkeypatch.setenv("OPENWEATHER_API_KEY", sentinel_key)
+    get_settings.cache_clear()
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Nagpur Onion",
+            "crop": "onion",
+            "sowingDate": "2026-10-15",
+            "district": "Nagpur",
+            "latitude": 21.15,
+            "longitude": 79.09,
+        },
+    ).json()["farmId"]
+
+    repo.upsert_rule(
+        "onion__purple_blotch",
+        {
+            "crop": "onion",
+            "diseaseId": "purple_blotch",
+            "names": {"en": "Purple Blotch"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 21.0,
+                    "max": 30.0,
+                    "weight": 35.0,
+                }
+            ],
+        },
+    )
+
+    secret_url = (
+        f"https://api.openweathermap.org/data/2.5/weather"
+        f"?lat=21.15&lon=79.09&appid={sentinel_key}&units=metric"
+    )
+
+    def failing_http_status(self, lat: float, lon: float, api_key: str):
+        req = httpx.Request("GET", secret_url)
+        resp = httpx.Response(401, request=req)
+        raise httpx.HTTPStatusError(
+            f"Client error '401 Unauthorized' for url '{secret_url}'",
+            request=req,
+            response=resp,
+        )
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", failing_http_status)
+    caplog.set_level(logging.INFO)
+    httpx_logger = logging.getLogger("httpx")
+    assert httpx_logger.level >= logging.WARNING
+
+    # Direct SanitizingLogFilter redacts any accidental secret URL in logs
+    sanitized = sanitize_error_message(
+        f"GET {secret_url} failed with token=abc123"
+    )
+    assert sentinel_key not in sanitized
+    assert "api.openweathermap.org" not in sanitized
+    assert "token=abc123" not in sanitized
+
+    resp = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert resp.status_code == 201
+    err_text = resp.json()["weatherSnapshot"]["error"] or ""
+    assert "401" in err_text
+    assert sentinel_key not in err_text
+    assert "api.openweathermap.org" not in err_text
+    assert "appid=" not in err_text
+    assert sentinel_key not in resp.text
+    assert sentinel_key not in caplog.text
+    assert "api.openweathermap.org" not in caplog.text
+
+
+def test_unpaired_farm_ignores_esp32_and_shows_simulated_or_manual(
+    test_context,
+) -> None:
+    client, repo, _, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    def ok_owm(self, lat: float, lon: float, api_key: str):
+        return (
+            {"main": {"temp": 25.0, "humidity": 85.0}, "weather": [{"description": "clear"}]},
+            {"list": [{"main": {"temp": 24.0, "humidity": 88.0}}]},
+        )
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", ok_owm)
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "No-Sensor Onion Plot",
+            "crop": "onion",
+            "sowingDate": "2026-10-15",
+            "district": "Nashik",
+            "latitude": 19.99,
+            "longitude": 73.79,
+        },
+    ).json()["farmId"]
+    assert repo.get_farm(farm_id)["pairedDeviceId"] is None
+
+    # Orphaned/older esp32 reading alongside simulated reading
+    repo.add_reading(
+        farm_id,
+        {
+            "source": "esp32",
+            "deviceId": "esp32-old",
+            "soilMoisturePct": 99.0,
+            "soilPh": None,
+            "recordedAt": datetime.now(timezone.utc) - timedelta(minutes=1),
+        },
+    )
+    assert (
+        client.post(
+            f"/api/v1/farms/{farm_id}/readings/simulated",
+            json={"soilMoisturePct": 61.5},
+        ).status_code
+        == 201
+    )
+
+    latest = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
+    assert latest.status_code == 200
+    assert latest.json()["moisture"]["source"] == "simulated"
+    assert latest.json()["moisture"]["value"] == 61.5
+    assert latest.json()["moisture"]["source"] != "esp32"
+
+    # Even if ONLY an esp32 reading exists while unpaired, it must not show as active Sensor
+    repo.readings[farm_id] = [repo.readings[farm_id][0]]
+    latest_unpaired = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
+    assert latest_unpaired.json()["moisture"]["status"] == "unavailable"
+    assert latest_unpaired.json()["moisture"]["source"] is None

@@ -4,6 +4,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.core.exceptions import configure_safe_logging
 from app.db.firebase_app import is_emulator_mode, is_firebase_configured
 from app.models.schemas import HealthResponse
 from app.routers import admin, farms, leaf, risk, rules, sensors, users
@@ -11,6 +12,7 @@ from app.routers import admin, farms, leaf, risk, rules, sensors, users
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application instance."""
+    configure_safe_logging()
     settings = get_settings()
     app = FastAPI(
         title="CropGuard API",

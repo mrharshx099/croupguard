@@ -129,13 +129,14 @@ def get_latest_reading(
     repo: DatabaseRepository = Depends(get_db_repo),
 ) -> dict[str, Any]:
     """Return latest merged soil moisture (24h TTL) and soil pH (30d TTL) state."""
-    get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
+    farm = get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
     settings = get_settings()
     state = resolve_latest_soil_state(
         repo,
         farm_id,
         moisture_max_hours=settings.soil_max_stale_hours,
         ph_max_days=settings.soil_ph_max_stale_days,
+        allow_esp32=bool(farm.get("pairedDeviceId")),
     )
     latest = state["latestReading"]
     if latest is None:

@@ -10,6 +10,7 @@ from app.core.exceptions import (
     ExternalServiceError,
     MissingConfigurationError,
     WeatherCacheExpiredError,
+    sanitize_error_message,
 )
 from app.db.firestore_repo import DatabaseRepository
 
@@ -75,12 +76,13 @@ class WeatherService:
 
         try:
             current_raw, forecast_raw = self._fetch_from_owm(lat, lon, api_key)
-        except Exception as exc:
+        except httpx.HTTPStatusError as exc:
+            safe_reason = f"Weather API returned HTTP {exc.response.status_code}."
             if cached and cache_age is not None and cache_age > max_stale:
                 raise WeatherCacheExpiredError(
                     f"Cached weather is older than {settings.weather_max_stale_hours} hours "
-                    f"and live Weather API failed: {exc}"
-                ) from exc
+                    f"and live refresh failed ({safe_reason})."
+                ) from None
             if cached:
                 return {
                     **cached,
@@ -88,8 +90,40 @@ class WeatherService:
                     "stale": True,
                 }
             raise ExternalServiceError(
-                f"Failed to fetch weather from OpenWeatherMap: {exc}"
-            ) from exc
+                f"Failed to fetch weather ({safe_reason})."
+            ) from None
+        except httpx.TimeoutException:
+            safe_reason = "Weather API request timed out."
+            if cached and cache_age is not None and cache_age > max_stale:
+                raise WeatherCacheExpiredError(
+                    f"Cached weather is older than {settings.weather_max_stale_hours} hours "
+                    f"and live refresh failed ({safe_reason})."
+                ) from None
+            if cached:
+                return {
+                    **cached,
+                    "cached": True,
+                    "stale": True,
+                }
+            raise ExternalServiceError(
+                f"Failed to fetch weather ({safe_reason})."
+            ) from None
+        except Exception as exc:
+            safe_reason = sanitize_error_message(type(exc).__name__)
+            if cached and cache_age is not None and cache_age > max_stale:
+                raise WeatherCacheExpiredError(
+                    f"Cached weather is older than {settings.weather_max_stale_hours} hours "
+                    f"and live refresh failed ({safe_reason})."
+                ) from None
+            if cached:
+                return {
+                    **cached,
+                    "cached": True,
+                    "stale": True,
+                }
+            raise ExternalServiceError(
+                f"Failed to fetch weather ({safe_reason})."
+            ) from None
 
         payload = self._normalize_weather(lat, lon, current_raw, forecast_raw, now)
         ttl = timedelta(minutes=settings.weather_cache_ttl_minutes)

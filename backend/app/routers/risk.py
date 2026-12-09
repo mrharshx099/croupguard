@@ -121,6 +121,7 @@ def run_risk_assessment(
         farm_id,
         moisture_max_hours=settings.soil_max_stale_hours,
         ph_max_days=settings.soil_ph_max_stale_days,
+        allow_esp32=bool(farm.get("pairedDeviceId")),
     )
     moisture_snap = soil_state["moisture"]
     ph_snap = soil_state["ph"]

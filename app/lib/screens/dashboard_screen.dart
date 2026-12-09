@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/maharashtra_districts.dart';
+import '../core/utils/date_time_utils.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localized_risk_text.dart';
 import '../models/assessment_model.dart';
@@ -24,19 +25,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final Map<String, String> _pestSelections = {};
 
-  String _formatTimestamp(dynamic raw) {
-    if (raw == null) return '--';
-    final str = raw.toString();
-    final dt = DateTime.tryParse(str);
-    if (dt == null) return str;
-    final local = dt.toLocal();
-    final y = local.year.toString().padLeft(4, '0');
-    final m = local.month.toString().padLeft(2, '0');
-    final d = local.day.toString().padLeft(2, '0');
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    return '$y-$m-$d $hh:$mm';
-  }
+  String _formatTimestamp(dynamic raw) => formatIstTimestamp(raw);
 
   Widget _buildWeatherCard(BuildContext context, AssessmentModel assessment) {
     final l10n = AppLocalizations.of(context)!;
@@ -121,15 +110,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required String? legacySource,
     required dynamic legacyRecordedAt,
     required bool legacyExpired,
+    required bool hasPairedDevice,
   }) {
     if (fromReading != null && fromReading.hasAnyData) {
-      return fromReading;
+      if (hasPairedDevice || fromReading.source != 'esp32') {
+        return fromReading;
+      }
     }
     if (fromAssessmentMap is Map<String, dynamic>) {
       final parsed = SoilMetricSnapshot.fromJson(fromAssessmentMap);
-      if (parsed.hasAnyData) return parsed;
+      if (parsed.hasAnyData && (hasPairedDevice || parsed.source != 'esp32')) {
+        return parsed;
+      }
     }
-    if (legacyValue != null || legacyExpired) {
+    if ((legacyValue != null || legacyExpired) &&
+        (hasPairedDevice || legacySource != 'esp32')) {
       return SoilMetricSnapshot(
         value: legacyExpired ? null : (legacyValue as num?)?.toDouble(),
         source: legacySource,
@@ -194,10 +189,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildSoilCard(
     BuildContext context,
+    FarmModel farm,
     SensorReadingModel? reading,
     AssessmentModel? assessment,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final hasPairedDevice = (farm.pairedDeviceId ?? '').trim().isNotEmpty;
     final snap = assessment?.sensorSnapshot ?? const <String, dynamic>{};
     final snapExpired = snap['status']?.toString() == 'expired';
     final legacyExpired = snapExpired || (reading?.expired == true);
@@ -211,6 +208,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       legacySource: legacySource,
       legacyRecordedAt: legacyRecordedAt,
       legacyExpired: legacyExpired,
+      hasPairedDevice: hasPairedDevice,
     );
     final ph = _resolveMetricSnapshot(
       fromReading: reading?.ph,
@@ -219,6 +217,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       legacySource: legacySource,
       legacyRecordedAt: legacyRecordedAt,
       legacyExpired: legacyExpired,
+      hasPairedDevice: hasPairedDevice,
     );
 
     if (!moisture.hasAnyData && !ph.hasAnyData) {
@@ -478,7 +477,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildWeatherCard(context, state.latestAssessment!),
               const SizedBox(height: 8),
             ],
-            _buildSoilCard(context, state.latestReading, state.latestAssessment),
+            _buildSoilCard(
+              context,
+              farm,
+              state.latestReading,
+              state.latestAssessment,
+            ),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: state.isBusy ? null : () => _openPestAndAssessDialog(farm),

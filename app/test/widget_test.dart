@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cropguard_app/core/utils/date_time_utils.dart';
 import 'package:cropguard_app/core/utils/image_type_detector.dart';
 import 'package:cropguard_app/core/utils/validators.dart';
 import 'package:cropguard_app/l10n/app_localizations.dart';
@@ -216,6 +217,7 @@ MockClient _buildMockHttp({
           'district': 'Jalgaon',
           'latitude': 21.01,
           'longitude': 75.56,
+          'pairedDeviceId': 'esp32-1',
           'soilNpk': {'n': null, 'p': null, 'k': null},
         }
       ]);
@@ -680,6 +682,7 @@ void main() {
             'district': 'Jalgaon',
             'latitude': 21.01,
             'longitude': 75.56,
+            'pairedDeviceId': 'esp32-1',
             'soilNpk': {'n': null, 'p': null, 'k': null},
           }
         ]);
@@ -756,6 +759,7 @@ void main() {
             'district': 'Jalgaon',
             'latitude': 21.01,
             'longitude': 75.56,
+            'pairedDeviceId': 'esp32-1',
             'soilNpk': {'n': null, 'p': null, 'k': null},
           }
         ]);
@@ -896,5 +900,89 @@ void main() {
       ),
       throwsA(isA<ApiException>()),
     );
+  });
+
+  test('formatIstTimestamp converts UTC and naive UTC strings to IST (+05:30)', () {
+    expect(
+      formatIstTimestamp('2026-12-09T06:30:00Z'),
+      '2026-12-09 12:00 IST',
+    );
+    expect(
+      formatIstTimestamp('2026-12-09T06:30:00+00:00'),
+      '2026-12-09 12:00 IST',
+    );
+    expect(
+      formatIstTimestamp('2026-12-09T06:30:00'),
+      '2026-12-09 12:00 IST',
+    );
+    expect(formatIstTimestamp(null), '--');
+  });
+
+  testWidgets('Unpaired farm never shows Source: Sensor even if stale esp32 reading exists',
+      (WidgetTester tester) async {
+    final mockUnpaired = MockClient((req) async {
+      final path = req.url.path;
+      if (path.endsWith('/users/me/sync')) {
+        return _jsonResponse({'uid': 'farmer-1', 'role': 'farmer'});
+      }
+      if (path.endsWith('/farms')) {
+        return _jsonResponse([
+          {
+            'farmId': 'farm-1',
+            'ownerUid': 'farmer-1',
+            'name': 'Plot Unpaired',
+            'crop': 'onion',
+            'sowingDate': '2026-10-15',
+            'district': 'Nashik',
+            'latitude': 19.99,
+            'longitude': 73.79,
+            'pairedDeviceId': null,
+            'soilNpk': {'n': null, 'p': null, 'k': null},
+          }
+        ]);
+      }
+      if (path.endsWith('/readings/latest')) {
+        return _jsonResponse({
+          'moisture': {
+            'value': 62.0,
+            'source': 'esp32',
+            'recordedAt': '2026-12-09T06:30:00Z',
+            'ageMinutes': 1.0,
+            'status': 'valid',
+            'expired': false,
+          },
+          'ph': {
+            'value': 6.8,
+            'source': 'manual',
+            'recordedAt': '2026-12-09T06:30:00Z',
+            'ageMinutes': 1.0,
+            'status': 'valid',
+            'expired': false,
+          },
+          'reading': null,
+        });
+      }
+      if (path.endsWith('/alerts')) return _jsonResponse([]);
+      if (path.endsWith('/assessments')) return _jsonResponse([]);
+      return _jsonResponse({}, 404);
+    });
+
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(client: mockUnpaired),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      listenAuth: false,
+    );
+
+    await tester.pumpWidget(CropGuardApp(appState: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Google'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Source: Sensor'), findsNothing);
+    expect(find.text('pH: 6.8'), findsOneWidget);
+    expect(find.textContaining('Source: Manual'), findsOneWidget);
+    expect(find.textContaining('2026-12-09 12:00 IST'), findsOneWidget);
   });
 }

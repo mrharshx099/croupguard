@@ -73,11 +73,19 @@ def resolve_latest_soil_state(
     farm_id: str,
     moisture_max_hours: int,
     ph_max_days: int,
+    allow_esp32: bool = True,
     now: Optional[datetime] = None,
 ) -> dict[str, Any]:
-    """Merge the latest soil moisture (<=24h) and latest soil pH (<=30d) independently."""
+    """Merge the latest soil moisture (<=24h) and latest soil pH (<=30d) independently.
+
+    When `allow_esp32` is False (no device is currently paired to the farm),
+    any orphaned `esp32` readings are ignored so moisture uses only `manual` or
+    `simulated` readings.
+    """
     now_utc = now or datetime.now(timezone.utc)
     recent = repo.list_recent_readings(farm_id, limit=200)
+    if not allow_esp32:
+        recent = [r for r in recent if r.get("source") != "esp32"]
     epoch = datetime.min.replace(tzinfo=timezone.utc)
     ordered = sorted(
         recent,

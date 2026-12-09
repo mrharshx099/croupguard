@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/utils/date_time_utils.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localized_risk_text.dart';
 import '../state/app_state.dart';
@@ -56,7 +57,11 @@ class AlertsScreen extends StatelessWidget {
                 fontWeight: alert.read ? FontWeight.normal : FontWeight.bold,
               ),
             ),
-            subtitle: Text(l10n.sentLabel(alert.sentAt ?? '')),
+            subtitle: Text(
+              l10n.sentLabel(
+                alert.sentAt != null ? formatIstTimestamp(alert.sentAt) : '',
+              ),
+            ),
             trailing: alert.read
                 ? const Icon(Icons.done_all, color: Colors.green)
                 : TextButton(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/utils/date_time_utils.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localized_risk_text.dart';
 import '../state/app_state.dart';
@@ -67,7 +68,9 @@ class HistoryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      assessment.createdAt ?? '',
+                      assessment.createdAt != null
+                          ? formatIstTimestamp(assessment.createdAt)
+                          : '',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (assessment.leafImageId != null) ...[
