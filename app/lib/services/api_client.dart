@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+import '../core/utils/image_type_detector.dart';
 
 import '../models/alert_model.dart';
 import '../models/assessment_model.dart';
@@ -292,6 +295,15 @@ class CropGuardApiClient {
     required Uint8List bytes,
     required String filename,
   }) async {
+    final detected = detectImageTypeFromBytes(bytes);
+    if (detected == null) {
+      throw const ApiException(
+        415,
+        'Only JPEG and PNG leaf images are supported.',
+      );
+    }
+
+    final safeFilename = normalizeLeafFilename(filename, detected);
     final request = http.MultipartRequest(
       'POST',
       Uri.parse('$baseUrl/farms/$farmId/leaf-analyze'),
@@ -299,7 +311,12 @@ class CropGuardApiClient {
     request.headers['Authorization'] = 'Bearer $token';
     request.fields['crop'] = crop;
     request.files.add(
-      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: safeFilename,
+        contentType: MediaType.parse(detected.mimeType),
+      ),
     );
     final streamed = await _client.send(request).timeout(
           const Duration(seconds: 25),

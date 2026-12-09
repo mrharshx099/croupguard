@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cropguard_app/core/utils/image_type_detector.dart';
 import 'package:cropguard_app/core/utils/validators.dart';
 import 'package:cropguard_app/l10n/app_localizations.dart';
 import 'package:cropguard_app/l10n/localized_risk_text.dart';
@@ -379,7 +380,7 @@ void main() {
     await state.uploadLeafPhoto(
       farmId: 'farm-1',
       crop: 'cotton',
-      bytes: Uint8List.fromList([1, 2, 3, 4]),
+      bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]),
       filename: 'leaf.jpg',
     );
     await tester.pumpAndSettle();
@@ -817,5 +818,83 @@ void main() {
     await tester.pumpAndSettle();
     expect(sentPayloads.length, 1);
     expect(sentPayloads.first, {'soilPh': 6.7});
+  });
+
+  test('detectImageTypeFromBytes identifies PNG/JPEG and fixes multipart upload headers',
+      () async {
+    final realPng = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // PNG signature
+      0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, // IHDR chunk
+    ]);
+    final realJpeg = Uint8List.fromList([
+      0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46,
+    ]);
+    final invalidBytes = Uint8List.fromList([0x47, 0x49, 0x46, 0x38, 0x39]);
+
+    final pngType = detectImageTypeFromBytes(realPng);
+    expect(pngType, isNotNull);
+    expect(pngType!.mimeType, 'image/png');
+    expect(normalizeLeafFilename('', pngType), 'leaf.png');
+    expect(normalizeLeafFilename('web_blob_upload', pngType), 'web_blob_upload.png');
+    expect(normalizeLeafFilename('camera_frame.bin', pngType), 'camera_frame.png');
+
+    final jpgType = detectImageTypeFromBytes(realJpeg);
+    expect(jpgType, isNotNull);
+    expect(jpgType!.mimeType, 'image/jpeg');
+    expect(normalizeLeafFilename('blob_123', jpgType), 'blob_123.jpg');
+
+    expect(detectImageTypeFromBytes(invalidBytes), isNull);
+
+    final capturedParts = <String>[];
+    final mockUpload = MockClient((req) async {
+      capturedParts.add(latin1.decode(req.bodyBytes));
+      return _jsonResponse({
+        'imageId': 'leaf-magic-1',
+        'accepted': false,
+        'predictedLabel': null,
+        'confidence': 0.0,
+        'modelVersion': 'untrained',
+        'reason': 'ml_model_not_trained_yet',
+      }, 201);
+    });
+
+    final client = CropGuardApiClient(client: mockUpload);
+
+    // PNG bytes with empty extension (simulating Flutter web empty/wrong MIME pick)
+    await client.uploadLeafPhoto(
+      'http://localhost:8000/api/v1',
+      'tok',
+      'farm-1',
+      crop: 'cotton',
+      bytes: realPng,
+      filename: 'picked_web_blob',
+    );
+    expect(capturedParts.last, contains('content-type: image/png'));
+    expect(capturedParts.last, contains('filename="picked_web_blob.png"'));
+
+    // JPEG bytes with wrong extension
+    await client.uploadLeafPhoto(
+      'http://localhost:8000/api/v1',
+      'tok',
+      'farm-1',
+      crop: 'cotton',
+      bytes: realJpeg,
+      filename: 'image.bin',
+    );
+    expect(capturedParts.last, contains('content-type: image/jpeg'));
+    expect(capturedParts.last, contains('filename="image.jpg"'));
+
+    // Unsupported bytes rejected client-side cleanly
+    await expectLater(
+      client.uploadLeafPhoto(
+        'http://localhost:8000/api/v1',
+        'tok',
+        'farm-1',
+        crop: 'cotton',
+        bytes: invalidBytes,
+        filename: 'fake.png',
+      ),
+      throwsA(isA<ApiException>()),
+    );
   });
 }

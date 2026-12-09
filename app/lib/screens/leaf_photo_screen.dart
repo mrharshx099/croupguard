@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../core/utils/image_type_detector.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localized_risk_text.dart';
 import '../models/farm_model.dart';
@@ -46,15 +47,6 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
     return ok == true;
   }
 
-  bool _hasAllowedExtension(String filename) {
-    final dot = filename.lastIndexOf('.');
-    if (dot < 0 || dot == filename.length - 1) {
-      return true; // Let backend inspect MIME type when extension is absent
-    }
-    final ext = filename.substring(dot + 1).toLowerCase();
-    return {'jpg', 'jpeg', 'png'}.contains(ext);
-  }
-
   Future<void> _pickAndUpload(ImageSource source) async {
     final consented = await _askConsent();
     if (!consented) return;
@@ -66,8 +58,12 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
     );
     if (picked == null || !mounted) return;
 
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+
     final state = context.read<AppState>();
-    if (!_hasAllowedExtension(picked.name)) {
+    final detected = detectImageTypeFromBytes(bytes);
+    if (detected == null) {
       setState(() {
         _previewBytes = null;
         _uploadResult = null;
@@ -76,15 +72,13 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
       return;
     }
 
-    final bytes = await picked.readAsBytes();
-    if (!mounted) return;
     setState(() => _previewBytes = bytes);
 
     final res = await state.uploadLeafPhoto(
       farmId: widget.farm.farmId,
       crop: widget.farm.crop,
       bytes: bytes,
-      filename: picked.name,
+      filename: normalizeLeafFilename(picked.name, detected),
     );
     if (!mounted) return;
     setState(() => _uploadResult = res);

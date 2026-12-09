@@ -1,5 +1,6 @@
 """Leaf image upload and owner/admin-protected retrieval (no Firebase Storage)."""
 
+from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
@@ -15,10 +16,19 @@ from app.storage.image_store import ImageStorageInterface
 router = APIRouter(prefix="/farms", tags=["leaf-images"])
 
 ALLOWED_CONTENT_TYPES = {
-    "image/jpeg": "jpg",
-    "image/jpg": "jpg",
-    "image/png": "png",
+    "image/jpeg": ("image/jpeg", "jpg"),
+    "image/jpg": ("image/jpeg", "jpg"),
+    "image/png": ("image/png", "png"),
 }
+
+
+def detect_image_type_from_bytes(content: bytes) -> Optional[tuple[str, str]]:
+    """Detect PNG (89 50 4E 47) or JPEG (FF D8 FF) from magic header bytes."""
+    if content.startswith(b"\x89PNG"):
+        return ("image/png", "png")
+    if content.startswith(b"\xff\xd8\xff"):
+        return ("image/jpeg", "jpg")
+    return None
 
 
 @router.post(
@@ -38,13 +48,6 @@ async def upload_and_analyze_leaf(
     farm = get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
     settings = get_settings()
 
-    content_type = (file.content_type or "").lower()
-    if content_type not in ALLOWED_CONTENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Only JPEG and PNG leaf images are supported.",
-        )
-
     content = await file.read()
     if not content:
         raise HTTPException(
@@ -57,8 +60,20 @@ async def upload_and_analyze_leaf(
             detail=f"Image exceeds max size of {settings.max_leaf_image_bytes} bytes.",
         )
 
+    declared_type = (file.content_type or "").split(";")[0].strip().lower()
+    declared = ALLOWED_CONTENT_TYPES.get(declared_type)
+    detected = detect_image_type_from_bytes(content)
+
+    # Reject only when NEITHER magic bytes NOR declared Content-Type match JPEG/PNG.
+    if detected is None and declared is None:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Only JPEG and PNG leaf images are supported.",
+        )
+
+    resolved_content_type, ext = detected if detected is not None else declared  # type: ignore[misc]
+
     image_id = uuid.uuid4().hex[:16]
-    ext = ALLOWED_CONTENT_TYPES[content_type]
     storage_key = image_store.save(farm["ownerUid"], farm_id, image_id, content, ext)
 
     # Phase 6 will run trained CNN inference here. Never fake a diagnosis.
@@ -79,7 +94,7 @@ async def upload_and_analyze_leaf(
             "crop": crop,
             "storageBackend": image_store.backend_name,
             "storageKey": storage_key,
-            "contentType": content_type,
+            "contentType": resolved_content_type,
             "sizeBytes": len(content),
             "analysis": analysis,
         },

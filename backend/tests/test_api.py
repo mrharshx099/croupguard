@@ -1103,3 +1103,68 @@ def test_merged_moisture_and_manual_ph_and_missing_ph_excluded(
     res_ph_old = expired_ph_assess["results"][0]
     assert res_ph_old["available_weight"] == 80.0
     assert {m["key"] for m in res_ph_old["missing"]} == {"soil_ph"}
+
+
+def test_leaf_upload_accepts_magic_bytes_with_wrong_or_missing_content_type(
+    test_context,
+) -> None:
+    client, _, _, _ = test_context
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Pune Cotton",
+            "crop": "cotton",
+            "sowingDate": "2026-06-20",
+            "district": "Pune",
+            "latitude": 18.52,
+            "longitude": 73.86,
+        },
+    ).json()["farmId"]
+
+    png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDRfake-png-payload"
+    jpeg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIFfake-jpeg-payload"
+
+    # PNG with generic octet-stream (common when Content-Type is omitted)
+    up_octet = client.post(
+        f"/api/v1/farms/{farm_id}/leaf-analyze",
+        data={"crop": "cotton"},
+        files={"file": ("web_blob", png_bytes, "application/octet-stream")},
+    )
+    assert up_octet.status_code == 201
+    img_id_octet = up_octet.json()["imageId"]
+    fetch_png = client.get(f"/api/v1/farms/{farm_id}/leaf-images/{img_id_octet}")
+    assert fetch_png.status_code == 200
+    assert fetch_png.headers["content-type"].startswith("image/png")
+
+    # PNG with wrong declared Content-Type (text/plain) or empty content type
+    for bad_ct in ("", "text/plain"):
+        up_wrong = client.post(
+            f"/api/v1/farms/{farm_id}/leaf-analyze",
+            data={"crop": "cotton"},
+            files={"file": ("leaf.bin", png_bytes, bad_ct)},
+        )
+        assert up_wrong.status_code == 201
+        fetch = client.get(
+            f"/api/v1/farms/{farm_id}/leaf-images/{up_wrong.json()['imageId']}"
+        )
+        assert fetch.headers["content-type"].startswith("image/png")
+
+    # JPEG with octet-stream -> detected & stored as image/jpeg
+    up_jpg = client.post(
+        f"/api/v1/farms/{farm_id}/leaf-analyze",
+        data={"crop": "cotton"},
+        files={"file": ("photo", jpeg_bytes, "application/octet-stream")},
+    )
+    assert up_jpg.status_code == 201
+    fetch_jpg = client.get(
+        f"/api/v1/farms/{farm_id}/leaf-images/{up_jpg.json()['imageId']}"
+    )
+    assert fetch_jpg.headers["content-type"].startswith("image/jpeg")
+
+    # Non-image bytes with non-image content type -> still rejected 415
+    bad_file = client.post(
+        f"/api/v1/farms/{farm_id}/leaf-analyze",
+        data={"crop": "cotton"},
+        files={"file": ("notes.txt", b"plain text not an image", "text/plain")},
+    )
+    assert bad_file.status_code == 415
