@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import zipfile
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable, Sequence
@@ -37,9 +38,19 @@ from typing import Callable, Sequence
 import httpx
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageOps
 except ImportError:  # Local minimal venv may not have Pillow installed.
     Image = None
+    ImageOps = None
+
+BROWSER_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/126.0.0.0 Safari/537.36"
+    ),
+    "Accept": "*/*",
+}
 
 
 DEFAULT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024  # 2.0 GiB cap
@@ -67,6 +78,18 @@ TARGET_CLASSES: tuple[str, ...] = (
     "groundnut__late_leaf_spot",
     "groundnut__rust",
 )
+
+DEFAULT_NOT_SUPPORTED_DISEASES: tuple[str, ...] = (
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
+    "turmeric__rhizome_rot",
+)
+
+UNSUPPORTED_REASONS: dict[str, str] = {
+    "onion__purple_blotch": "too_few_images",
+    "onion__stemphylium_blight": "ambiguous_mixed_label",
+    "turmeric__rhizome_rot": "soil_borne_not_foliar",
+}
 
 NON_DIAGNOSTIC_NOTE = (
     "Automated visual screening suggestion only, not a confirmed diagnosis. "
@@ -98,18 +121,18 @@ MENDELEY_DATASETS: dict[str, DatasetSpec] = {
         title="COLD: Dataset of Chilli and Onion Plant Leaf Images",
         licence="CC BY 4.0",
     ),
-    "turmeric": DatasetSpec(
-        crop="turmeric",
-        dataset_id="jtttfbx342",
-        doi="10.17632/jtttfbx342.2",
-        title="Turmeric Plant Leaf Disease Dataset",
-        licence="CC BY 4.0",
-    ),
     "groundnut": DatasetSpec(
         crop="groundnut",
         dataset_id="22p2vcbxfk",
         doi="10.17632/22p2vcbxfk.3",
         title="Groundnut Leaf Dataset",
+        licence="CC BY 4.0",
+    ),
+    "turmeric": DatasetSpec(
+        crop="turmeric",
+        dataset_id="jtttfbx342",
+        doi="10.17632/jtttfbx342.2",
+        title="Turmeric Plant Leaf Disease Dataset",
         licence="CC BY 4.0",
     ),
 }
@@ -170,8 +193,8 @@ def _select_mendeley_files_for_crop(
             if filename == "Cotton_Original_Dataset.zip" or "cotton_original_dataset" in norm_name:
                 planned.append(PlannedDownload(crop, filename, filename, size, url))
         elif crop == "onion":
-            if filename == "resized_onion_raw.rar" or "resized_onion_raw" in norm_name:
-                planned.append(PlannedDownload(crop, filename, filename, size, url))
+            if filename == "onion dataset resized.rar" or "onion_dataset_resized" in norm_name:
+                planned.append(PlannedDownload(crop, filename, "onion dataset resized.rar", size, url))
         elif crop == "groundnut":
             if filename == "Groundnut_Leaf_dataset.zip" or "groundnut_leaf_dataset" in norm_name:
                 planned.append(PlannedDownload(crop, filename, filename, size, url))
@@ -210,7 +233,7 @@ def fetch_mendeley_entries(
         client = httpx.Client(
             timeout=30.0,
             follow_redirects=True,
-            headers={"User-Agent": "Mozilla/5.0 (CropGuard ML Prep)"},
+            headers={**BROWSER_HEADERS, "Referer": f"https://data.mendeley.com/datasets/{dataset_id}"},
         )
     try:
         resp = client.get(f"{MENDELEY_API_BASE}/{dataset_id}")
@@ -251,39 +274,81 @@ def plan_selective_downloads(
     return all_downloads, bytes_by_crop
 
 
+class MendeleyForbiddenError(RuntimeError):
+    """Raised when Mendeley returns HTTP 403 so caller can give the manual page URL."""
+
+
+def _download_single(item: PlannedDownload, raw_dir: Path, client: httpx.Client) -> Path:
+    dest = raw_dir / item.crop / item.relative_path
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and item.size_bytes > 0 and dest.stat().st_size == item.size_bytes:
+        return dest
+    if not item.download_url:
+        raise ValueError(f"Missing download_url for {item.crop}/{item.filename}")
+
+    dataset_id = MENDELEY_DATASETS[item.crop].dataset_id
+    headers = {**BROWSER_HEADERS, "Referer": f"https://data.mendeley.com/datasets/{dataset_id}"}
+    last_exc: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            with client.stream("GET", item.download_url, headers=headers) as resp:
+                if resp.status_code == 403:
+                    page_url = f"https://data.mendeley.com/datasets/{dataset_id}"
+                    raise MendeleyForbiddenError(
+                        f"HTTP 403 Forbidden for {item.crop}/{item.filename}. "
+                        f"Download manually from: {page_url}"
+                    )
+                resp.raise_for_status()
+                tmp_dest = dest.with_suffix(dest.suffix + ".part")
+                with tmp_dest.open("wb") as fh:
+                    for chunk in resp.iter_bytes(chunk_size=1024 * 256):
+                        fh.write(chunk)
+                tmp_dest.replace(dest)
+            return dest
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            last_exc = exc
+            if attempt < 3:
+                continue
+    assert last_exc is not None
+    raise last_exc
+
+
 def download_planned_files(
     planned: Sequence[PlannedDownload],
     raw_dir: Path,
     client: httpx.Client | None = None,
+    max_workers: int = 6,
 ) -> list[Path]:
-    """Download each planned file if not already saved with matching byte size."""
-    owns_client = client is None
-    if client is None:
-        client = httpx.Client(
+    """Download each planned file concurrently (unless an explicit single client is supplied)."""
+    if client is not None or max_workers <= 1 or len(planned) <= 1:
+        owns_client = client is None
+        active_client = client or httpx.Client(
             timeout=120.0,
             follow_redirects=True,
-            headers={"User-Agent": "Mozilla/5.0 (CropGuard ML Prep)"},
+            headers=BROWSER_HEADERS,
         )
-    saved_paths: list[Path] = []
-    try:
-        for item in planned:
-            dest = raw_dir / item.crop / item.relative_path
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if dest.exists() and item.size_bytes > 0 and dest.stat().st_size == item.size_bytes:
-                saved_paths.append(dest)
-                continue
-            if not item.download_url:
-                raise ValueError(f"Missing download_url for {item.crop}/{item.filename}")
-            with client.stream("GET", item.download_url) as resp:
-                resp.raise_for_status()
-                with dest.open("wb") as fh:
-                    for chunk in resp.iter_bytes(chunk_size=1024 * 256):
-                        fh.write(chunk)
-            saved_paths.append(dest)
-        return saved_paths
-    finally:
-        if owns_client:
-            client.close()
+        try:
+            return [_download_single(item, raw_dir, active_client) for item in planned]
+        finally:
+            if owns_client:
+                active_client.close()
+
+    results: list[Path | None] = [None] * len(planned)
+
+    def _worker(idx: int, item: PlannedDownload) -> tuple[int, Path]:
+        with httpx.Client(timeout=300.0, follow_redirects=True, headers=BROWSER_HEADERS) as worker_client:
+            return idx, _download_single(item, raw_dir, worker_client)
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(_worker, i, item) for i, item in enumerate(planned)]
+        done = 0
+        for fut in as_completed(futures):
+            idx, path = fut.result()
+            results[idx] = path
+            done += 1
+            if done % 25 == 0 or done == len(planned):
+                print(f"  Downloaded {done}/{len(planned)} files...", flush=True)
+    return [p for p in results if p is not None]
 
 
 def _extract_rar(archive_path: Path, target_dir: Path) -> None:
@@ -366,8 +431,9 @@ def classify_raw_folder(
     crop: str,
     folder_parts: Sequence[str],
     confirm_onion_leaf_blight: bool = False,
+    include_onion_purple_blotch: bool = False,
 ) -> str:
-    """Map raw subfolder segments to a CropGuard class, 'ood', 'ambiguous_leaf_blight_ood', or 'skip_*'."""
+    """Map raw subfolder segments to a CropGuard class, 'ood', '*_ood', or 'skip_*'."""
     if is_augmented_path(folder_parts):
         return "skip_augmented"
 
@@ -392,15 +458,22 @@ def classify_raw_folder(
         if "chilli" in joined or "chili" in joined:
             return "skip_other_crop"
         if any("purple" in tok for tok in tokens):
-            return "onion__purple_blotch"
-        if any("stemphylium" in tok for tok in tokens):
+            return "onion__purple_blotch" if include_onion_purple_blotch else "not_supported_ood"
+        has_stemphylium = any("stemphylium" in tok for tok in tokens)
+        has_colletotrichum = any(
+            ("colletotrichum" in tok or "collectrichum" in tok) for tok in tokens
+        )
+        # Mixed folder ('Stemphylium leaf blight and collectrichum leaf blight') or generic 'Leaf Blight'
+        # is ambiguous: hold in OOD unless manually confirmed with --confirm-onion-leaf-blight.
+        if has_stemphylium and not has_colletotrichum:
             return "onion__stemphylium_blight"
-        if any("colletotrichum" in tok for tok in tokens):
+        if has_colletotrichum and not has_stemphylium:
             return "ood"
-        if any("leaf_blight" in tok or tok == "blight" for tok in tokens):
+        if (has_stemphylium and has_colletotrichum) or any(
+            "leaf_blight" in tok or tok == "blight" for tok in tokens
+        ):
             if confirm_onion_leaf_blight:
                 return "onion__stemphylium_blight"
-            # Ambiguous 'Leaf Blight': DO NOT label stemphylium_blight; hold in OOD for rejection calibration.
             return "ambiguous_leaf_blight_ood"
         if any(tok == "healthy" or tok.startswith("healthy_") or tok.endswith("_healthy") for tok in tokens):
             return "onion__healthy"
@@ -470,6 +543,7 @@ def hamming_distance(hex_a: str, hex_b: str) -> int:
 def scan_extracted_dataset(
     extracted_dir: Path,
     confirm_onion_leaf_blight: bool = False,
+    include_onion_purple_blotch: bool = False,
     dhash_fn: Callable[[Path], str | None] | None = compute_dhash,
 ) -> tuple[list[ImageRecord], list[ImageRecord], dict[str, int]]:
     """Walk extracted crop folders and classify images into target vs OOD records."""
@@ -489,13 +563,19 @@ def scan_extracted_dataset(
                 crop,
                 rel_parts,
                 confirm_onion_leaf_blight=confirm_onion_leaf_blight,
+                include_onion_purple_blotch=include_onion_purple_blotch,
             )
             if mapped.startswith("skip_"):
                 skipped_counts[mapped] += 1
                 continue
 
-            if mapped == "ambiguous_leaf_blight_ood":
-                skipped_counts["ambiguous_onion_leaf_blight_routed_to_ood"] += 1
+            if mapped in {"ambiguous_leaf_blight_ood", "not_supported_ood"}:
+                key = (
+                    "ambiguous_onion_leaf_blight_routed_to_ood"
+                    if mapped == "ambiguous_leaf_blight_ood"
+                    else "not_supported_routed_to_ood"
+                )
+                skipped_counts[key] += 1
                 ood_records.append(
                     ImageRecord(
                         crop=crop,
@@ -632,16 +712,18 @@ def build_labels_payload(
     active_classes: Sequence[str],
     confirm_onion_leaf_blight: bool = False,
 ) -> dict:
-    """Build dynamic labels.json structure adapting to 11 vs 12 active classes."""
+    """Build dynamic labels.json structure adapting to active vs not-supported classes."""
     ordered = [c for c in TARGET_CLASSES if c in set(active_classes)]
     stemphylium_present = "onion__stemphylium_blight" in ordered
+    not_supported = [c for c in DEFAULT_NOT_SUPPORTED_DISEASES if c not in ordered]
     return {
         "numClasses": len(ordered),
         "classes": ordered,
+        "notSupported": not_supported,
+        "unsupportedReasons": {c: UNSUPPORTED_REASONS[c] for c in not_supported if c in UNSUPPORTED_REASONS},
         "stemphyliumActive": stemphylium_present,
         "stemphyliumConfirmedManually": bool(confirm_onion_leaf_blight and stemphylium_present),
-        "excludedClasses": ["turmeric__rhizome_rot"]
-        + ([] if stemphylium_present else ["onion__stemphylium_blight"]),
+        "excludedClasses": not_supported,
     }
 
 
@@ -700,6 +782,8 @@ def write_manifests(
     class_counts_report = {
         "numActiveClasses": labels_payload["numClasses"],
         "activeClasses": labels_payload["classes"],
+        "notSupported": labels_payload["notSupported"],
+        "unsupportedReasons": labels_payload["unsupportedReasons"],
         "stemphyliumActive": labels_payload["stemphyliumActive"],
         "deduplication": dedup_stats,
         "skipped": skipped_counts,
@@ -810,9 +894,14 @@ def _cmd_download_onion_sample(args: argparse.Namespace) -> int:
 
 
 def _cmd_download(args: argparse.Namespace) -> int:
+    selected_crops = (
+        [c.strip().lower() for c in args.crops.split(",") if c.strip()]
+        if getattr(args, "crops", "")
+        else list(MENDELEY_DATASETS.keys())
+    )
     entries_by_crop = {
-        crop: fetch_mendeley_entries(spec.dataset_id)
-        for crop, spec in MENDELEY_DATASETS.items()
+        crop: fetch_mendeley_entries(MENDELEY_DATASETS[crop].dataset_id)
+        for crop in selected_crops
     }
     planned, bytes_by_crop = plan_selective_downloads(
         entries_by_crop,
@@ -821,11 +910,12 @@ def _cmd_download(args: argparse.Namespace) -> int:
     )
     print(
         f"Downloading {len(planned)} items totaling "
-        f"{sum(bytes_by_crop.values()) / (1024 ** 3):.3f} GiB into {args.raw_dir}..."
+        f"{sum(bytes_by_crop.values()) / (1024 ** 3):.3f} GiB into {args.raw_dir}...",
+        flush=True,
     )
     download_planned_files(planned, Path(args.raw_dir))
-    extract_archives(Path(args.raw_dir), Path(args.extracted_dir))
-    print("Download and extraction finished.")
+    extract_archives(Path(args.raw_dir), Path(args.extracted_dir), crops=selected_crops)
+    print("Download and extraction finished.", flush=True)
     return 0
 
 
@@ -833,6 +923,7 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     targets, oods, skipped = scan_extracted_dataset(
         Path(args.extracted_dir),
         confirm_onion_leaf_blight=args.confirm_onion_leaf_blight,
+        include_onion_purple_blotch=args.include_onion_purple_blotch,
     )
     deduped, dedup_stats = deduplicate_records(
         targets,
@@ -849,6 +940,123 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     )
     print(json.dumps({k: str(v) for k, v in outputs.items()}, indent=2))
     print(Path(outputs["class_counts"]).read_text(encoding="utf-8"))
+    if args.package_zip:
+        pkg = package_prepared_dataset(
+            Path(args.output_dir),
+            Path(args.package_zip),
+            short_side=args.short_side,
+        )
+        print(f"Packaged bundle: {pkg} ({pkg.stat().st_size / 1e6:.2f} MB)")
+    return 0
+
+
+def resize_short_side_to_jpeg(
+    src_path: Path,
+    dest_path: Path,
+    short_side: int = 256,
+    quality: int = 90,
+) -> None:
+    """Resize image so its shorter edge is `short_side` pixels and save compact JPEG."""
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    if Image is None:
+        shutil.copy2(src_path, dest_path)
+        return
+    with Image.open(src_path) as raw:
+        img = ImageOps.exif_transpose(raw) if ImageOps is not None else raw
+        img = img.convert("RGB")
+        w, h = img.size
+        if min(w, h) > 0:
+            scale = short_side / min(w, h)
+            new_w = max(short_side, round(w * scale))
+            new_h = max(short_side, round(h * scale))
+            if (new_w, new_h) != (w, h):
+                img = img.resize((new_w, new_h), Image.Resampling.BILINEAR)
+        img.save(dest_path, format="JPEG", quality=quality, optimize=True)
+
+
+def package_prepared_dataset(
+    prepared_dir: Path,
+    output_zip: Path,
+    short_side: int = 256,
+    quality: int = 90,
+) -> Path:
+    """Resize prepared images (short side=256px) and package manifests into ml_prepared.zip."""
+    manifest_src = prepared_dir / "manifest.csv"
+    ood_src = prepared_dir / "ood_manifest.csv"
+    counts_src = prepared_dir / "class_counts.json"
+    labels_src = prepared_dir / "labels.json"
+
+    for req in (manifest_src, ood_src, counts_src, labels_src):
+        if not req.is_file():
+            raise FileNotFoundError(f"Missing prepared artifact: {req}")
+
+    with manifest_src.open("r", encoding="utf-8") as fh:
+        manifest_rows = list(csv.DictReader(fh))
+    with ood_src.open("r", encoding="utf-8") as fh:
+        ood_rows = list(csv.DictReader(fh))
+
+    stage_dir = prepared_dir / "_bundle_stage"
+    if stage_dir.exists():
+        shutil.rmtree(stage_dir)
+    stage_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        rewritten_manifest: list[dict[str, str]] = []
+        for idx, row in enumerate(manifest_rows):
+            src = Path(row["source_path"])
+            safe_stem = normalize_token(src.stem)[:40] or "img"
+            rel_img = f"images/{row['split']}/{row['label']}/{idx:05d}_{safe_stem}.jpg"
+            resize_short_side_to_jpeg(src, stage_dir / rel_img, short_side=short_side, quality=quality)
+            rewritten_manifest.append({**row, "source_path": rel_img})
+
+        rewritten_ood: list[dict[str, str]] = []
+        for idx, row in enumerate(ood_rows):
+            src = Path(row["source_path"])
+            safe_stem = normalize_token(src.stem)[:40] or "ood"
+            rel_img = f"images/ood/{row['crop']}/{idx:05d}_{safe_stem}.jpg"
+            resize_short_side_to_jpeg(src, stage_dir / rel_img, short_side=short_side, quality=quality)
+            rewritten_ood.append({**row, "source_path": rel_img})
+
+        with (stage_dir / "manifest.csv").open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(
+                fh,
+                fieldnames=["split", "crop", "label", "source_path", "md5", "dhash", "folder_hint"],
+            )
+            writer.writeheader()
+            writer.writerows(rewritten_manifest)
+
+        with (stage_dir / "ood_manifest.csv").open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(
+                fh,
+                fieldnames=["crop", "label", "source_path", "md5", "dhash", "folder_hint"],
+            )
+            writer.writeheader()
+            writer.writerows(rewritten_ood)
+
+        shutil.copy2(counts_src, stage_dir / "class_counts.json")
+        shutil.copy2(labels_src, stage_dir / "labels.json")
+
+        output_zip.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(output_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for item in sorted(stage_dir.rglob("*")):
+                if item.is_file():
+                    zf.write(item, item.relative_to(stage_dir))
+    finally:
+        if stage_dir.exists():
+            shutil.rmtree(stage_dir)
+
+    return output_zip
+
+
+def _cmd_package(args: argparse.Namespace) -> int:
+    zip_path = package_prepared_dataset(
+        Path(args.prepared_dir),
+        Path(args.output_zip),
+        short_side=args.short_side,
+        quality=args.quality,
+    )
+    size_mb = zip_path.stat().st_size / 1e6
+    print(f"Created {zip_path} ({size_mb:.2f} MB)")
     return 0
 
 
@@ -871,6 +1079,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_dl.add_argument("--extracted-dir", default="ml/data/extracted")
     p_dl.add_argument("--max-total-gib", type=float, default=2.0)
     p_dl.add_argument("--include-full-turmeric", action="store_true")
+    p_dl.add_argument("--crops", default="")
     p_dl.set_defaults(func=_cmd_download)
 
     p_prep = sub.add_parser("prepare", help="MD5 + dHash deduplicate and split 70/15/15")
@@ -883,7 +1092,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Map ambiguous Onion Leaf Blight folder to onion__stemphylium_blight after viewing samples.",
     )
+    p_prep.add_argument(
+        "--include-onion-purple-blotch",
+        action="store_true",
+        help="Include onion__purple_blotch instead of marking it not supported (needs more samples).",
+    )
+    p_prep.add_argument(
+        "--package-zip",
+        default="",
+        help="Optional path to write resized ml_prepared.zip bundle.",
+    )
+    p_prep.add_argument("--short-side", type=int, default=256)
     p_prep.set_defaults(func=_cmd_prepare)
+
+    p_pkg = sub.add_parser("package", help="Resize prepared images and bundle ml_prepared.zip")
+    p_pkg.add_argument("--prepared-dir", default="ml/data/prepared")
+    p_pkg.add_argument("--output-zip", default="ml/data/ml_prepared.zip")
+    p_pkg.add_argument("--short-side", type=int, default=256)
+    p_pkg.add_argument("--quality", type=int, default=90)
+    p_pkg.set_defaults(func=_cmd_package)
     return parser
 
 

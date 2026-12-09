@@ -628,6 +628,24 @@ abstract class AppLocalizations {
   /// **'This leaf looks like {detectedCrop}, not {farmCrop}. The photo was saved without a prediction. Please capture a leaf from your {farmCrop} farm.'**
   String leafRejectedWrongCropBody(String detectedCrop, String farmCrop);
 
+  /// No description provided for @leafUnsupportedDiseasesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diseases Not Supported by Leaf AI'**
+  String get leafUnsupportedDiseasesTitle;
+
+  /// No description provided for @leafUnsupportedOnionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple Blotch and Stemphylium Blight are currently not supported for leaf photo AI detection (please rely on weather/soil risk checks).'**
+  String get leafUnsupportedOnionNote;
+
+  /// No description provided for @leafUnsupportedTurmericNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhizome Rot is not supported by leaf photo AI (root/rhizome disease; checked via farm rules). Leaf Blotch is supported.'**
+  String get leafUnsupportedTurmericNote;
+
   /// No description provided for @consentLocationTitle.
   ///
   /// In en, this message translates to:

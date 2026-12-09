@@ -293,6 +293,18 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
+  String get leafUnsupportedDiseasesTitle =>
+      'पानाच्या AI द्वारे समर्थित नसलेले रोग';
+
+  @override
+  String get leafUnsupportedOnionNote =>
+      'जांभळा करपा आणि स्टेम्फिलियम करपा सध्या पानाच्या फोटो AI साठी समर्थित नाहीत (कृपया हवामान/माती जोखीम तपासणी वापरा).';
+
+  @override
+  String get leafUnsupportedTurmericNote =>
+      'कंदकुज (रायझोम रॉट) पानाच्या फोटो AI द्वारे समर्थित नाही (मुळाचा रोग; शेत नियमांनी तपासला जातो). पानांवरील करपा समर्थित आहे.';
+
+  @override
   String get consentLocationTitle => 'ठिकाण परवानगी';
 
   @override

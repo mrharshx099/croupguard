@@ -115,6 +115,9 @@
       "farmCrop": { "type": "String" }
     }
   },
+  "leafUnsupportedDiseasesTitle": "Diseases Not Supported by Leaf AI",
+  "leafUnsupportedOnionNote": "Purple Blotch and Stemphylium Blight are currently not supported for leaf photo AI detection (please rely on weather/soil risk checks).",
+  "leafUnsupportedTurmericNote": "Rhizome Rot is not supported by leaf photo AI (root/rhizome disease; checked via farm rules). Leaf Blotch is supported.",
   "consentLocationTitle": "Location Permission",
   "consentLocationBody": "CropGuard uses your farm location only to fetch local weather forecasts from OpenWeatherMap. You can choose a Maharashtra district manually instead.",
   "consentCameraTitle": "Camera & Photo Permission",

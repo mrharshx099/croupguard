@@ -1101,6 +1101,8 @@ void main() {
     }, 'en');
     expect(find.text('Coming soon'), findsOneWidget);
     expect(find.textContaining('AI leaf analysis: Coming soon'), findsOneWidget);
+    expect(find.text('Diseases Not Supported by Leaf AI'), findsOneWidget);
+    expect(find.textContaining('Purple Blotch and Stemphylium Blight'), findsOneWidget);
 
     // 2. Accepted prediction in EN, MR, HI
     final acceptedResp = {

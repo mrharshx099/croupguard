@@ -12,6 +12,11 @@ from typing import Any, Protocol, Sequence
 
 DEFAULT_MEAN = (0.485, 0.456, 0.406)
 DEFAULT_STD = (0.229, 0.224, 0.225)
+DEFAULT_NOT_SUPPORTED_DISEASES = (
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
+    "turmeric__rhizome_rot",
+)
 NON_DIAGNOSTIC_NOTE = (
     "Automated visual screening suggestion only, not a confirmed diagnosis. "
     "Consult an agriculture officer before spraying."
@@ -149,6 +154,7 @@ class OnnxLeafModelRunner:
 
     model_path: Path
     classes: tuple[str, ...]
+    not_supported: tuple[str, ...]
     temperature: float
     confidence_threshold: float
     crop_match_min_sum: float
@@ -167,6 +173,12 @@ class OnnxLeafModelRunner:
 
         raw_classes = labels_data["classes"] if isinstance(labels_data, dict) else labels_data
         classes = tuple(str(c) for c in raw_classes)
+        not_supported_raw = (
+            labels_data.get("notSupported", list(DEFAULT_NOT_SUPPORTED_DISEASES))
+            if isinstance(labels_data, dict)
+            else list(DEFAULT_NOT_SUPPORTED_DISEASES)
+        )
+        not_supported = tuple(str(c) for c in not_supported_raw)
         mean_raw = cal_data.get("mean", list(DEFAULT_MEAN))
         std_raw = cal_data.get("std", list(DEFAULT_STD))
 
@@ -178,6 +190,7 @@ class OnnxLeafModelRunner:
         return cls(
             model_path=onnx_path,
             classes=classes,
+            not_supported=not_supported,
             temperature=float(cal_data.get("temperature", 1.0)),
             confidence_threshold=float(cal_data.get("confidenceThreshold", 0.70)),
             crop_match_min_sum=float(cal_data.get("cropMatchMinSum", 0.50)),
@@ -229,6 +242,7 @@ class LeafInferenceService:
             "modelVersion": "untrained",
             "reason": "ml_model_not_trained_yet",
             "note": None,
+            "notSupportedDiseases": list(DEFAULT_NOT_SUPPORTED_DISEASES),
         }
 
     def _resolve_runner(self) -> LeafModelRunner | None:
@@ -254,7 +268,7 @@ class LeafInferenceService:
             return self.unavailable_result()
 
         logits = runner.predict_logits(image_bytes)
-        return interpret_prediction(
+        res = interpret_prediction(
             logits=logits,
             classes=runner.classes,
             expected_crop=expected_crop,
@@ -264,3 +278,7 @@ class LeafInferenceService:
             model_version=runner.model_version,
             note=runner.note,
         )
+        res["notSupportedDiseases"] = list(
+            getattr(runner, "not_supported", DEFAULT_NOT_SUPPORTED_DISEASES)
+        )
+        return res

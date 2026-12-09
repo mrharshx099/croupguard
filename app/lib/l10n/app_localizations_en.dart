@@ -294,6 +294,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get leafUnsupportedDiseasesTitle =>
+      'Diseases Not Supported by Leaf AI';
+
+  @override
+  String get leafUnsupportedOnionNote =>
+      'Purple Blotch and Stemphylium Blight are currently not supported for leaf photo AI detection (please rely on weather/soil risk checks).';
+
+  @override
+  String get leafUnsupportedTurmericNote =>
+      'Rhizome Rot is not supported by leaf photo AI (root/rhizome disease; checked via farm rules). Leaf Blotch is supported.';
+
+  @override
   String get consentLocationTitle => 'Location Permission';
 
   @override

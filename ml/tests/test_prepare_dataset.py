@@ -25,6 +25,7 @@ from ml.prepare_dataset import (  # noqa: E402
     evaluate_inference_decision,
     hamming_distance,
     inspect_onion_folders,
+    package_prepared_dataset,
     plan_selective_downloads,
     scan_extracted_dataset,
     stratified_split,
@@ -39,6 +40,7 @@ def _fake_mendeley_entries():
             {"filename": "Cotton_Augmented_Dataset.zip", "size": 360_519_285, "download_url": "https://example.test/cotton_aug.zip"},
         ],
         "onion": [
+            {"filename": "onion dataset resized.rar", "size": 16_346_221, "download_url": "https://example.test/onion_cls.rar"},
             {"filename": "resized_onion_raw.rar", "size": 62_578_465, "download_url": "https://example.test/onion_raw.rar"},
             {"filename": "augment.rar", "size": 35_855_101, "download_url": "https://example.test/onion_aug.rar"},
         ],
@@ -63,7 +65,7 @@ def test_selective_download_plan_stays_under_2gib_and_blocks_full_turmeric():
     filenames = {item.filename for item in planned}
     assert filenames == {
         "Cotton_Original_Dataset.zip",
-        "resized_onion_raw.rar",
+        "onion dataset resized.rar",
         "Groundnut_Leaf_dataset.zip",
         "blotch_(1).jpg",
         "healthy_(1).jpg",
@@ -80,11 +82,15 @@ def test_folder_classification_and_onion_stemphylium_fallback():
     assert classify_raw_folder("cotton", ("Augmented", "Healthy")) == "skip_augmented"
     assert classify_raw_folder("cotton", ("Original", "Fusarium Wilt")) == "ood"
 
-    # Explicit Stemphylium folder works without manual flag; ambiguous Leaf Blight routes to OOD unless confirmed
+    # Explicit Stemphylium folder works without manual flag; ambiguous Leaf Blight & mixed Stemphylium+Collectrichum route to OOD unless confirmed
     assert classify_raw_folder("onion", ("Stemphylium Blight",), confirm_onion_leaf_blight=False) == "onion__stemphylium_blight"
     assert classify_raw_folder("onion", ("Leaf Blight",), confirm_onion_leaf_blight=False) == "ambiguous_leaf_blight_ood"
+    assert classify_raw_folder("onion", ("Stemphylium leaf blight and collectrichum leaf blight",), confirm_onion_leaf_blight=False) == "ambiguous_leaf_blight_ood"
+    assert classify_raw_folder("onion", ("Stemphylium leaf blight and collectrichum leaf blight",), confirm_onion_leaf_blight=True) == "onion__stemphylium_blight"
     assert classify_raw_folder("onion", ("Leaf Blight",), confirm_onion_leaf_blight=True) == "onion__stemphylium_blight"
     assert classify_raw_folder("onion", ("Colletotrichum",)) == "ood"
+    assert classify_raw_folder("onion", ("Purple Blotch",)) == "not_supported_ood"
+    assert classify_raw_folder("onion", ("Purple Blotch",), include_onion_purple_blotch=True) == "onion__purple_blotch"
     assert classify_raw_folder("onion", ("Chilli Healthy",)) == "skip_other_crop"
 
     assert classify_raw_folder("turmeric", ("blotch",)) == "turmeric__leaf_blotch"
@@ -142,6 +148,7 @@ def test_md5_dedup_ambiguous_leaf_blight_to_ood_and_dynamic_labels(tmp_path: Pat
     targets, oods, skipped = scan_extracted_dataset(
         extracted,
         confirm_onion_leaf_blight=False,
+        include_onion_purple_blotch=True,
         dhash_fn=deterministic_dhash,
     )
     assert skipped["skip_augmented"] == 1
@@ -173,6 +180,7 @@ def test_md5_dedup_ambiguous_leaf_blight_to_ood_and_dynamic_labels(tmp_path: Pat
     targets_b, oods_b, _ = scan_extracted_dataset(
         extracted,
         confirm_onion_leaf_blight=True,
+        include_onion_purple_blotch=True,
         dhash_fn=deterministic_dhash,
     )
     deduped_b, stats_b = deduplicate_records(targets_b, dhash_max_distance=4)
@@ -190,7 +198,77 @@ def test_md5_dedup_ambiguous_leaf_blight_to_ood_and_dynamic_labels(tmp_path: Pat
     assert labels_b["stemphyliumActive"] is True
 
 
-def test_dynamic_labels_11_vs_12():
+def test_package_prepared_dataset_resizes_to_256_and_bundles_zip(tmp_path: Path):
+    from PIL import Image, ImageDraw
+    import zipfile as _zipfile
+
+    def _draw_unique(w: int, h: int, seed_idx: int) -> Image.Image:
+        im = Image.new("RGB", (w, h), color=(40, 120, 40))
+        draw = ImageDraw.Draw(im)
+        for stripe in range(1, seed_idx + 2):
+            x = (stripe * 47 + seed_idx * 19) % (w - 20)
+            y = (stripe * 31 + seed_idx * 17) % (h - 20)
+            draw.rectangle([x, y, x + 18, y + 18], fill=(220, stripe * 25 % 255, 60))
+        return im
+
+    extracted = tmp_path / "extracted"
+    for i in range(6):
+        img = _draw_unique(600, 400, i)
+        p = extracted / "onion" / "Purple Blotch" / f"pb_{i}.jpg"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        img.save(p, format="JPEG")
+
+        img_h = _draw_unique(400, 500, i + 20)
+        ph = extracted / "onion" / "Healthy" / f"oh_{i}.jpg"
+        ph.parent.mkdir(parents=True, exist_ok=True)
+        img_h.save(ph, format="JPEG")
+
+    ood_img = Image.new("RGB", (400, 400), color=(120, 20, 20))
+    po = extracted / "onion" / "Leaf Blight" / "lb_0.jpg"
+    po.parent.mkdir(parents=True, exist_ok=True)
+    ood_img.save(po, format="JPEG")
+
+    targets, oods, skipped = scan_extracted_dataset(
+        extracted,
+        confirm_onion_leaf_blight=False,
+        include_onion_purple_blotch=True,
+    )
+    deduped, stats = deduplicate_records(targets, dhash_max_distance=0)
+    splits = stratified_split(deduped, seed=42)
+    prepared_dir = tmp_path / "prepared"
+    write_manifests(splits, oods, prepared_dir, dedup_stats=stats, skipped_counts=skipped)
+
+    zip_path = package_prepared_dataset(prepared_dir, tmp_path / "ml_prepared.zip", short_side=256)
+    assert zip_path.is_file()
+
+    with _zipfile.ZipFile(zip_path, "r") as zf:
+        names = set(zf.namelist())
+        assert {"manifest.csv", "ood_manifest.csv", "labels.json", "class_counts.json"} <= names
+        with zf.open("manifest.csv") as fh:
+            rows = list(csv.DictReader(line.decode("utf-8") for line in fh))
+        assert len(rows) == 12
+        for row in rows:
+            assert row["source_path"].startswith("images/")
+            assert row["source_path"] in names
+            with zf.open(row["source_path"]) as img_fh:
+                with Image.open(img_fh) as out_img:
+                    assert min(out_img.size) == 256
+
+
+def test_dynamic_labels_10_vs_11_vs_12():
+    ten = [
+        c
+        for c in TARGET_CLASSES
+        if c not in {"onion__purple_blotch", "onion__stemphylium_blight"}
+    ]
+    payload_10 = build_labels_payload(ten, confirm_onion_leaf_blight=False)
+    assert payload_10["numClasses"] == 10
+    assert payload_10["notSupported"] == [
+        "onion__purple_blotch",
+        "onion__stemphylium_blight",
+        "turmeric__rhizome_rot",
+    ]
+
     eleven = [c for c in TARGET_CLASSES if c != "onion__stemphylium_blight"]
     payload_11 = build_labels_payload(eleven, confirm_onion_leaf_blight=False)
     assert payload_11["numClasses"] == 11
@@ -233,7 +311,10 @@ def test_train_colab_notebook_is_valid_mobilenetv3_only():
 
     assert "mobilenet_v3_large" in raw_text
     assert "label_smoothing=0.1" in raw_text
+    assert "ml_prepared.zip" in raw_text
     assert "cropguard_leaf_model" in raw_text
+    assert "data.mendeley.com" not in raw_text
+    assert "active class count is 0" in raw_text
     assert "drive.mount" not in raw_text
     assert "efficientnet" not in raw_text
     assert nb["nbformat"] == 4

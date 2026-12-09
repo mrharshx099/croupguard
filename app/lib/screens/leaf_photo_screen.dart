@@ -258,6 +258,11 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
     final result = _uploadResult ?? state.attachedLeafAnalysis;
     final showComingSoonChip =
         result == null || result['reason'] == 'ml_model_not_trained_yet';
+    final unsupportedNote = widget.farm.crop == 'onion'
+        ? l10n.leafUnsupportedOnionNote
+        : widget.farm.crop == 'turmeric'
+            ? l10n.leafUnsupportedTurmericNote
+            : null;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.leafPhotoTitle)),
@@ -270,6 +275,41 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
               child: Chip(
                 avatar: const Icon(Icons.schedule, size: 18),
                 label: Text(l10n.comingSoonLabel),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (unsupportedNote != null) ...[
+            Card(
+              color: Colors.blueGrey.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.blueGrey.shade700),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.leafUnsupportedDiseasesTitle,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.blueGrey.shade900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            unsupportedNote,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

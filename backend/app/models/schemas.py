@@ -145,5 +145,8 @@ class LeafAnalysisResponse(BaseModel):
     model_version: str = Field(alias="modelVersion")
     reason: Optional[str] = None
     note: Optional[str] = None
+    not_supported_diseases: list[str] = Field(
+        default_factory=list, alias="notSupportedDiseases"
+    )
 
     model_config = {"populate_by_name": True}

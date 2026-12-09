@@ -116,6 +116,11 @@ def test_leaf_analyze_returns_coming_soon_when_model_files_missing(tmp_path: Pat
         assert body["reason"] == "ml_model_not_trained_yet"
         assert body["modelVersion"] == "untrained"
         assert body["predictedLabel"] is None
+        assert set(body["notSupportedDiseases"]) == {
+            "onion__purple_blotch",
+            "onion__stemphylium_blight",
+            "turmeric__rhizome_rot",
+        }
     finally:
         app.dependency_overrides.clear()
 

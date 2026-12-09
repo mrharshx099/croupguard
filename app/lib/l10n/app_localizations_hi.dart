@@ -294,6 +294,18 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get leafUnsupportedDiseasesTitle =>
+      'पत्ती AI द्वारा समर्थित नहीं होने वाले रोग';
+
+  @override
+  String get leafUnsupportedOnionNote =>
+      'बैंगनी धब्बा और स्टेम्फीलियम झुलसा अभी पत्ती फोटो AI पहचान के लिए समर्थित नहीं हैं (कृपया मौसम/मिट्टी जोखिम जांच का उपयोग करें)।';
+
+  @override
+  String get leafUnsupportedTurmericNote =>
+      'प्रकंद सड़न (राइज़ोम रॉट) पत्ती फोटो AI द्वारा समर्थित नहीं है (जड़ का रोग; खेत नियमों से जांचा जाता है)। पत्ती धब्बा समर्थित है।';
+
+  @override
   String get consentLocationTitle => 'स्थान अनुमति';
 
   @override
