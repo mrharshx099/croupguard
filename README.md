@@ -344,3 +344,12 @@ A capacitive soil moisture probe works reliably at `3.3V` on ESP32 ADC1 (`GPIO 3
 
 ### Q4. Why use `GPIO 34` instead of other analog pins on the ESP32?
 On ESP32 boards, `ADC2` pins share hardware resources with the Wi-Fi driver and fail when Wi-Fi is active. `GPIO 34` belongs to `ADC1` (`ADC1_CH6`), which reads analog voltages reliably alongside continuous Wi-Fi HTTP communication.
+
+## Limitations and future work
+- Disease rules and preventive actions are demo data (verified: false) pending
+  agronomy validation; the app shows "Demo data, not farming advice".
+- High-risk push alerts (FCM) are intentionally disabled until rules are verified.
+- Live ESP32 hardware testing, real-device Android/FCM/TTS testing and cloud
+  deployment are planned as future work.
+- 24-hour rainfall is a real Open-Meteo sum; missing data is treated as missing,
+  never as zero.
