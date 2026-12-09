@@ -45,6 +45,7 @@
   "@pairedLabel": {
     "placeholders": { "deviceId": { "type": "String" } }
   },
+  "noSensorConnected": "No sensor connected",
   "requiredField": "Required",
   "minEightChars": "Minimum 8 characters",
   "manualEntryTitle": "Manual Soil Reading",

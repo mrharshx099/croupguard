@@ -10,6 +10,7 @@ import 'package:cropguard_app/l10n/localized_risk_text.dart';
 import 'package:cropguard_app/main.dart';
 import 'package:cropguard_app/models/farm_model.dart';
 import 'package:cropguard_app/screens/leaf_photo_screen.dart';
+import 'package:cropguard_app/screens/sensor_pairing_screen.dart';
 import 'package:cropguard_app/services/api_client.dart';
 import 'package:cropguard_app/services/auth_service.dart';
 import 'package:cropguard_app/services/cache_service.dart';
@@ -376,6 +377,12 @@ void main() {
     expect(find.text('Soil pH (Farmer Entry)'), findsOneWidget);
     expect(find.textContaining('Soil Health Card'), findsOneWidget);
     await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Generate & Send Simulated Moisture Reading'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Generate & Send Simulated Moisture Reading'));
     await tester.pumpAndSettle();
@@ -1161,6 +1168,39 @@ void main() {
     await pumpLeafWithResult(wrongCropResp, 'hi');
     expect(find.text('गलत फसल की पहचान'), findsOneWidget);
     expect(find.textContaining('कपास'), findsOneWidget);
+  });
+
+  testWidgets('SensorPairingScreen shows No sensor connected until real device is paired', (tester) async {
+    const unpairedFarm = FarmModel(
+      farmId: 'farm-unpaired',
+      ownerUid: 'farmer-1',
+      name: 'Unpaired Farm',
+      crop: 'onion',
+      sowingDate: '2026-10-01',
+      district: 'Pune',
+      latitude: 18.52,
+      longitude: 73.85,
+      soilNpk: SoilNpkModel(),
+      pairedDeviceId: null,
+    );
+
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(client: MockClient((_) async => _jsonResponse({}))),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      listenAuth: false,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProviderFallback(
+        state: state,
+        child: const SensorPairingScreen(farm: unpairedFarm),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No sensor connected'), findsOneWidget);
   });
 }
 

@@ -122,6 +122,9 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get noSensorConnected => 'कोई सेंसर जुड़ा नहीं है';
+
+  @override
   String get requiredField => 'आवश्यक';
 
   @override

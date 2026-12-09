@@ -146,12 +146,29 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AppState>();
+    final currentFarm = state.selectedFarm ?? widget.farm;
+    final pairedId = currentFarm.pairedDeviceId?.trim();
+    final isPaired = pairedId != null && pairedId.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.pairSensor)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(
+              avatar: Icon(
+                isPaired ? Icons.link : Icons.sensors_off,
+                size: 18,
+                color: isPaired ? Colors.green.shade800 : Colors.grey.shade700,
+              ),
+              label: Text(
+                isPaired ? l10n.pairedLabel(pairedId) : l10n.noSensorConnected,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           // Soil pH is always entered manually by the farmer (valid 30 days).
           Card(
             child: Padding(
@@ -328,13 +345,11 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                         l10n.esp32MoistureNote,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      if (widget.farm.pairedDeviceId != null) ...[
+                      if (isPaired) ...[
                         const SizedBox(height: 8),
                         Chip(
                           avatar: const Icon(Icons.link),
-                          label: Text(
-                            l10n.pairedLabel(widget.farm.pairedDeviceId!),
-                          ),
+                          label: Text(l10n.pairedLabel(pairedId)),
                         ),
                       ],
                       const SizedBox(height: 12),

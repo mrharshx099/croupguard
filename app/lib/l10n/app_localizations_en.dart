@@ -122,6 +122,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get noSensorConnected => 'No sensor connected';
+
+  @override
   String get requiredField => 'Required';
 
   @override

@@ -36,6 +36,7 @@
   "devicePairedSuccess": "ESP32 सेन्सर जोडला गेला!",
   "devicePairFailed": "सेन्सर जोडणे अयशस्वी",
   "pairedLabel": "जोडलेले: {deviceId}",
+  "noSensorConnected": "कोणताही सेन्सर जोडलेला नाही",
   "requiredField": "आवश्यक आहे",
   "minEightChars": "किमान ८ अक्षरे आवश्यक",
   "manualEntryTitle": "हाताने माती माहिती भरा",

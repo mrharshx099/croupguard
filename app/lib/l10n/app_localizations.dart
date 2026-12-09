@@ -316,6 +316,12 @@ abstract class AppLocalizations {
   /// **'Paired: {deviceId}'**
   String pairedLabel(String deviceId);
 
+  /// No description provided for @noSensorConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensor connected'**
+  String get noSensorConnected;
+
   /// No description provided for @requiredField.
   ///
   /// In en, this message translates to:
