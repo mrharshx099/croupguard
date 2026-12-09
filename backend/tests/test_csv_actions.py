@@ -39,13 +39,19 @@ def _write_actions_csv(path: Path, rows: list[dict[str, str]]) -> Path:
     return path
 
 
-def test_repo_actions_csv_has_9_diseases_placeholder_unverified() -> None:
+def test_repo_actions_csv_has_9_diseases_and_onion_unverified_actions() -> None:
     res = validate_actions_csv(REPO_ACTIONS_CSV)
     assert res.is_valid, f"Unexpected errors: {res.errors}"
-    assert res.total_rows == 18
-    assert res.configured_rows == 18
+    assert res.total_rows == 24
+    assert res.configured_rows == 10
     assert res.verified_rows == 0
     assert len(res.actions_by_rule_id) == 9
+    for rid, items in res.actions_by_rule_id.items():
+        if rid in {"onion__purple_blotch", "onion__stemphylium_blight"}:
+            assert len(items) == 5
+            assert all(item["verified"] is False for item in items)
+        else:
+            assert items == []
 
 
 def test_merge_actions_does_not_overwrite_existing_parameters(tmp_path: Path) -> None:
@@ -54,12 +60,26 @@ def test_merge_actions_does_not_overwrite_existing_parameters(tmp_path: Path) ->
     rules_csv = tmp_path / "rules.csv"
     rules_csv.write_text(REPO_RULES_CSV.read_text(encoding="utf-8"), encoding="utf-8")
 
-    # Inject one artificial parameter value into rules_csv copy
-    text = rules_csv.read_text(encoding="utf-8").replace(
-        'cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,24,33,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"',
-        'cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,25,32,,40,TEST_SOURCE,true,"PLACEHOLDER DEMO VALUE (unverified)"',
-    )
-    rules_csv.write_text(text, encoding="utf-8")
+    # Inject one artificial parameter value into empty cotton row copy
+    with REPO_RULES_CSV.open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        fnames = reader.fieldnames or []
+        rule_rows = list(reader)
+    for row in rule_rows:
+        if (
+            row["crop"] == "cotton"
+            and row["disease_id"] == "bacterial_blight"
+            and row["parameter_key"] == "air_temp_c"
+        ):
+            row["min"] = "25"
+            row["max"] = "32"
+            row["weight"] = "40"
+            row["source"] = "TEST_SOURCE"
+            row["verified"] = "true"
+    with rules_csv.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fnames)
+        writer.writeheader()
+        writer.writerows(rule_rows)
     assert import_csv_to_json(rules_csv, rules_json).is_valid
 
     actions_csv = _write_actions_csv(

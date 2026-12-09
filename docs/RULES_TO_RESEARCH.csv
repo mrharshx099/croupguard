@@ -1,136 +1,136 @@
 crop,disease_id,disease_name_en,disease_name_mr,disease_name_hi,parameter_key,parameter_label_en,parameter_type,unit,min,max,favourable_values,weight,source,verified,notes
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,24,33,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_humidity_pct,Air Relative Humidity,numeric,%,70,95,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,rain_24h_mm,24h Rainfall,numeric,mm,2,80,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,75,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,5,120,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_moisture_pct,Soil Moisture,numeric,%,50,85,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_ph,Soil pH,numeric,pH,5.8,7.4,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_n,Soil Nitrogen (N),numeric,kg/ha,180,400,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_p,Soil Phosphorus (P),numeric,kg/ha,10,45,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_k,Soil Potassium (K),numeric,kg/ha,120,350,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,crop_stage,Crop Growth Stage,categorical,,,,vegetative|reproductive,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_whitefly,Whitefly Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_bollworm,Bollworm Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_jassid,Jassid Activity,categorical,,,,low|high,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_thrips,Thrips Activity,categorical,,,,low|high,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,bacterial_blight,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,22,30,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,75,98,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,1,60,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,78,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,2,100,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_moisture_pct,Soil Moisture,numeric,%,45,80,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_ph,Soil pH,numeric,pH,6.0,7.8,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_n,Soil Nitrogen (N),numeric,kg/ha,150,350,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_p,Soil Phosphorus (P),numeric,kg/ha,10,40,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_k,Soil Potassium (K),numeric,kg/ha,100,320,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,crop_stage,Crop Growth Stage,categorical,,,,reproductive|maturity,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_whitefly,Whitefly Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_bollworm,Bollworm Activity,categorical,,,,high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_jassid,Jassid Activity,categorical,,,,low|high,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_thrips,Thrips Activity,categorical,,,,low|high,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,alternaria_leaf_spot,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,air_temp_c,Air Temperature,numeric,°C,20,30,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,75,98,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,1,50,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,75,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,2,80,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_moisture_pct,Soil Moisture,numeric,%,55,85,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_ph,Soil pH,numeric,pH,5.8,7.2,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_n,Soil Nitrogen (N),numeric,kg/ha,160,360,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_p,Soil Phosphorus (P),numeric,kg/ha,15,50,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_k,Soil Potassium (K),numeric,kg/ha,120,340,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,crop_stage,Crop Growth Stage,categorical,,,,vegetative|reproductive,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,pest_thrips,Thrips Activity,categorical,,,,low|high,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,pest_caterpillar,Caterpillar Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,purple_blotch,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,air_temp_c,Air Temperature,numeric,°C,18,28,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,air_humidity_pct,Air Relative Humidity,numeric,%,78,98,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,rain_24h_mm,24h Rainfall,numeric,mm,1,45,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,80,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,2,75,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_moisture_pct,Soil Moisture,numeric,%,50,82,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_ph,Soil pH,numeric,pH,6.0,7.5,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_n,Soil Nitrogen (N),numeric,kg/ha,150,340,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_p,Soil Phosphorus (P),numeric,kg/ha,12,45,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_k,Soil Potassium (K),numeric,kg/ha,110,320,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,crop_stage,Crop Growth Stage,categorical,,,,vegetative|reproductive|maturity,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,pest_thrips,Thrips Activity,categorical,,,,low|high,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,pest_caterpillar,Caterpillar Activity,categorical,,,,high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,stemphylium_blight,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,22,31,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,75,98,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,3,90,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,78,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,5,130,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_moisture_pct,Soil Moisture,numeric,%,55,88,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_ph,Soil pH,numeric,pH,5.5,7.2,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_n,Soil Nitrogen (N),numeric,kg/ha,140,320,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_p,Soil Phosphorus (P),numeric,kg/ha,12,42,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_k,Soil Potassium (K),numeric,kg/ha,120,350,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,crop_stage,Crop Growth Stage,categorical,,,,vegetative|reproductive,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,pest_rhizome_fly,Rhizome Fly Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,pest_shoot_borer,Shoot Borer Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,pest_thrips,Thrips Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,leaf_blotch,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,air_temp_c,Air Temperature,numeric,°C,24,33,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,air_humidity_pct,Air Relative Humidity,numeric,%,78,100,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,rain_24h_mm,24h Rainfall,numeric,mm,5,120,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,80,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,10,150,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_moisture_pct,Soil Moisture,numeric,%,65,95,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_ph,Soil pH,numeric,pH,5.5,7.0,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_n,Soil Nitrogen (N),numeric,kg/ha,160,380,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_p,Soil Phosphorus (P),numeric,kg/ha,10,40,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_k,Soil Potassium (K),numeric,kg/ha,100,300,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,crop_stage,Crop Growth Stage,categorical,,,,establishment|vegetative|reproductive,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_rhizome_fly,Rhizome Fly Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_shoot_borer,Shoot Borer Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_thrips,Thrips Activity,categorical,,,,high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,rhizome_rot,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,24,32,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,72,96,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,rain_24h_mm,24h Rainfall,numeric,mm,2,70,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,75,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,4,100,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_moisture_pct,Soil Moisture,numeric,%,48,80,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_ph,Soil pH,numeric,pH,5.8,7.3,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_n,Soil Nitrogen (N),numeric,kg/ha,120,300,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_p,Soil Phosphorus (P),numeric,kg/ha,12,45,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_k,Soil Potassium (K),numeric,kg/ha,100,320,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,crop_stage,Crop Growth Stage,categorical,,,,establishment|vegetative,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_aphid,Aphid Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_thrips,Thrips Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,early_leaf_spot,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,23,31,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,76,98,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,rain_24h_mm,24h Rainfall,numeric,mm,2,80,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,78,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,5,110,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_moisture_pct,Soil Moisture,numeric,%,50,82,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_ph,Soil pH,numeric,pH,5.8,7.4,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_n,Soil Nitrogen (N),numeric,kg/ha,120,300,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_p,Soil Phosphorus (P),numeric,kg/ha,12,45,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_k,Soil Potassium (K),numeric,kg/ha,100,320,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,crop_stage,Crop Growth Stage,categorical,,,,reproductive|maturity,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_aphid,Aphid Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_thrips,Thrips Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,late_leaf_spot,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_temp_c,Air Temperature,numeric,°C,21,29,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_humidity_pct,Air Relative Humidity,numeric,%,78,99,,20,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,rain_24h_mm,24h Rainfall,numeric,mm,1,60,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,80,100,,8,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,3,90,,6,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_moisture_pct,Soil Moisture,numeric,%,45,78,,14,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_ph,Soil pH,numeric,pH,6.0,7.5,,10,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_n,Soil Nitrogen (N),numeric,kg/ha,120,300,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_p,Soil Phosphorus (P),numeric,kg/ha,12,45,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_k,Soil Potassium (K),numeric,kg/ha,100,320,,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,crop_stage,Crop Growth Stage,categorical,,,,vegetative|reproductive|maturity,4,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,pest_aphid,Aphid Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,pest_thrips,Thrips Activity,categorical,,,,high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,low|high,2,,false,"PLACEHOLDER DEMO VALUE (unverified)"
-groundnut,rust,Rust,तांबेरा,रतुआ रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,rust,1,,false,"PLACEHOLDER DEMO VALUE (unverified)"
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_ph,Soil pH,numeric,pH,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_whitefly,Whitefly Activity,categorical,,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_bollworm,Bollworm Activity,categorical,,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_jassid,Jassid Activity,categorical,,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+cotton,bacterial_blight,Bacterial Blight,करपा (जिवाणूजन्य करपा),जीवाणु झुलसा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_ph,Soil pH,numeric,pH,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_whitefly,Whitefly Activity,categorical,,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_bollworm,Bollworm Activity,categorical,,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_jassid,Jassid Activity,categorical,,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+cotton,alternaria_leaf_spot,Alternaria Leaf Spot,अल्टरनेरिया पानांवरील ठिपके,अल्टरनेरिया पत्ती धब्बा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,air_temp_c,Air Temperature,numeric,°C,21,30,,40,"https://plantix.net/en/library/plant-diseases/100278/purple-blotch-of-onion/ (21-30 C, 80-90% RH); https://www.researchgate.net/publication/230180307_Purple_blotch_Alternaria_porri_of_onion_in_Kenya (optimum 21-30 C)",false,Design weight by team; source ranges unverified pending user confirmation
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,80,100,,60,"https://plantix.net/en/library/plant-diseases/100278/purple-blotch-of-onion/ (80-90% RH); https://www.nunhems.com/in/en/disease-management/onion-disease-management (80-90% RH, Maharashtra)",false,Design weight by team; source ranges unverified pending user confirmation
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_ph,Soil pH,numeric,pH,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,pest_caterpillar,Caterpillar Activity,categorical,,,,,,,false,
+onion,purple_blotch,Purple Blotch,जांभळा करपा,बैंगनी धब्बा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,air_temp_c,Air Temperature,numeric,°C,18,26,,40,https://www.vri.org.nz/dmsdocument/10joy-tyson-stemphylium-leaf-blight-of-onion-infosheetfinal-amended (18-25 C); https://plantanimalia.com/index.php/journal/article/view/377 (17.5-26.5 C),false,Design weight by team; source ranges unverified pending user confirmation
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,air_humidity_pct,Air Relative Humidity,numeric,%,80,100,,60,https://plantanimalia.com/index.php/journal/article/view/377 (65-85% RH); https://www.agrobotany.in/2025/07/purple-blotch-and-stemphylium-blight.html (above 85% RH). Sources disagree; 80 is my own compromise.,false,Design weight by team; source ranges unverified pending user confirmation
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_ph,Soil pH,numeric,pH,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,pest_caterpillar,Caterpillar Activity,categorical,,,,,,,false,
+onion,stemphylium_blight,Stemphylium Blight,स्टेम्फिलियम करपा,स्टेम्फीलियम झुलसा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_ph,Soil pH,numeric,pH,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,pest_rhizome_fly,Rhizome Fly Activity,categorical,,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,pest_shoot_borer,Shoot Borer Activity,categorical,,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+turmeric,leaf_blotch,Leaf Blotch,पानांवरील करपा,पत्ती धब्बा,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_ph,Soil pH,numeric,pH,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_rhizome_fly,Rhizome Fly Activity,categorical,,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_shoot_borer,Shoot Borer Activity,categorical,,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+turmeric,rhizome_rot,Rhizome Rot,कंदकुज,प्रकंद सड़न,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_ph,Soil pH,numeric,pH,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_aphid,Aphid Activity,categorical,,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,,,,false,
+groundnut,early_leaf_spot,Early Leaf Spot (Tikka),लवकर येणारा टिक्का रोग,अगेती टिक्का रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_ph,Soil pH,numeric,pH,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_aphid,Aphid Activity,categorical,,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,,,,false,
+groundnut,late_leaf_spot,Late Leaf Spot (Tikka),उशिरा येणारा टिक्का रोग,पछेती टिक्का रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_temp_c,Air Temperature,numeric,°C,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,air_humidity_pct,Air Relative Humidity,numeric,%,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,rain_24h_mm,24h Rainfall,numeric,mm,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,forecast_max_humidity_pct,48h Forecast Max Humidity,numeric,%,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,forecast_rain_mm,48h Forecast Rainfall,numeric,mm,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_moisture_pct,Soil Moisture,numeric,%,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_ph,Soil pH,numeric,pH,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_n,Soil Nitrogen (N),numeric,kg/ha,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_p,Soil Phosphorus (P),numeric,kg/ha,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,soil_k,Soil Potassium (K),numeric,kg/ha,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,crop_stage,Crop Growth Stage,categorical,,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,pest_aphid,Aphid Activity,categorical,,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,pest_thrips,Thrips Activity,categorical,,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,pest_leaf_miner,Leaf Miner Activity,categorical,,,,,,,false,
+groundnut,rust,Rust,तांबेरा,रतुआ रोग,leaf_disease_match,Leaf Photo CNN Match,categorical,,,,,,,false,

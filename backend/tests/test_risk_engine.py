@@ -240,11 +240,9 @@ def test_empty_and_unconfigured_rules_do_not_count_as_matched_or_unmatched() -> 
     assert all(item.status == "not_configured" for item in res.not_configured)
 
 
-ALL_NINE_RULE_IDS = [
+UNCONFIGURED_SEVEN_RULE_IDS = [
     "cotton__bacterial_blight",
     "cotton__alternaria_leaf_spot",
-    "onion__purple_blotch",
-    "onion__stemphylium_blight",
     "turmeric__leaf_blotch",
     "turmeric__rhizome_rot",
     "groundnut__early_leaf_spot",
@@ -252,59 +250,61 @@ ALL_NINE_RULE_IDS = [
     "groundnut__rust",
 ]
 
-
-def _value_for_param(param: ParameterRule, should_match: bool):
-    if param.param_type == "numeric":
-        assert param.min_value is not None and param.max_value is not None
-        if should_match:
-            return (param.min_value + param.max_value) / 2.0
-        return param.max_value + 50.0
-    if should_match:
-        return param.favourable_values[0]
-    if param.key.startswith("pest_"):
-        return "none"
-    if param.key == "crop_stage":
-        return "pre_sowing"
-    return "unmatched"
+ONION_RULE_IDS = [
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
+]
 
 
-@pytest.mark.parametrize("rule_id", ALL_NINE_RULE_IDS)
+@pytest.mark.parametrize("rule_id", UNCONFIGURED_SEVEN_RULE_IDS)
+def test_unconfigured_non_onion_diseases_stay_not_configured(rule_id: str) -> None:
+    rules = {r.rule_id: r for r in load_rules_from_json(RULES_TEMPLATE_PATH)}
+    assert len(rules) == 9
+    rule = rules[rule_id]
+    assert rule.verified is False
+    assert rule.source == ""
+    assert rule.preventive_actions == ()
+
+    result = RiskFusionEngine().evaluate_disease(
+        rule,
+        FarmReadings({"air_temp_c": 26.0, "air_humidity_pct": 85.0}),
+    )
+    assert result.level == "insufficient_data"
+    assert result.score is None
+    assert result.matched == ()
+    assert result.unmatched == ()
+    assert len(result.not_configured) == len(rule.parameters)
+
+
+@pytest.mark.parametrize("rule_id", ONION_RULE_IDS)
 @pytest.mark.parametrize("target_level", ["low", "medium", "high"])
-def test_all_nine_diseases_reach_low_medium_high_with_placeholder_rules(
+def test_onion_diseases_reach_low_medium_high_and_keep_unfilled_not_configured(
     rule_id: str,
     target_level: str,
 ) -> None:
     rules = {r.rule_id: r for r in load_rules_from_json(RULES_TEMPLATE_PATH)}
-    assert len(rules) == 9
     rule = rules[rule_id]
-    assert rule.verified_rule if hasattr(rule, "verified_rule") else rule.verified is False
-    assert rule.source == ""
-    assert len(rule.preventive_actions) == 2
+    assert rule.verified is False
+    assert rule.source != ""
+    assert len(rule.preventive_actions) == 5
 
-    # Simulated soil + weather + stage + pests (leave optional NPK & leaf photo missing)
-    optional_keys = {"soil_n", "soil_p", "soil_k", "leaf_disease_match"}
+    configured_params = [p for p in rule.parameters if p.is_configured()]
+    assert {p.key for p in configured_params} == {"air_temp_c", "air_humidity_pct"}
 
+    temp_mid = 25.0 if rule_id == "onion__purple_blotch" else 22.0
     if target_level == "low":
-        # Match only soil_moisture_pct (14) + soil_ph (10) = 24 / 96 -> 25.0 (Low)
-        match_keys = {"soil_moisture_pct", "soil_ph"}
+        values = {"air_temp_c": 40.0, "air_humidity_pct": 50.0}
     elif target_level == "medium":
-        # Match air_temp_c (20) + air_humidity_pct (20) + soil_moisture_pct (14) = 54 / 96 -> 56.25 (Medium)
-        match_keys = {"air_temp_c", "air_humidity_pct", "soil_moisture_pct"}
+        # Only air_temp_c (weight 40) matches -> 40 / 100 = 40.0 (Medium)
+        values = {"air_temp_c": temp_mid, "air_humidity_pct": 50.0}
     else:
-        # Match weather + soil + stage + pests -> 100.0 (High)
-        match_keys = {p.key for p in rule.parameters if p.key not in optional_keys}
-
-    values = {
-        p.key: _value_for_param(p, should_match=(p.key in match_keys))
-        for p in rule.parameters
-        if p.key not in optional_keys
-    }
+        values = {"air_temp_c": temp_mid, "air_humidity_pct": 88.0}
 
     result = RiskFusionEngine().evaluate_disease(rule, FarmReadings(values))
     assert result.verified_rule is False
-    assert result.data_completeness_pct == 96.0
     assert result.level == target_level
     assert result.score is not None
+    assert len(result.not_configured) == len(rule.parameters) - 2
     if target_level == "low":
         assert result.score < 40.0
     elif target_level == "medium":
