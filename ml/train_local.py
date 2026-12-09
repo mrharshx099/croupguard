@@ -22,7 +22,7 @@ import time
 import zipfile
 from collections import Counter
 from pathlib import Path
-from typing import Sequence
+from typing import Collection, Sequence
 
 import matplotlib
 matplotlib.use("Agg")
@@ -125,12 +125,27 @@ class PreparedDataset(Dataset):
         return tensor, target, row["crop"], row["label"]
 
 
+def find_healthy_only_crops(active_classes: Sequence[str]) -> list[str]:
+    """Return crops that have only a `healthy` class and zero trained disease classes.
+
+    Without any disease training class for a crop, a closed-set classifier cannot
+    distinguish healthy foliage of that crop from diseased foliage of the same crop,
+    so accepting `healthy` would falsely clear diseased leaves.
+    """
+    by_crop: dict[str, list[str]] = {}
+    for cls_name in active_classes:
+        crop, label = cls_name.split("__", 1)
+        by_crop.setdefault(crop, []).append(label)
+    return sorted(crop for crop, labels in by_crop.items() if labels == ["healthy"])
+
+
 def evaluate_decision(
     probabilities: Sequence[float],
     class_names: Sequence[str],
     expected_crop: str,
     confidence_threshold: float = 0.70,
     crop_match_min_sum: float = 0.50,
+    healthy_only_crops: Collection[str] = (),
 ) -> dict:
     best_idx = max(range(len(probabilities)), key=lambda i: probabilities[i])
     best_class = class_names[best_idx]
@@ -153,6 +168,14 @@ def evaluate_decision(
         return {
             "accepted": False,
             "reason": "wrong_crop",
+            "predictedCrop": pred_crop,
+            "predictedLabel": None,
+            "confidence": best_prob,
+        }
+    if pred_crop in healthy_only_crops:
+        return {
+            "accepted": False,
+            "reason": "unsupported_crop_diseases",
             "predictedCrop": pred_crop,
             "predictedLabel": None,
             "confidence": best_prob,
@@ -246,6 +269,7 @@ def main() -> int:
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--timing-only", action="store_true", help="Run 1 train+val epoch only and report ETA.")
     parser.add_argument("--resume", action="store_true", help="Resume from latest per-epoch checkpoint.")
+    parser.add_argument("--eval-only", action="store_true", help="Skip training and re-run evaluation/export from best_model.pt.")
     parser.add_argument("--force-cpu", action="store_true", help="Force CPU instead of Apple MPS.")
     args = parser.parse_args()
 
@@ -278,8 +302,12 @@ def main() -> int:
 
     included_crops = sorted({c.split("__", 1)[0] for c in active_classes})
     skipped_crops = [c for c in EXPECTED_CROPS if c not in included_crops]
+    healthy_only_crops = find_healthy_only_crops(active_classes)
     class_to_idx = {c: i for i, c in enumerate(active_classes)}
-    logger.info("Included crops: %s | Skipped crops: %s | Classes (%d): %s", included_crops, skipped_crops, len(active_classes), active_classes)
+    logger.info(
+        "Included crops: %s | Skipped crops: %s | Healthy-only (unsure policy): %s | Classes (%d): %s",
+        included_crops, skipped_crops, healthy_only_crops, len(active_classes), active_classes,
+    )
     logger.info("Not supported: %s", labels_info.get("notSupported", []))
 
     train_tf = transforms.Compose([
@@ -389,6 +417,14 @@ def main() -> int:
         logger.info("Resumed from global epoch %d/%d (best_val_f1=%.4f)", completed_global_epochs, TOTAL_EPOCHS, best_val_f1)
 
     t_session_start = time.perf_counter()
+
+    if args.eval_only:
+        if not best_ckpt_path.is_file():
+            raise RuntimeError(f"--eval-only requires checkpoint at {best_ckpt_path}")
+        if latest_ckpt_path.is_file():
+            best_val_f1 = float(torch.load(latest_ckpt_path, map_location="cpu", weights_only=False).get("best_val_f1", 0.0))
+        completed_global_epochs = TOTAL_EPOCHS
+        logger.info("Skipping training (--eval-only); using checkpoint %s", best_ckpt_path)
 
     # Stage 1: frozen backbone, 5 epochs
     if completed_global_epochs < STAGE1_EPOCHS:
@@ -526,24 +562,44 @@ def main() -> int:
     default_crop = included_crops[0]
     sweep_results = []
     for thresh in (0.50, 0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95):
-        val_decisions = [evaluate_decision(p.tolist(), active_classes, c, confidence_threshold=thresh) for p, c in zip(val_probs, val_crops)]
+        val_decisions = [
+            evaluate_decision(
+                p.tolist(), active_classes, c, confidence_threshold=thresh, healthy_only_crops=healthy_only_crops
+            )
+            for p, c in zip(val_probs, val_crops)
+        ]
         val_accept = sum(1 for d in val_decisions if d["accepted"]) / max(1, len(val_decisions))
         val_acc = sum(
             1 for d, t in zip(val_decisions, val_targets.tolist())
             if d["accepted"] and f"{d['predictedCrop']}__{d['predictedLabel']}" == active_classes[t]
         ) / max(1, sum(1 for d in val_decisions if d["accepted"]))
         ood_reject = (
-            sum(1 for p, c in zip(ood_probs, ood_crops) if not evaluate_decision(p, active_classes, c, confidence_threshold=thresh)["accepted"])
+            sum(
+                1 for p, c in zip(ood_probs, ood_crops)
+                if not evaluate_decision(
+                    p, active_classes, c, confidence_threshold=thresh, healthy_only_crops=healthy_only_crops
+                )["accepted"]
+            )
             / max(1, len(ood_probs))
         ) if ood_probs else 1.0
         onion_ood_reject = (
             sum(
                 1 for i in onion_ood_indices
-                if not evaluate_decision(ood_probs[i], active_classes, "onion", confidence_threshold=thresh)["accepted"]
+                if not evaluate_decision(
+                    ood_probs[i], active_classes, "onion", confidence_threshold=thresh, healthy_only_crops=healthy_only_crops
+                )["accepted"]
             )
             / max(1, len(onion_ood_indices))
         ) if onion_ood_indices else 1.0
-        nl_reject = sum(1 for p in nl_probs if not evaluate_decision(p, active_classes, default_crop, confidence_threshold=thresh)["accepted"]) / len(nl_probs)
+        nl_reject = (
+            sum(
+                1 for p in nl_probs
+                if not evaluate_decision(
+                    p, active_classes, default_crop, confidence_threshold=thresh, healthy_only_crops=healthy_only_crops
+                )["accepted"]
+            )
+            / len(nl_probs)
+        )
         sweep_results.append({
             "threshold": thresh,
             "valAcceptRate": round(val_accept, 4),
@@ -559,21 +615,31 @@ def main() -> int:
 
     candidates = [
         s for s in sweep_results
-        if s["nonLeafRejectRate"] >= 0.90 and s["onionDiseaseOodRejectRate"] >= 0.85 and s["valAcceptRate"] >= 0.60
+        if s["threshold"] >= 0.70 and s["nonLeafRejectRate"] >= 0.90 and s["onionDiseaseOodRejectRate"] >= 0.85 and s["valAcceptRate"] >= 0.60
     ]
     if not candidates:
-        candidates = [s for s in sweep_results if s["nonLeafRejectRate"] >= 0.90 and s["oodRejectRate"] >= 0.65 and s["valAcceptRate"] >= 0.60]
+        candidates = [
+            s for s in sweep_results
+            if s["threshold"] >= 0.70 and s["nonLeafRejectRate"] >= 0.90 and s["oodRejectRate"] >= 0.65 and s["valAcceptRate"] >= 0.60
+        ]
     chosen_threshold = candidates[0]["threshold"] if candidates else 0.75
     logger.info("Chosen confidence threshold = %.2f", chosen_threshold)
 
     # Breakdown of (a) non-leaf and (b) onion disease OOD behavior at chosen_threshold
-    nl_decisions = [evaluate_decision(p, active_classes, default_crop, confidence_threshold=chosen_threshold) for p in nl_probs]
+    nl_decisions = [
+        evaluate_decision(
+            p, active_classes, default_crop, confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops
+        )
+        for p in nl_probs
+    ]
     onion_folder_breakdown: dict[str, dict[str, int]] = {}
     for i in onion_ood_indices:
         hint = ood_hints[i].split("/")[-1]
         bucket = onion_folder_breakdown.setdefault(hint, {"total": 0, "rejected_unsure": 0, "accepted_healthy": 0, "accepted_other": 0})
         bucket["total"] += 1
-        d = evaluate_decision(ood_probs[i], active_classes, "onion", confidence_threshold=chosen_threshold)
+        d = evaluate_decision(
+            ood_probs[i], active_classes, "onion", confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops
+        )
         if not d["accepted"]:
             bucket["rejected_unsure"] += 1
         elif d["predictedLabel"] == "healthy":
@@ -655,6 +721,7 @@ def main() -> int:
                 "notSupported": labels_info.get("notSupported", []),
                 "includedCrops": included_crops,
                 "skippedCrops": skipped_crops,
+                "healthyOnlyCrops": healthy_only_crops,
             },
             indent=2,
         ),
@@ -673,6 +740,7 @@ def main() -> int:
                 "temperature": temperature,
                 "confidenceThreshold": chosen_threshold,
                 "cropMatchMinSum": 0.50,
+                "healthyOnlyCrops": healthy_only_crops,
                 "note": NON_DIAGNOSTIC_NOTE,
             },
             indent=2,
@@ -691,6 +759,7 @@ def main() -> int:
                 "notSupported": labels_info.get("notSupported", []),
                 "includedCrops": included_crops,
                 "skippedCrops": skipped_crops,
+                "healthyOnlyCrops": healthy_only_crops,
                 "testTop1Accuracy": round(test_acc, 4),
                 "testMacroPrecision": round(float(prec_m), 4),
                 "testMacroRecall": round(float(rec_m), 4),
