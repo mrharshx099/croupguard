@@ -60,6 +60,7 @@ app/android/app/release/
 # Node / Firebase Emulator
 node_modules/
 .firebase/
+firebase/hosting/
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*

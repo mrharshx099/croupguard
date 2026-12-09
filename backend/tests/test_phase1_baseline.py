@@ -105,3 +105,35 @@ def test_emulator_mode_uses_anonymous_credentials_without_adc(
     finally:
         for name in list(firebase_admin._apps.keys()):  # noqa: SLF001
             firebase_admin.delete_app(firebase_admin._apps[name])  # noqa: SLF001
+
+
+def test_cors_allows_deployed_firebase_hosting_origins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fastapi.testclient import TestClient
+    from app.config import get_settings
+    from app.main import create_app
+
+    get_settings.cache_clear()
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://cropguard-6f5d3.web.app,https://cropguard-6f5d3-admin.web.app",
+    )
+    try:
+        client = TestClient(create_app())
+        for origin in (
+            "https://cropguard-6f5d3.web.app",
+            "https://cropguard-6f5d3-admin.web.app",
+            "http://localhost:8080",
+        ):
+            resp = client.options(
+                "/api/v1/health",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "GET",
+                },
+            )
+            assert resp.status_code == 200
+            assert resp.headers.get("access-control-allow-origin") == origin
+    finally:
+        get_settings.cache_clear()

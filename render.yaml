@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: cropguard-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: FIREBASE_PROJECT_ID
+        value: cropguard-6f5d3
+      - key: FIREBASE_CREDENTIALS_PATH
+        value: /etc/secrets/firebase-adminsdk.json
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://cropguard-6f5d3.web.app,https://cropguard-6f5d3.firebaseapp.com,https://cropguard-6f5d3-admin.web.app,https://cropguard-6f5d3-admin.firebaseapp.com
+      - key: IMAGE_STORAGE_BACKEND
+        value: local
+      - key: LOCAL_IMAGE_STORAGE_DIR
+        value: /tmp/cropguard_leaf_images
+      - key: LEAF_MODEL_DIR
+        value: /etc/secrets/leaf_model
+      - key: WEATHER_CACHE_TTL_MINUTES
+        value: "30"
+      - key: WEATHER_MAX_STALE_HOURS
+        value: "24"
+      - key: SOIL_MAX_STALE_HOURS
+        value: "24"
+      - key: SOIL_PH_MAX_STALE_DAYS
+        value: "30"
+      - key: ALERT_COOLDOWN_HOURS
+        value: "24"
+      - key: SCHEDULER_INTERVAL_MINUTES
+        value: "60"

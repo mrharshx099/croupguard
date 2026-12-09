@@ -14,9 +14,14 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  const envBackendUrl = String.fromEnvironment(
+    'BACKEND_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8000/api/v1',
+  );
   final state = AdminState(
     authRepo: FirebaseAdminAuthRepository(),
     apiClient: AdminApiClient(),
+    initialBackendUrl: envBackendUrl,
   );
   await state.restoreSession();
   runApp(CropGuardAdminApp(adminState: state));

@@ -1,8 +1,7 @@
 # CropGuard — Cloud Deployment Guide (`DEPLOY.md`)
 
 > [!IMPORTANT]
-> **Status:** Cloud deployment is **not performed yet** (documented for viva / post-project deployment).
-> Currently the backend, Farmer App, and Admin Web Dashboard run locally per [RUN_DEMO.md](RUN_DEMO.md).
+> **Status:** Both Flutter web frontends (**Farmer App** and **Admin Dashboard**) are configured for Firebase Hosting multisite deployment (`https://cropguard-6f5d3.web.app` and `https://cropguard-6f5d3-admin.web.app`). The **Python FastAPI backend** includes [`render.yaml`](render.yaml) and [`backend/Dockerfile`](backend/Dockerfile), but requires your Render/Railway/Cloud Run login and secret keys to publish a live backend URL.
 
 ---
 
@@ -24,6 +23,7 @@ Set these in the hosting dashboard (corresponding to [backend/app/config.py](bac
 - `APP_ENV` (set `production`)
 - `HOST` (`0.0.0.0`)
 - `PORT` (provided automatically by Render/Railway/Cloud Run, e.g. `8000` or `8080`)
+- `CORS_ALLOWED_ORIGINS` (comma-separated origins allowed by FastAPI CORS; defaults already include `https://cropguard-6f5d3.web.app`, `https://cropguard-6f5d3.firebaseapp.com`, `https://cropguard-6f5d3-admin.web.app`, and `https://cropguard-6f5d3-admin.firebaseapp.com`)
 - `FIREBASE_CREDENTIALS_PATH` (path to mounted Firebase service account JSON secret file, e.g. `/etc/secrets/firebase-adminsdk.json` on Render)
 - `FIREBASE_PROJECT_ID` (your Firebase project ID)
 - `OPENWEATHER_API_KEY` (required for live weather; Open-Meteo `rain24hMm` needs no key)
@@ -58,34 +58,30 @@ Set these in the hosting dashboard (corresponding to [backend/app/config.py](bac
 2. **Make `ml/model/` Available in the Cloud Image:**
    - `ml/model/model.onnx.data` (~16 MB) is ignored by `.gitignore` when model artifacts stay external, OR upload the 4 export files (`model.onnx`, `model.onnx.data`, `labels.json`, `calibration.json`) to your persistent volume / bucket at startup and point `LEAF_MODEL_DIR` there.
 3. **Allow Your Public Frontend Origins in CORS & Firebase Auth:**
-   - Update [`CORSMiddleware`](backend/app/main.py#L67-L73) in `backend/app/main.py` to include your deployed HTTPS `admin/` and `app/` web origin (currently only `localhost` / `127.0.0.1` are matched).
-   - Add your deployed web domain under **Firebase Console -> Authentication -> Settings -> Authorized domains** so Google Sign-In works in production browsers.
+   - [`CORS_ALLOWED_ORIGINS`](backend/app/config.py#L18-L23) is read by [`CORSMiddleware`](backend/app/main.py#L66-L78) alongside localhost/127.0.0.1 and already includes `https://cropguard-6f5d3.web.app` and `https://cropguard-6f5d3-admin.web.app` by default.
+   - Add any custom web domain (`.web.app` / `.firebaseapp.com` are normally pre-authorized, or verify under **Firebase Console -> Authentication -> Settings -> Authorized domains**) so Google Sign-In works in browsers.
 
 ---
 
 ## 4. Platform-Specific Steps
 
-### Option A: **Render** *(Recommended for Student Demo)*
-1. Push your repository to GitHub (confirm `.gitignore` still excludes `backend/.env`, `secrets/`, and `firmware/.../secrets.h`).
-2. In Render, click **New -> Web Service** and connect the repository:
-   - **Root Directory:** `backend`
-   - **Runtime:** Python `3.12`
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-3. Under **Environment -> Secret Files**, add `firebase-adminsdk.json` (paste JSON content) at `/etc/secrets/firebase-adminsdk.json` and set `FIREBASE_CREDENTIALS_PATH=/etc/secrets/firebase-adminsdk.json`.
-4. Add the remaining env vars (`APP_ENV=production`, `FIREBASE_PROJECT_ID`, `OPENWEATHER_API_KEY`, etc.).
+### Option A: **Render** *(Recommended for Student Demo — [`render.yaml`](render.yaml) Included)*
+1. Push your repository to GitHub (`git push origin main`; confirm `.gitignore` still excludes `backend/.env`, `secrets/`, and `firmware/.../secrets.h`).
+2. In Render, click **New -> Blueprint** (or **New -> Web Service**) and connect `github.com/mrharshx099/croupguard` (`render.yaml` pre-fills root directory `backend`, Python `3.12`, build/start commands, and `/api/v1/health` check).
+3. Under **Environment -> Secret Files**, add `firebase-adminsdk.json` (paste JSON content) at `/etc/secrets/firebase-adminsdk.json` and confirm `FIREBASE_CREDENTIALS_PATH=/etc/secrets/firebase-adminsdk.json`.
+4. Add `OPENWEATHER_API_KEY` (marked `sync: false` in `render.yaml`).
 5. Confirm `GET https://<render-url>/api/v1/health` reports `firebaseConfigured: true` and `openweatherConfigured: true`.
 
 ### Option B: **Railway**
-1. Click **New Project -> Deploy from GitHub repo** and set **Root Directory** to `backend`.
-2. Set start command:
+1. Click **New Project -> Deploy from GitHub repo** and set **Root Directory** to `backend` (Railway can use [`backend/Dockerfile`](backend/Dockerfile) directly).
+2. Set start command (if not using Docker):
    ```bash
    uvicorn app.main:app --host 0.0.0.0 --port $PORT
    ```
-3. Configure environment variables (`FIREBASE_PROJECT_ID`, `OPENWEATHER_API_KEY`, etc.). Because Railway does not mount arbitrary local secret files out-of-the-box without a script or volume, attach a Railway Volume (`/data`) for `LOCAL_IMAGE_STORAGE_DIR=/data/leaf_images` and credentials, or extend `firebase_app.py` to decode a JSON credential env var cleanly.
+3. Configure environment variables (`FIREBASE_PROJECT_ID`, `OPENWEATHER_API_KEY`, `CORS_ALLOWED_ORIGINS`, etc.). Attach a Railway Volume (`/data`) for `LOCAL_IMAGE_STORAGE_DIR=/data/leaf_images` and credentials.
 
 ### Option C: **Google Cloud Run**
-1. Add a `backend/Dockerfile` (`python:3.12-slim`, `pip install -r requirements.txt`, `CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]`).
+1. [`backend/Dockerfile`](backend/Dockerfile) and [`backend/.dockerignore`](backend/.dockerignore) are already included cleanly (excluding `.env`, `secrets/`, and `.venv/`).
 2. Build and deploy using Secret Manager (never bake secrets into the image):
    ```bash
    gcloud run deploy cropguard-api \
@@ -102,18 +98,32 @@ Set these in the hosting dashboard (corresponding to [backend/app/config.py](bac
 
 ---
 
-## 5. Build Admin Dashboard & Farmer App Against Cloud URL
+## 5. Build & Deploy Farmer App (`cropguard-6f5d3`) & Admin Dashboard (`cropguard-6f5d3-admin`)
 
-Once `https://<your-backend-domain>/api/v1/health` returns `200 OK`:
+Configured multi-site Firebase Hosting targets in [firebase/firebase.json](firebase/firebase.json):
+- `farmer` -> `https://cropguard-6f5d3.web.app` (`app/build/web`)
+- `admin` -> `https://cropguard-6f5d3-admin.web.app` (`admin/build/web`)
+
+*(When `BACKEND_BASE_URL` is omitted, both hosted web apps allow setting your live backend URL directly from the Login / Settings UI; once Render is live, rebuild with `--dart-define=BACKEND_BASE_URL=...` so that URL becomes the default for all users.)*
 
 ```bash
-# Admin Web Dashboard -> Firebase Hosting / Render Static
-cd admin
+# Build Farmer Web + Admin Web against your deployed backend URL
+cd app
+flutter gen-l10n
 flutter build web --release --dart-define=BACKEND_BASE_URL=https://<your-backend-domain>/api/v1
-cd ../firebase
-./tests/node_modules/.bin/firebase deploy --only hosting
 
-# Farmer Android APK
+cd ../admin
+flutter build web --release --dart-define=BACKEND_BASE_URL=https://<your-backend-domain>/api/v1
+
+# Stage web bundles inside firebase/hosting/ and deploy both sites (Spark plan)
+rm -rf ../firebase/hosting/farmer ../firebase/hosting/admin
+mkdir -p ../firebase/hosting/farmer ../firebase/hosting/admin
+cp -R ../app/build/web/. ../firebase/hosting/farmer/
+cp -R ../admin/build/web/. ../firebase/hosting/admin/
+cd ../firebase
+./tests/node_modules/.bin/firebase deploy --only hosting --project cropguard-6f5d3
+
+# Optional: Farmer Android APK
 cd ../app
 flutter build apk --release --dart-define=BACKEND_BASE_URL=https://<your-backend-domain>/api/v1
 ```

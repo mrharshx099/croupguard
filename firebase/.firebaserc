@@ -1,0 +1,16 @@
+{
+  "projects": {},
+  "targets": {
+    "cropguard-6f5d3": {
+      "hosting": {
+        "farmer": [
+          "cropguard-6f5d3"
+        ],
+        "admin": [
+          "cropguard-6f5d3-admin"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

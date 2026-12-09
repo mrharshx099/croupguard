@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     app_env: str = "development"
     host: str = "0.0.0.0"
     port: int = 8000
+    cors_allowed_origins: str = (
+        "https://cropguard-6f5d3.web.app,"
+        "https://cropguard-6f5d3.firebaseapp.com,"
+        "https://cropguard-6f5d3-admin.web.app,"
+        "https://cropguard-6f5d3-admin.firebaseapp.com"
+    )
 
     # Firebase Admin SDK
     firebase_credentials_path: str = "./secrets/firebase-adminsdk.json"

@@ -63,9 +63,17 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Allow Flutter Web (dev Chrome/Brave) and local tooling to call API
+    settings = get_settings()
+    allowed_origins = [
+        origin.strip().rstrip("/")
+        for origin in settings.cors_allowed_origins.split(",")
+        if origin.strip()
+    ]
+
+    # Allow Flutter Web (dev Chrome/Brave, Firebase Hosting) and local tooling to call API
     app.add_middleware(
         CORSMiddleware,
+        allow_origins=allowed_origins,
         allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=True,
         allow_methods=["*"],
