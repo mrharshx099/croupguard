@@ -83,6 +83,12 @@ class DatabaseRepository(ABC):
         pass
 
     @abstractmethod
+    def list_recent_readings(
+        self, farm_id: str, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        pass
+
+    @abstractmethod
     def save_leaf_image_meta(
         self, farm_id: str, image_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
@@ -294,6 +300,19 @@ class FirestoreRepository(DatabaseRepository):
         for doc in docs:
             return {"readingId": doc.id, **(doc.to_dict() or {})}
         return None
+
+    def list_recent_readings(
+        self, farm_id: str, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        docs = (
+            self._db.collection("farms")
+            .document(farm_id)
+            .collection("readings")
+            .order_by("recordedAt", direction="DESCENDING")
+            .limit(limit)
+            .stream()
+        )
+        return [{"readingId": doc.id, **(doc.to_dict() or {})} for doc in docs]
 
     def save_leaf_image_meta(
         self, farm_id: str, image_id: str, payload: dict[str, Any]

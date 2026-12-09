@@ -113,13 +113,12 @@
   "cropTurmeric": "Turmeric",
   "cropGroundnut": "Groundnut",
   "simulatedModeTitle": "Simulated Soil Sensor Mode",
-  "simulatedModeSubtitle": "Demo soil moisture & pH without ESP32 hardware",
-  "sendSimulatedReading": "Generate & Send Simulated Soil Reading",
-  "simulatedReadingSaved": "Simulated reading saved: Moisture {moisture}%, pH {ph}",
+  "simulatedModeSubtitle": "Demo soil moisture (%) without ESP32 hardware (pH is entered manually)",
+  "sendSimulatedReading": "Generate & Send Simulated Moisture Reading",
+  "simulatedReadingSaved": "Simulated moisture reading saved: {moisture}%",
   "@simulatedReadingSaved": {
     "placeholders": {
-      "moisture": { "type": "String" },
-      "ph": { "type": "String" }
+      "moisture": { "type": "String" }
     }
   },
   "weatherTitle": "Local Weather",
@@ -130,7 +129,7 @@
   "weatherExpired": "Cached weather is older than 24 hours and live Weather API failed — temperature, humidity & rainfall marked as missing.",
   "lastUpdated": "Last updated",
   "soilSourceLabel": "Source",
-  "sourceSoilSensor": "Soil sensor",
+  "sourceSoilSensor": "Sensor",
   "sourceManual": "Manual",
   "sourceSimulated": "Simulated",
   "weatherMetricsLine": "Temp: {temp} °C • Humidity: {humidity}% • Rain: {rain} mm",
@@ -274,5 +273,27 @@
     }
   },
   "statusReady": "Ready",
-  "statusNotReady": "Not configured"
+  "statusNotReady": "Not configured",
+  "soilCardTitle": "Soil Readings",
+  "soilMoistureLine": "Moisture: {moisture}%",
+  "@soilMoistureLine": {
+    "placeholders": {
+      "moisture": { "type": "String" }
+    }
+  },
+  "soilPhLine": "pH: {ph}",
+  "@soilPhLine": {
+    "placeholders": {
+      "ph": { "type": "String" }
+    }
+  },
+  "soilValueMissing": "Missing",
+  "moistureExpiredLabel": "Moisture expired (>24h)",
+  "phExpiredLabel": "pH expired (>30d)",
+  "soilPhCardTitle": "Soil pH (Farmer Entry)",
+  "soilPhHealthCardHint": "Enter pH from your Soil Health Card (0-14). Saved separately and stays valid for 30 days.",
+  "saveSoilPh": "Save Soil pH",
+  "soilPhSaved": "Soil pH saved",
+  "manualMoistureHint": "Optional manual soil moisture (%) when ESP32 is offline.",
+  "esp32MoistureNote": "ESP32 measures soil moisture only (0-100%). Enter pH manually above."
 }

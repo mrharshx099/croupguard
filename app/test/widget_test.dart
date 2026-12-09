@@ -85,7 +85,7 @@ class FixedSimulatedSoilSensor implements SoilSensorInterface {
   @override
   Future<SoilSample> readSoil() async => SoilSample(
         soilMoisturePct: 64.2,
-        soilPh: 6.5,
+        soilPh: null,
         recordedAt: DateTime.utc(2026, 12, 8, 9, 30),
       );
 }
@@ -102,7 +102,8 @@ MockClient _buildMockHttp({
   required List<String?> capturedLeafIdsOnAssess,
   bool includeScoredResult = true,
 }) {
-  var currentSource = 'manual';
+  var currentMoistureSource = 'esp32';
+  var currentPhSource = 'manual';
   var currentMoisture = 55.0;
   var currentPh = 6.3;
   final assessments = <Map<String, dynamic>>[
@@ -218,13 +219,30 @@ MockClient _buildMockHttp({
         }
       ]);
     }
+    if (path.endsWith('/readings/manual')) {
+      final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+      if (decoded['soilMoisturePct'] != null) {
+        currentMoistureSource = 'manual';
+        currentMoisture = (decoded['soilMoisturePct'] as num).toDouble();
+      }
+      if (decoded['soilPh'] != null) {
+        currentPhSource = 'manual';
+        currentPh = (decoded['soilPh'] as num).toDouble();
+      }
+      return _jsonResponse({
+        'readingId': 'r-man-1',
+        'farmId': 'farm-1',
+        'source': 'manual',
+        'recordedAt': '2026-12-08T09:30:00Z',
+      }, 201);
+    }
     if (path.endsWith('/readings/simulated')) {
       final decoded = jsonDecode(req.body) as Map<String, dynamic>;
       expect(decoded.containsKey('airTempC'), isFalse);
       expect(decoded.containsKey('airHumidityPct'), isFalse);
-      currentSource = 'simulated';
+      expect(decoded.containsKey('soilPh'), isFalse);
+      currentMoistureSource = 'simulated';
       currentMoisture = (decoded['soilMoisturePct'] as num).toDouble();
-      currentPh = (decoded['soilPh'] as num).toDouble();
       return _jsonResponse({
         'readingId': 'r-sim-1',
         'farmId': 'farm-1',
@@ -234,14 +252,31 @@ MockClient _buildMockHttp({
     }
     if (path.endsWith('/readings/latest')) {
       return _jsonResponse({
+        'moisture': {
+          'value': currentMoisture,
+          'source': currentMoistureSource,
+          'recordedAt': '2026-12-08T09:30:00Z',
+          'ageMinutes': 1.0,
+          'status': 'valid',
+          'expired': false,
+        },
+        'ph': {
+          'value': currentPh,
+          'source': currentPhSource,
+          'recordedAt': '2026-12-05T08:00:00Z',
+          'ageMinutes': 4410.0,
+          'status': 'valid',
+          'expired': false,
+        },
         'reading': {
           'readingId': 'r-1',
-          'source': currentSource,
+          'source': currentMoistureSource,
           'soilMoisturePct': currentMoisture,
           'soilPh': currentPh,
           'recordedAt': '2026-12-08T09:30:00Z',
         },
         'ageMinutes': 1.0,
+        'expired': false,
       });
     }
     if (path.endsWith('/leaf-analyze')) {
@@ -301,11 +336,14 @@ void main() {
     await tester.tap(find.text('Sign in with Google'));
     await tester.pumpAndSettle();
 
-    // Dashboard checks
+    // Dashboard checks (separate Moisture Sensor line & Manual pH line)
     expect(find.text('Local Weather'), findsOneWidget);
     expect(find.text('Cached (Stale)'), findsOneWidget);
     expect(find.textContaining('Temp: 29.0 °C'), findsOneWidget);
     expect(find.textContaining('Source: Weather API'), findsOneWidget);
+    expect(find.text('Moisture: 55.0%'), findsOneWidget);
+    expect(find.textContaining('Source: Sensor'), findsOneWidget);
+    expect(find.text('pH: 6.3'), findsOneWidget);
     expect(find.textContaining('Source: Manual'), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -323,14 +361,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Simulate soil reading
+    // Simulate moisture-only soil reading (pH remains manual)
     await tester.tap(find.text('Sensor & Soil Entry'));
     await tester.pumpAndSettle();
+    expect(find.text('Soil pH (Farmer Entry)'), findsOneWidget);
+    expect(find.textContaining('Soil Health Card'), findsOneWidget);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Generate & Send Simulated Soil Reading'));
+    await tester.tap(find.text('Generate & Send Simulated Moisture Reading'));
     await tester.pumpAndSettle();
+    expect(find.text('Moisture: 64.2%'), findsOneWidget);
     expect(find.textContaining('Source: Simulated'), findsOneWidget);
+    expect(find.text('pH: 6.3'), findsOneWidget);
+    expect(find.textContaining('Source: Manual'), findsOneWidget);
 
     // Attach a leaf photo (via state upload) and run risk check -> leafImageId sent
     await state.uploadLeafPhoto(
@@ -342,6 +385,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Leaf photo attached (AI: Coming soon)'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Check Disease Risk'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check Disease Risk'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check Disease Risk').last);
@@ -611,7 +660,8 @@ void main() {
     );
   });
 
-  testWidgets('Dashboard shows localized warning when soil reading is >24h old',
+  testWidgets(
+      'Dashboard shows independent 24h moisture expiry and 30d pH expiry',
       (WidgetTester tester) async {
     final mockExpired = MockClient((req) async {
       final path = req.url.path;
@@ -635,11 +685,27 @@ void main() {
       }
       if (path.endsWith('/readings/latest')) {
         return _jsonResponse({
+          'moisture': {
+            'value': null,
+            'source': 'esp32',
+            'recordedAt': '2026-12-06T08:00:00Z',
+            'ageMinutes': 1500.0,
+            'status': 'expired',
+            'expired': true,
+          },
+          'ph': {
+            'value': null,
+            'source': 'manual',
+            'recordedAt': '2026-11-01T08:00:00Z',
+            'ageMinutes': 54000.0,
+            'status': 'expired',
+            'expired': true,
+          },
           'reading': {
             'readingId': 'r-old',
-            'source': 'manual',
+            'source': 'esp32',
             'soilMoisturePct': 58.0,
-            'soilPh': 6.5,
+            'soilPh': null,
             'recordedAt': '2026-12-06T08:00:00Z',
           },
           'ageMinutes': 1500.0,
@@ -664,9 +730,92 @@ void main() {
     await tester.tap(find.text('Sign in with Google'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Soil reading is older than 24 hours — soil moisture & pH marked as missing.'),
-      findsOneWidget,
+    expect(find.text('Moisture expired (>24h)'), findsOneWidget);
+    expect(find.text('pH expired (>30d)'), findsOneWidget);
+    expect(find.textContaining('Source: Sensor'), findsOneWidget);
+    expect(find.textContaining('Source: Manual'), findsOneWidget);
+  });
+
+  testWidgets('Farmer can enter Soil pH alone with 0-14 validation',
+      (WidgetTester tester) async {
+    final sentPayloads = <Map<String, dynamic>>[];
+    final mockClient = MockClient((req) async {
+      final path = req.url.path;
+      if (path.endsWith('/users/me/sync')) {
+        return _jsonResponse({'uid': 'farmer-1', 'role': 'farmer'});
+      }
+      if (path.endsWith('/farms')) {
+        return _jsonResponse([
+          {
+            'farmId': 'farm-1',
+            'ownerUid': 'farmer-1',
+            'name': 'Plot A',
+            'crop': 'cotton',
+            'sowingDate': '2026-06-15',
+            'district': 'Jalgaon',
+            'latitude': 21.01,
+            'longitude': 75.56,
+            'soilNpk': {'n': null, 'p': null, 'k': null},
+          }
+        ]);
+      }
+      if (path.endsWith('/readings/manual')) {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        sentPayloads.add(body);
+        return _jsonResponse({
+          'readingId': 'r-ph-only',
+          'farmId': 'farm-1',
+          'source': 'manual',
+          'recordedAt': '2026-12-08T10:00:00Z',
+        }, 201);
+      }
+      if (path.endsWith('/readings/latest')) {
+        return _jsonResponse({
+          'moisture': {'status': 'unavailable', 'expired': false},
+          'ph': {
+            'value': 6.7,
+            'source': 'manual',
+            'recordedAt': '2026-12-08T10:00:00Z',
+            'ageMinutes': 0.1,
+            'status': 'valid',
+            'expired': false,
+          },
+          'reading': null,
+        });
+      }
+      if (path.endsWith('/alerts')) return _jsonResponse([]);
+      if (path.endsWith('/assessments')) return _jsonResponse([]);
+      return _jsonResponse({}, 404);
+    });
+
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(client: mockClient),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      listenAuth: false,
     );
+
+    await tester.pumpWidget(CropGuardApp(appState: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Google'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sensor & Soil Entry'));
+    await tester.pumpAndSettle();
+
+    // Invalid pH > 14 rejected by validator
+    await tester.enterText(find.byType(TextFormField).first, '15.2');
+    await tester.tap(find.text('Save Soil pH'));
+    await tester.pumpAndSettle();
+    expect(sentPayloads, isEmpty);
+    expect(find.textContaining('Soil pH'), findsWidgets);
+
+    // Valid pH saved alone (no soilMoisturePct sent)
+    await tester.enterText(find.byType(TextFormField).first, '6.7');
+    await tester.tap(find.text('Save Soil pH'));
+    await tester.pumpAndSettle();
+    expect(sentPayloads.length, 1);
+    expect(sentPayloads.first, {'soilPh': 6.7});
   });
 }

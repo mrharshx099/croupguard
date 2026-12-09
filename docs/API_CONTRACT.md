@@ -42,36 +42,36 @@ Base URL (local dev): `http://localhost:8000/api/v1`
   - Verifies device key and links device to farm.
 
 ### 4. Sensor Readings (ESP32, Manual, and Simulated — Soil Only)
-All sensor sources provide **soil moisture and soil pH only**. Air temperature, humidity, and rainfall always come from the OpenWeatherMap Weather API.
+ESP32 hardware sends **soil moisture only (`soilMoisturePct`)**. Manual entry and simulated mode accept `soilMoisturePct` and/or `soilPh` independently. Air temperature, humidity, and rainfall always come from the OpenWeatherMap Weather API.
 
-- **`POST /sensors/ingest`** *(Device Key Auth)*
-  - Body (`extra="forbid"` — rejects temperature/humidity fields):
+- **`POST /sensors/ingest`** *(Device Key Auth — ESP32 Soil Moisture Only)*
+  - Body (`extra="forbid"` — rejects `soilPh`, temperature, or humidity fields):
     ```json
     {
       "soilMoisturePct": 64.0,
-      "soilPh": 6.4,
       "recordedAt": "2026-12-08T08:30:00Z",
       "firmwareVersion": "1.0.0"
     }
     ```
   - Validations (returns `422 Unprocessable Entity` on invalid data):
-    - At least one of `soilMoisturePct` or `soilPh` required
-    - `soilMoisturePct`: `0.0 .. 100.0`
-    - `soilPh`: `0.0 .. 14.0`
+    - `soilMoisturePct`: required, `0.0 .. 100.0`
+    - `soilPh` or any unrecognised field: rejected (`422`)
     - `recordedAt`: Must be valid ISO-8601 UTC timestamp synced via NTP (rejects unsynced epoch dates prior to `2025-01-01T00:00:00Z`).
   - `201 Created`: `{ "readingId": "...", "farmId": "...", "source": "esp32", "recordedAt": "..." }`
 
 - **`POST /farms/{farmId}/readings/manual`** *(Farmer owner)*
-  - Body: `{ "soilMoisturePct": 60.0, "soilPh": 6.5 }`
+  - Body (`soilMoisturePct` and/or `soilPh`, either may be sent alone):
+    - Full: `{ "soilMoisturePct": 60.0, "soilPh": 6.5 }`
+    - pH only (Soil Health Card): `{ "soilPh": 6.5 }`
   - `201 Created`: `{ "readingId": "...", "farmId": "...", "source": "manual", "recordedAt": "..." }`
 
 - **`POST /farms/{farmId}/readings/simulated`** *(Farmer owner)*
-  - Uses the same soil-only validation and storage pipeline as ESP32/manual ingest for hardware-free demos.
-  - Body: `{ "soilMoisturePct": 62.0, "soilPh": 6.6 }`
+  - Uses the same soil validation and storage pipeline as manual ingest for hardware-free demos (moisture-only by default, optional `soilPh`).
+  - Body: `{ "soilMoisturePct": 62.0 }` (or `{ "soilMoisturePct": 62.0, "soilPh": 6.6 }`)
   - `201 Created`: `{ "readingId": "...", "farmId": "...", "source": "simulated", "recordedAt": "..." }`
 
 - **`GET /farms/{farmId}/readings/latest`** *(Farmer owner)*
-  - `200 OK`: Latest reading with `recordedAt`, `receivedAt`, `source`, and `ageMinutes`.
+  - `200 OK`: Independent merged state for `moisture` (expires after `24h`) and `ph` (expires after `30d`), each with `value`, `source`, `recordedAt`, `ageMinutes`, `status`, and `expired`. Also includes raw `reading`, `ageMinutes`, and `expired`.
 
 ### 5. Risk Assessment, History & Alerts
 - **`POST /farms/{farmId}/assess`** *(Farmer owner)*
@@ -82,10 +82,10 @@ All sensor sources provide **soil moisture and soil pH only**. Air temperature, 
       "leafImageId": null
     }
     ```
-  - Fetches cached/live OpenWeatherMap weather + latest soil reading + farm NPK + crop stage + seasonal pest defaults + optional leaf analysis -> runs Python Risk Fusion Engine -> saves assessment.
+  - Fetches cached/live OpenWeatherMap weather + latest moisture (`<=24h`) and latest manual/simulated pH (`<=30d`) independently + farm NPK + crop stage + seasonal pest defaults + optional leaf analysis -> runs Python Risk Fusion Engine -> saves assessment. Expired soil values (`>24h` moisture, `>30d` pH) are set to `null` and marked `"missing"` (never treated as safe).
   - Air temperature, humidity, and rainfall are read **only** from OpenWeatherMap (`weatherSnapshot`). If OpenWeatherMap fails and no cached weather exists, temperature, humidity, and rainfall are left `null` and marked `"missing"` (excluded from the score, never treated as safe).
   - **Push alert rule**: Sends FCM alert ONLY if `level == "high"` **and** `verifiedRule == true` **and** no alert was sent for `(farmId, diseaseId)` in the past `24` hours.
-  - `201 Created`: Full `AssessmentResponse` with `weatherSnapshot` (`source`, `status`, `fetchedAt`, `cached`, `stale`), `sensorSnapshot` (`soilMoisturePct`, `soilPh`, `recordedAt`, `source`), and `results[]`.
+  - `201 Created`: Full `AssessmentResponse` with `weatherSnapshot` (`source`, `status`, `fetchedAt`, `cached`, `stale`), `sensorSnapshot` (`status`, `soilMoisturePct`, `soilPh`, `recordedAt`, `source`, plus independent `moisture` and `ph` snapshots), and `results[]`.
 
 - **`GET /farms/{farmId}/assessments?limit=20`** *(Farmer owner)* -> Chronological assessment history for trend charts.
 - **`GET /farms/{farmId}/alerts`** *(Farmer owner)* -> List alerts for farm.

@@ -151,6 +151,13 @@ class InMemoryRepo(DatabaseRepository):
             return None
         return max(items, key=lambda r: r["recordedAt"])
 
+    def list_recent_readings(
+        self, farm_id: str, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        items = self.readings.get(farm_id, [])
+        ordered = sorted(items, key=lambda r: r["recordedAt"], reverse=True)
+        return ordered[:limit]
+
     def save_leaf_image_meta(
         self, farm_id: str, image_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
@@ -482,16 +489,27 @@ def test_leaf_upload_owner_only_and_device_provisioning(test_context) -> None:
     )
     assert pair.status_code == 200
 
+    # Moisture-only ESP32 ingest
     ingest = client.post(
         "/api/v1/sensors/ingest",
         json={
             "soilMoisturePct": 58.0,
-            "soilPh": 6.4,
             "recordedAt": "2026-12-08T08:45:00Z",
         },
     )
     assert ingest.status_code == 201
     assert ingest.json()["source"] == "esp32"
+
+    # Rejects soilPh on ESP32 ingest (pH is entered manually by the farmer)
+    bad_ph_ingest = client.post(
+        "/api/v1/sensors/ingest",
+        json={
+            "soilMoisturePct": 58.0,
+            "soilPh": 6.4,
+            "recordedAt": "2026-12-08T08:45:30Z",
+        },
+    )
+    assert bad_ph_ingest.status_code == 422
 
     # Rejects airTempC on sensor ingest
     bad_temp_ingest = client.post(
@@ -504,16 +522,26 @@ def test_leaf_upload_owner_only_and_device_provisioning(test_context) -> None:
     )
     assert bad_temp_ingest.status_code == 422
 
-    # Simulated soil sensor mode uses shared soil ingest pipeline (soil moisture & pH only)
+    # pH-only manual entry + moisture-only simulated sensor merge independently
+    manual_ph = client.post(
+        f"/api/v1/farms/{farm_id}/readings/manual",
+        json={"soilPh": 6.5},
+    )
+    assert manual_ph.status_code == 201
+    assert manual_ph.json()["source"] == "manual"
+
     sim = client.post(
         f"/api/v1/farms/{farm_id}/readings/simulated",
-        json={"soilMoisturePct": 62.5, "soilPh": 6.6},
+        json={"soilMoisturePct": 62.5},
     )
     assert sim.status_code == 201
     assert sim.json()["source"] == "simulated"
     latest = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
     assert latest.status_code == 200
-    assert latest.json()["reading"]["source"] == "simulated"
+    assert latest.json()["moisture"]["value"] == 62.5
+    assert latest.json()["moisture"]["source"] == "simulated"
+    assert latest.json()["ph"]["value"] == 6.5
+    assert latest.json()["ph"]["source"] == "manual"
     assert "airTempC" not in latest.json()["reading"]
 
     active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
@@ -521,7 +549,7 @@ def test_leaf_upload_owner_only_and_device_provisioning(test_context) -> None:
     assert (
         client.post(
             "/api/v1/sensors/ingest",
-            json={"soilPh": 6.5, "recordedAt": "2026-12-08T09:00:00Z"},
+            json={"soilMoisturePct": 60.0, "recordedAt": "2026-12-08T09:00:00Z"},
         ).status_code
         == 403
     )
@@ -823,8 +851,8 @@ def test_soil_reading_older_than_24_hours_marks_soil_missing(
         },
     ).json()["farmId"]
 
-    # Insert a 25-hour-old soil reading directly into repo
-    old_time = datetime.now(timezone.utc) - timedelta(hours=25)
+    # Insert a 31-day-old soil reading (both >24h moisture and >30d pH expired)
+    old_time = datetime.now(timezone.utc) - timedelta(days=31)
     repo.add_reading(
         farm_id,
         {
@@ -839,6 +867,10 @@ def test_soil_reading_older_than_24_hours_marks_soil_missing(
     latest_resp = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
     assert latest_resp.status_code == 200
     assert latest_resp.json()["expired"] is True
+    assert latest_resp.json()["moisture"]["expired"] is True
+    assert latest_resp.json()["moisture"]["value"] is None
+    assert latest_resp.json()["ph"]["expired"] is True
+    assert latest_resp.json()["ph"]["value"] is None
 
     def ok_owm(self, lat: float, lon: float, api_key: str):
         return (
@@ -894,7 +926,180 @@ def test_soil_reading_older_than_24_hours_marks_soil_missing(
     assert body["sensorSnapshot"]["status"] == "expired"
     assert body["sensorSnapshot"]["soilMoisturePct"] is None
     assert body["sensorSnapshot"]["soilPh"] is None
+    assert body["sensorSnapshot"]["moisture"]["expired"] is True
+    assert body["sensorSnapshot"]["ph"]["expired"] is True
 
     res = body["results"][0]
     assert res["level"] == "insufficient_data"
     assert {m["key"] for m in res["missing"]} == {"soil_moisture_pct", "soil_ph"}
+
+
+def test_merged_moisture_and_manual_ph_and_missing_ph_excluded(
+    test_context,
+) -> None:
+    client, repo, active_user, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    def ok_owm(self, lat: float, lon: float, api_key: str):
+        return (
+            {"main": {"temp": 29.0, "humidity": 78.0}, "weather": [{"description": "clear"}]},
+            {"list": [{"main": {"temp": 28.0, "humidity": 82.0}}]},
+        )
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", ok_owm)
+
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Akola Cotton",
+            "crop": "cotton",
+            "sowingDate": "2026-06-20",
+            "district": "Akola",
+            "latitude": 20.70,
+            "longitude": 77.00,
+        },
+    ).json()["farmId"]
+
+    repo.upsert_rule(
+        "cotton__bacterial_blight",
+        {
+            "crop": "cotton",
+            "diseaseId": "bacterial_blight",
+            "names": {"en": "Bacterial Blight"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 24.0,
+                    "max": 33.0,
+                    "weight": 40.0,
+                },
+                {
+                    "key": "soil_moisture_pct",
+                    "label": {"en": "Soil Moisture"},
+                    "type": "numeric",
+                    "unit": "%",
+                    "min": 50.0,
+                    "max": 85.0,
+                    "weight": 40.0,
+                },
+                {
+                    "key": "soil_ph",
+                    "label": {"en": "Soil pH"},
+                    "type": "numeric",
+                    "unit": "pH",
+                    "min": 5.8,
+                    "max": 7.4,
+                    "weight": 20.0,
+                },
+            ],
+        },
+    )
+
+    # 1) Moisture-only ESP32 reading when no pH exists -> pH excluded from score
+    assert (
+        client.post(
+            f"/api/v1/farms/{farm_id}/readings/simulated",
+            json={"soilMoisturePct": 62.0},
+        ).status_code
+        == 201
+    )
+    first_assess = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert first_assess.status_code == 201
+    first_res = first_assess.json()["results"][0]
+    assert first_res["available_weight"] == 80.0
+    assert {m["key"] for m in first_res["missing"]} == {"soil_ph"}
+    assert first_res["score"] == 100.0
+
+    # 2) Add an older valid manual pH reading (5 days ago) + newer ESP32 moisture reading
+    repo.readings[farm_id].clear()
+    ph_time = datetime.now(timezone.utc) - timedelta(days=5)
+    repo.add_reading(
+        farm_id,
+        {
+            "source": "manual",
+            "deviceId": None,
+            "soilMoisturePct": None,
+            "soilPh": 6.4,
+            "recordedAt": ph_time,
+        },
+    )
+    esp_time = datetime.now(timezone.utc) - timedelta(minutes=20)
+    repo.add_reading(
+        farm_id,
+        {
+            "source": "esp32",
+            "deviceId": "esp32-merge-1",
+            "soilMoisturePct": 70.0,
+            "soilPh": None,
+            "recordedAt": esp_time,
+        },
+    )
+
+    merged_assess = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert merged_assess.status_code == 201
+    merged_body = merged_assess.json()
+    snap = merged_body["sensorSnapshot"]
+    assert snap["moisture"]["value"] == 70.0
+    assert snap["moisture"]["source"] == "esp32"
+    assert snap["ph"]["value"] == 6.4
+    assert snap["ph"]["source"] == "manual"
+    assert merged_body["results"][0]["available_weight"] == 100.0
+    assert merged_body["results"][0]["missing"] == []
+
+    # 3) Moisture 25h old (>24h expired), manual pH 5 days old (still valid)
+    repo.readings[farm_id] = [
+        {
+            "readingId": "m-old",
+            "source": "esp32",
+            "deviceId": "esp32-merge-1",
+            "soilMoisturePct": 70.0,
+            "soilPh": None,
+            "recordedAt": datetime.now(timezone.utc) - timedelta(hours=25),
+        },
+        {
+            "readingId": "ph-ok",
+            "source": "manual",
+            "deviceId": None,
+            "soilMoisturePct": None,
+            "soilPh": 6.4,
+            "recordedAt": datetime.now(timezone.utc) - timedelta(days=5),
+        },
+    ]
+    partial_latest = client.get(f"/api/v1/farms/{farm_id}/readings/latest").json()
+    assert partial_latest["moisture"]["expired"] is True
+    assert partial_latest["moisture"]["value"] is None
+    assert partial_latest["ph"]["expired"] is False
+    assert partial_latest["ph"]["value"] == 6.4
+
+    # 4) Manual pH 31 days old (>30d expired) -> treated as missing and excluded from score
+    repo.readings[farm_id] = [
+        {
+            "readingId": "m-ok",
+            "source": "esp32",
+            "deviceId": "esp32-merge-1",
+            "soilMoisturePct": 68.0,
+            "soilPh": None,
+            "recordedAt": datetime.now(timezone.utc) - timedelta(minutes=10),
+        },
+        {
+            "readingId": "ph-old",
+            "source": "manual",
+            "deviceId": None,
+            "soilMoisturePct": None,
+            "soilPh": 6.4,
+            "recordedAt": datetime.now(timezone.utc) - timedelta(days=31),
+        },
+    ]
+    expired_ph_assess = client.post(f"/api/v1/farms/{farm_id}/assess", json={}).json()
+    assert expired_ph_assess["sensorSnapshot"]["ph"]["expired"] is True
+    assert expired_ph_assess["sensorSnapshot"]["ph"]["value"] is None
+    assert expired_ph_assess["sensorSnapshot"]["soilMoisturePct"] == 68.0
+    res_ph_old = expired_ph_assess["results"][0]
+    assert res_ph_old["available_weight"] == 80.0
+    assert {m["key"] for m in res_ph_old["missing"]} == {"soil_ph"}

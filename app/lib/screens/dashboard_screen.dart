@@ -114,6 +114,84 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  SoilMetricSnapshot _resolveMetricSnapshot({
+    required SoilMetricSnapshot? fromReading,
+    required dynamic fromAssessmentMap,
+    required dynamic legacyValue,
+    required String? legacySource,
+    required dynamic legacyRecordedAt,
+    required bool legacyExpired,
+  }) {
+    if (fromReading != null && fromReading.hasAnyData) {
+      return fromReading;
+    }
+    if (fromAssessmentMap is Map<String, dynamic>) {
+      final parsed = SoilMetricSnapshot.fromJson(fromAssessmentMap);
+      if (parsed.hasAnyData) return parsed;
+    }
+    if (legacyValue != null || legacyExpired) {
+      return SoilMetricSnapshot(
+        value: legacyExpired ? null : (legacyValue as num?)?.toDouble(),
+        source: legacySource,
+        recordedAt: legacyRecordedAt?.toString(),
+        status: legacyExpired ? 'expired' : 'valid',
+        expired: legacyExpired,
+      );
+    }
+    return const SoilMetricSnapshot();
+  }
+
+  Widget _buildSoilMetricRow(
+    BuildContext context, {
+    required IconData icon,
+    required String titleText,
+    required SoilMetricSnapshot metric,
+    required String expiredText,
+    required String missingValueText,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasMetadata = metric.source != null || metric.recordedAt != null;
+    final sourceLabel = LocalizedRiskText.soilSourceLabel(l10n, metric.source);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          metric.expired ? Icons.schedule_outlined : icon,
+          color: metric.expired
+              ? Colors.amber.shade900
+              : const Color(0xFF1B6B3A),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                metric.expired
+                    ? expiredText
+                    : (metric.value != null
+                        ? titleText
+                        : '$titleText ($missingValueText)'),
+                style: TextStyle(
+                  fontWeight: FontWeight.w500,
+                  color: metric.expired ? Colors.amber.shade900 : null,
+                ),
+              ),
+              if (hasMetadata) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '${l10n.soilSourceLabel}: $sourceLabel  •  ${l10n.lastUpdated}: ${_formatTimestamp(metric.recordedAt)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildSoilCard(
     BuildContext context,
     SensorReadingModel? reading,
@@ -121,49 +199,79 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final snap = assessment?.sensorSnapshot ?? const <String, dynamic>{};
-    final snapStatus = snap['status']?.toString();
-    final isExpired = snapStatus == 'expired' || (reading?.expired == true);
-    final moisture = reading?.soilMoisturePct ?? snap['soilMoisturePct'];
-    final ph = reading?.soilPh ?? snap['soilPh'];
-    final rawSource = reading?.source ?? snap['source']?.toString();
-    final recordedAt = reading?.recordedAt ?? snap['recordedAt'];
+    final snapExpired = snap['status']?.toString() == 'expired';
+    final legacyExpired = snapExpired || (reading?.expired == true);
+    final legacySource = reading?.source ?? snap['source']?.toString();
+    final legacyRecordedAt = reading?.recordedAt ?? snap['recordedAt'];
 
-    if (!isExpired && moisture == null && ph == null && rawSource == null) {
+    final moisture = _resolveMetricSnapshot(
+      fromReading: reading?.moisture,
+      fromAssessmentMap: snap['moisture'],
+      legacyValue: reading?.soilMoisturePct ?? snap['soilMoisturePct'],
+      legacySource: legacySource,
+      legacyRecordedAt: legacyRecordedAt,
+      legacyExpired: legacyExpired,
+    );
+    final ph = _resolveMetricSnapshot(
+      fromReading: reading?.ph,
+      fromAssessmentMap: snap['ph'],
+      legacyValue: reading?.soilPh ?? snap['soilPh'],
+      legacySource: legacySource,
+      legacyRecordedAt: legacyRecordedAt,
+      legacyExpired: legacyExpired,
+    );
+
+    if (!moisture.hasAnyData && !ph.hasAnyData) {
       return const SizedBox.shrink();
     }
 
-    final sourceLabel = LocalizedRiskText.soilSourceLabel(l10n, rawSource);
-
-    if (isExpired) {
-      return Card(
-        color: Colors.amber.shade50,
-        child: ListTile(
-          leading: Icon(Icons.schedule_outlined, color: Colors.amber.shade900),
-          title: Text(l10n.soilExpired),
-          subtitle: Text(
-            '${l10n.soilSourceLabel}: $sourceLabel  •  ${l10n.lastUpdated}: ${_formatTimestamp(recordedAt)}',
-          ),
-        ),
-      );
-    }
+    final anyExpired = moisture.expired || ph.expired;
+    final moistureIcon = moisture.source == 'esp32'
+        ? Icons.sensors
+        : (moisture.source == 'simulated'
+            ? Icons.science
+            : Icons.water_drop_outlined);
+    final phIcon = ph.source == 'simulated'
+        ? Icons.science
+        : Icons.science_outlined;
 
     return Card(
-      child: ListTile(
-        leading: Icon(
-          rawSource == 'esp32'
-              ? Icons.sensors
-              : (rawSource == 'simulated' ? Icons.science : Icons.water_drop),
-          color: const Color(0xFF1B6B3A),
-        ),
-        title: Text(
-          l10n.soilMetricsLine(
-            (moisture ?? '--').toString(),
-            (ph ?? '--').toString(),
-          ),
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-        subtitle: Text(
-          '${l10n.soilSourceLabel}: $sourceLabel  •  ${l10n.lastUpdated}: ${_formatTimestamp(recordedAt)}',
+      color: anyExpired ? Colors.amber.shade50 : null,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.soilCardTitle,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            _buildSoilMetricRow(
+              context,
+              icon: moistureIcon,
+              titleText: l10n.soilMoistureLine(
+                (moisture.value ?? '--').toString(),
+              ),
+              metric: moisture,
+              expiredText: l10n.moistureExpiredLabel,
+              missingValueText: l10n.soilValueMissing,
+            ),
+            const Divider(height: 18),
+            _buildSoilMetricRow(
+              context,
+              icon: phIcon,
+              titleText: l10n.soilPhLine(
+                (ph.value ?? '--').toString(),
+              ),
+              metric: ph,
+              expiredText: l10n.phExpiredLabel,
+              missingValueText: l10n.soilValueMissing,
+            ),
+          ],
         ),
       ),
     );

@@ -691,20 +691,20 @@ abstract class AppLocalizations {
   /// No description provided for @simulatedModeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Demo soil moisture & pH without ESP32 hardware'**
+  /// **'Demo soil moisture (%) without ESP32 hardware (pH is entered manually)'**
   String get simulatedModeSubtitle;
 
   /// No description provided for @sendSimulatedReading.
   ///
   /// In en, this message translates to:
-  /// **'Generate & Send Simulated Soil Reading'**
+  /// **'Generate & Send Simulated Moisture Reading'**
   String get sendSimulatedReading;
 
   /// No description provided for @simulatedReadingSaved.
   ///
   /// In en, this message translates to:
-  /// **'Simulated reading saved: Moisture {moisture}%, pH {ph}'**
-  String simulatedReadingSaved(String moisture, String ph);
+  /// **'Simulated moisture reading saved: {moisture}%'**
+  String simulatedReadingSaved(String moisture);
 
   /// No description provided for @weatherTitle.
   ///
@@ -757,7 +757,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourceSoilSensor.
   ///
   /// In en, this message translates to:
-  /// **'Soil sensor'**
+  /// **'Sensor'**
   String get sourceSoilSensor;
 
   /// No description provided for @sourceManual.
@@ -1180,6 +1180,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not configured'**
   String get statusNotReady;
+
+  /// No description provided for @soilCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Readings'**
+  String get soilCardTitle;
+
+  /// No description provided for @soilMoistureLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Moisture: {moisture}%'**
+  String soilMoistureLine(String moisture);
+
+  /// No description provided for @soilPhLine.
+  ///
+  /// In en, this message translates to:
+  /// **'pH: {ph}'**
+  String soilPhLine(String ph);
+
+  /// No description provided for @soilValueMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get soilValueMissing;
+
+  /// No description provided for @moistureExpiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Moisture expired (>24h)'**
+  String get moistureExpiredLabel;
+
+  /// No description provided for @phExpiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'pH expired (>30d)'**
+  String get phExpiredLabel;
+
+  /// No description provided for @soilPhCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil pH (Farmer Entry)'**
+  String get soilPhCardTitle;
+
+  /// No description provided for @soilPhHealthCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter pH from your Soil Health Card (0-14). Saved separately and stays valid for 30 days.'**
+  String get soilPhHealthCardHint;
+
+  /// No description provided for @saveSoilPh.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Soil pH'**
+  String get saveSoilPh;
+
+  /// No description provided for @soilPhSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil pH saved'**
+  String get soilPhSaved;
+
+  /// No description provided for @manualMoistureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional manual soil moisture (%) when ESP32 is offline.'**
+  String get manualMoistureHint;
+
+  /// No description provided for @esp32MoistureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'ESP32 measures soil moisture only (0-100%). Enter pH manually above.'**
+  String get esp32MoistureNote;
 }
 
 class _AppLocalizationsDelegate

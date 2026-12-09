@@ -322,14 +322,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get simulatedModeSubtitle =>
-      'Demo soil moisture & pH without ESP32 hardware';
+      'Demo soil moisture (%) without ESP32 hardware (pH is entered manually)';
 
   @override
-  String get sendSimulatedReading => 'Generate & Send Simulated Soil Reading';
+  String get sendSimulatedReading =>
+      'Generate & Send Simulated Moisture Reading';
 
   @override
-  String simulatedReadingSaved(String moisture, String ph) {
-    return 'Simulated reading saved: Moisture $moisture%, pH $ph';
+  String simulatedReadingSaved(String moisture) {
+    return 'Simulated moisture reading saved: $moisture%';
   }
 
   @override
@@ -359,7 +360,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soilSourceLabel => 'Source';
 
   @override
-  String get sourceSoilSensor => 'Soil sensor';
+  String get sourceSoilSensor => 'Sensor';
 
   @override
   String get sourceManual => 'Manual';
@@ -612,4 +613,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusNotReady => 'Not configured';
+
+  @override
+  String get soilCardTitle => 'Soil Readings';
+
+  @override
+  String soilMoistureLine(String moisture) {
+    return 'Moisture: $moisture%';
+  }
+
+  @override
+  String soilPhLine(String ph) {
+    return 'pH: $ph';
+  }
+
+  @override
+  String get soilValueMissing => 'Missing';
+
+  @override
+  String get moistureExpiredLabel => 'Moisture expired (>24h)';
+
+  @override
+  String get phExpiredLabel => 'pH expired (>30d)';
+
+  @override
+  String get soilPhCardTitle => 'Soil pH (Farmer Entry)';
+
+  @override
+  String get soilPhHealthCardHint =>
+      'Enter pH from your Soil Health Card (0-14). Saved separately and stays valid for 30 days.';
+
+  @override
+  String get saveSoilPh => 'Save Soil pH';
+
+  @override
+  String get soilPhSaved => 'Soil pH saved';
+
+  @override
+  String get manualMoistureHint =>
+      'Optional manual soil moisture (%) when ESP32 is offline.';
+
+  @override
+  String get esp32MoistureNote =>
+      'ESP32 measures soil moisture only (0-100%). Enter pH manually above.';
 }

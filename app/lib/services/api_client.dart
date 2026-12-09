@@ -158,8 +158,8 @@ class CropGuardApiClient {
     String baseUrl,
     String token,
     String farmId, {
-    required double soilMoisturePct,
-    required double soilPh,
+    double? soilMoisturePct,
+    double? soilPh,
   }) async {
     await _postSoilReading(
       '$baseUrl/farms/$farmId/readings/simulated',
@@ -175,14 +175,18 @@ class CropGuardApiClient {
     double? soilMoisturePct,
     double? soilPh,
   }) async {
+    final payload = <String, dynamic>{};
+    if (soilMoisturePct != null) {
+      payload['soilMoisturePct'] = soilMoisturePct;
+    }
+    if (soilPh != null) {
+      payload['soilPh'] = soilPh;
+    }
     final resp = await _client
         .post(
           Uri.parse(url),
           headers: _headers(token),
-          body: jsonEncode({
-            'soilMoisturePct': soilMoisturePct,
-            'soilPh': soilPh,
-          }),
+          body: jsonEncode(payload),
         )
         .timeout(const Duration(seconds: 12));
     _decodeResponse(resp);
@@ -200,7 +204,13 @@ class CropGuardApiClient {
         )
         .timeout(const Duration(seconds: 12));
     final data = _decodeResponse(resp) as Map<String, dynamic>;
-    if (data['reading'] == null) return null;
+    final mStatus = (data['moisture'] as Map?)?['status'];
+    final pStatus = (data['ph'] as Map?)?['status'];
+    if (data['reading'] == null &&
+        (mStatus == null || mStatus == 'unavailable') &&
+        (pStatus == null || pStatus == 'unavailable')) {
+      return null;
+    }
     return SensorReadingModel.fromLatestResponse(data);
   }
 

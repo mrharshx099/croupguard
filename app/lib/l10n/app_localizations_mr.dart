@@ -321,14 +321,14 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get simulatedModeSubtitle =>
-      'ESP32 हार्डवेअरशिवाय मातीतील ओलावा आणि pH डेमो';
+      'ESP32 हार्डवेअरशिवाय मातीतील ओलावा (%) डेमो (pH हाताने भरा)';
 
   @override
-  String get sendSimulatedReading => 'सिम्युलेटेड माती नोंद पाठवा';
+  String get sendSimulatedReading => 'सिम्युलेटेड माती ओलावा पाठवा';
 
   @override
-  String simulatedReadingSaved(String moisture, String ph) {
-    return 'सिम्युलेटेड नोंद जतन: ओलावा $moisture%, pH $ph';
+  String simulatedReadingSaved(String moisture) {
+    return 'सिम्युलेटेड ओलावा नोंद जतन: $moisture%';
   }
 
   @override
@@ -358,7 +358,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get soilSourceLabel => 'स्रोत';
 
   @override
-  String get sourceSoilSensor => 'माती सेन्सर';
+  String get sourceSoilSensor => 'सेन्सर';
 
   @override
   String get sourceManual => 'हाताने भरलेले';
@@ -608,4 +608,47 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get statusNotReady => 'सेट नाही';
+
+  @override
+  String get soilCardTitle => 'मातीच्या नोंदी';
+
+  @override
+  String soilMoistureLine(String moisture) {
+    return 'ओलावा: $moisture%';
+  }
+
+  @override
+  String soilPhLine(String ph) {
+    return 'सामू (pH): $ph';
+  }
+
+  @override
+  String get soilValueMissing => 'गहाळ';
+
+  @override
+  String get moistureExpiredLabel => 'ओलावा नोंद कालबाह्य (>२४ तास)';
+
+  @override
+  String get phExpiredLabel => 'pH नोंद कालबाह्य (>३० दिवस)';
+
+  @override
+  String get soilPhCardTitle => 'मातीचा सामू / pH (शेतकरी नोंद)';
+
+  @override
+  String get soilPhHealthCardHint =>
+      'मृदा आरोग्य पत्रिकेतील (Soil Health Card) pH मूल्य भरा (०-१४). हे ३० दिवस वैध राहते.';
+
+  @override
+  String get saveSoilPh => 'मातीचा pH जतन करा';
+
+  @override
+  String get soilPhSaved => 'मातीचा pH जतन झाला';
+
+  @override
+  String get manualMoistureHint =>
+      'ESP32 जोडलेले नसल्यास ऐच्छिक हाताने ओलावा (%) नोंद.';
+
+  @override
+  String get esp32MoistureNote =>
+      'ESP32 फक्त मातीतील ओलावा (०-१००%) मोजते. pH वरील कार्डमध्ये हाताने भरा.';
 }

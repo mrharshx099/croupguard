@@ -19,6 +19,7 @@ from app.engine.risk_engine import EngineThresholds, FarmReadings, RiskFusionEng
 from app.engine.rule_loader import parse_disease_rule
 from app.models.schemas import AssessRiskRequest
 from app.services.alert_service import record_eligible_alerts
+from app.services.soil_service import resolve_latest_soil_state
 from app.services.weather_service import WeatherService
 
 
@@ -115,29 +116,19 @@ def run_risk_assessment(
         weather_status = "unavailable"
         weather_error = str(exc)
 
-    latest_reading = repo.get_latest_reading(farm_id) or {}
-    soil_status = "unavailable"
-    soil_moisture: Any = None
-    soil_ph: Any = None
-    recorded_at = latest_reading.get("recordedAt")
-    if latest_reading:
-        if isinstance(recorded_at, datetime):
-            rec_utc = (
-                recorded_at.replace(tzinfo=timezone.utc)
-                if recorded_at.tzinfo is None
-                else recorded_at.astimezone(timezone.utc)
-            )
-            max_soil_age = timedelta(hours=settings.soil_max_stale_hours)
-            if (datetime.now(timezone.utc) - rec_utc) > max_soil_age:
-                soil_status = "expired"
-            else:
-                soil_status = "valid"
-                soil_moisture = latest_reading.get("soilMoisturePct")
-                soil_ph = latest_reading.get("soilPh")
-        else:
-            soil_status = "valid"
-            soil_moisture = latest_reading.get("soilMoisturePct")
-            soil_ph = latest_reading.get("soilPh")
+    soil_state = resolve_latest_soil_state(
+        repo,
+        farm_id,
+        moisture_max_hours=settings.soil_max_stale_hours,
+        ph_max_days=settings.soil_ph_max_stale_days,
+    )
+    moisture_snap = soil_state["moisture"]
+    ph_snap = soil_state["ph"]
+    soil_status = soil_state["combinedStatus"]
+    soil_moisture = moisture_snap["value"]
+    soil_ph = ph_snap["value"]
+    recorded_at = moisture_snap["recordedAt"] or ph_snap["recordedAt"]
+    soil_source = moisture_snap["source"] or ph_snap["source"]
 
     npk = farm.get("soilNpk") or {}
     sowing_str = farm.get("sowingDate")
@@ -217,7 +208,9 @@ def run_risk_assessment(
             "soilMoisturePct": soil_moisture,
             "soilPh": soil_ph,
             "recordedAt": recorded_at,
-            "source": latest_reading.get("source"),
+            "source": soil_source,
+            "moisture": moisture_snap,
+            "ph": ph_snap,
         },
         "npkSnapshot": npk,
         "insectReports": pests,

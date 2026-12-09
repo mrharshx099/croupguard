@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     weather_cache_ttl_minutes: int = 30
     weather_max_stale_hours: int = 24
     soil_max_stale_hours: int = 24
+    soil_ph_max_stale_days: int = 30
 
     # Pluggable Leaf Image Storage (no Firebase Storage)
     image_storage_backend: str = "local"

@@ -35,18 +35,26 @@ def test_local_image_store_roundtrip(tmp_path: Path) -> None:
 
 
 def test_sensor_ingest_rejects_out_of_range_and_unsynced_ntp() -> None:
-    # Valid NTP-synced soil-only payload
+    # Valid NTP-synced moisture-only ESP32 payload
     valid = SensorIngestRequest.model_validate(
         {
             "soilMoisturePct": 55.0,
-            "soilPh": 6.5,
             "recordedAt": "2026-12-08T08:30:00Z",
         }
     )
-    assert valid.soil_ph == 6.5
     assert valid.soil_moisture_pct == 55.0
 
-    # Rejects airTempC / airHumidityPct (sensors are soil-only)
+    # Rejects soilPh on ESP32 sensor ingest (pH is manual only)
+    with pytest.raises(ValidationError):
+        SensorIngestRequest.model_validate(
+            {
+                "soilMoisturePct": 55.0,
+                "soilPh": 6.5,
+                "recordedAt": "2026-12-08T08:30:00Z",
+            }
+        )
+
+    # Rejects airTempC / airHumidityPct (sensors are soil moisture only)
     with pytest.raises(ValidationError):
         SensorIngestRequest.model_validate(
             {
@@ -56,11 +64,11 @@ def test_sensor_ingest_rejects_out_of_range_and_unsynced_ntp() -> None:
             }
         )
 
-    # Rejects pH > 14
+    # Rejects out-of-range soilMoisturePct > 100
     with pytest.raises(ValidationError):
         SensorIngestRequest.model_validate(
             {
-                "soilPh": 15.2,
+                "soilMoisturePct": 115.0,
                 "recordedAt": "2026-12-08T08:30:00Z",
             }
         )

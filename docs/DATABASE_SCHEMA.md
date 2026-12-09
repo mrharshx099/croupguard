@@ -63,14 +63,14 @@ Provisioned by Admin; authenticates ESP32 uploads using `X-Device-Id` + `X-Devic
 ---
 
 ### `farms/{farmId}/readings/{readingId}`
-Time-series soil readings from paired ESP32, manual farmer entry, or simulated soil sensor mode (no temperature or humidity sensor).
+Time-series soil readings from paired ESP32 (soil moisture only), manual farmer entry (moisture and/or pH), or simulated soil sensor mode (no temperature, humidity, or ESP32 pH hardware).
 
 | Field | Type | Notes |
 | :--- | :--- | :--- |
 | `source` | `string` | `"esp32"`, `"manual"`, or `"simulated"` |
 | `deviceId` | `string \| null` | Present when `source == "esp32"` |
-| `soilMoisturePct` | `number \| null` | Valid range `0` to `100` % |
-| `soilPh` | `number \| null` | Valid range `0` to `14` |
+| `soilMoisturePct` | `number \| null` | Valid range `0` to `100` % (expires after 24 hours) |
+| `soilPh` | `number \| null` | Valid range `0` to `14`; entered manually (never accepted from ESP32; expires after 30 days) |
 | `recordedAt` | `timestamp` | NTP-synced capture time from ESP32 (or farmer/simulator submission time) |
 | `receivedAt` | `timestamp` | Backend ingestion server timestamp |
 
@@ -102,7 +102,7 @@ Full explainable risk evaluation output.
 | `cropStage` | `string` | Derived from `sowingDate` |
 | `triggeredBy` | `string` | `"manual"` or `"scheduled"` |
 | `weatherSnapshot` | `map` | `{ source: "Weather API", status: "live"\|"cached"\|"unavailable", error, tempC, humidityPct, rain24hMm, forecastMaxHumidityPct, forecastRainMm, fetchedAt, cached, stale }` |
-| `sensorSnapshot` | `map` | `{ soilMoisturePct, soilPh, recordedAt, source }` |
+| `sensorSnapshot` | `map` | `{ status, soilMoisturePct, soilPh, recordedAt, source, moisture: { value, source, recordedAt, ageMinutes, status, expired }, ph: { value, source, recordedAt, ageMinutes, status, expired } }` |
 | `npkSnapshot` | `map` | `{ n, p, k, updatedAt }` |
 | `insectReports` | `map<string, string>` | `{ pestId: "none" \| "low" \| "high" }` |
 | `leafImageId` | `string \| null` | References `farms/{farmId}/leaf_images/{imageId}` |

@@ -322,14 +322,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get simulatedModeSubtitle =>
-      'ESP32 हार्डवेयर के बिना मिट्टी नमी व pH डेमो';
+      'ESP32 हार्डवेयर के बिना मिट्टी नमी (%) डेमो (pH मैनुअल दर्ज करें)';
 
   @override
-  String get sendSimulatedReading => 'सिमुलेटेड मिट्टी रीडिंग भेजें';
+  String get sendSimulatedReading => 'सिमुलेटेड मिट्टी नमी भेजें';
 
   @override
-  String simulatedReadingSaved(String moisture, String ph) {
-    return 'सिमुलेटेड रीडिंग सहेजी गई: नमी $moisture%, pH $ph';
+  String simulatedReadingSaved(String moisture) {
+    return 'सिमुलेटेड नमी रीडिंग सहेजी गई: $moisture%';
   }
 
   @override
@@ -359,7 +359,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get soilSourceLabel => 'स्रोत';
 
   @override
-  String get sourceSoilSensor => 'मिट्टी सेंसर';
+  String get sourceSoilSensor => 'सेंसर';
 
   @override
   String get sourceManual => 'मैनुअल';
@@ -611,4 +611,47 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get statusNotReady => 'सेट नहीं';
+
+  @override
+  String get soilCardTitle => 'मिट्टी की रीडिंग';
+
+  @override
+  String soilMoistureLine(String moisture) {
+    return 'नमी: $moisture%';
+  }
+
+  @override
+  String soilPhLine(String ph) {
+    return 'pH: $ph';
+  }
+
+  @override
+  String get soilValueMissing => 'अनुपलब्ध';
+
+  @override
+  String get moistureExpiredLabel => 'नमी रीडिंग पुरानी (>24 घंटे)';
+
+  @override
+  String get phExpiredLabel => 'pH रीडिंग पुरानी (>30 दिन)';
+
+  @override
+  String get soilPhCardTitle => 'मिट्टी का pH (किसान प्रविष्टि)';
+
+  @override
+  String get soilPhHealthCardHint =>
+      'अपने मृदा स्वास्थ्य कार्ड (Soil Health Card) से pH मान दर्ज करें (0-14)। यह 30 दिनों तक मान्य रहता है।';
+
+  @override
+  String get saveSoilPh => 'मिट्टी का pH सहेजें';
+
+  @override
+  String get soilPhSaved => 'मिट्टी का pH सहेजा गया';
+
+  @override
+  String get manualMoistureHint =>
+      'ESP32 उपलब्ध न होने पर वैकल्पिक मैनुअल मिट्टी नमी (%) प्रविष्टि।';
+
+  @override
+  String get esp32MoistureNote =>
+      'ESP32 केवल मिट्टी की नमी (0-100%) मापता है। pH ऊपर मैनुअल रूप से दर्ज करें।';
 }

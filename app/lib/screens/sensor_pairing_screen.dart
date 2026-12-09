@@ -17,21 +17,106 @@ class SensorPairingScreen extends StatefulWidget {
 }
 
 class _SensorPairingScreenState extends State<SensorPairingScreen> {
+  final _phFormKey = GlobalKey<FormState>();
+  final _manualMoistureFormKey = GlobalKey<FormState>();
   final _pairFormKey = GlobalKey<FormState>();
-  final _manualFormKey = GlobalKey<FormState>();
 
+  final _phCtrl = TextEditingController();
+  final _moistureCtrl = TextEditingController();
   final _deviceIdCtrl = TextEditingController();
   final _deviceKeyCtrl = TextEditingController();
-  final _moistureCtrl = TextEditingController();
-  final _phCtrl = TextEditingController();
 
   @override
   void dispose() {
+    _phCtrl.dispose();
+    _moistureCtrl.dispose();
     _deviceIdCtrl.dispose();
     _deviceKeyCtrl.dispose();
-    _moistureCtrl.dispose();
-    _phCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _savePhOnly() async {
+    if (!_phFormKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context)!;
+    final ph = double.tryParse(_phCtrl.text.trim());
+    if (ph == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.invalidNumberError(l10n.soilPh))),
+      );
+      return;
+    }
+
+    final state = context.read<AppState>();
+    final ok = await state.submitManualReading(
+      farmId: widget.farm.farmId,
+      soilPh: ph,
+    );
+    if (!mounted) return;
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.soilPhSaved)),
+      );
+      Navigator.of(context).pop();
+    } else if (state.lastError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveManualMoisture() async {
+    if (!_manualMoistureFormKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context)!;
+    final moisture = double.tryParse(_moistureCtrl.text.trim());
+    if (moisture == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.invalidNumberError(l10n.soilMoisturePct))),
+      );
+      return;
+    }
+
+    final state = context.read<AppState>();
+    final ok = await state.submitManualReading(
+      farmId: widget.farm.farmId,
+      soilMoisturePct: moisture,
+    );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop();
+    } else if (state.lastError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
+        ),
+      );
+    }
+  }
+
+  Future<void> _sendSimulated() async {
+    final l10n = AppLocalizations.of(context)!;
+    final state = context.read<AppState>();
+    final sample = await state.sendSimulatedSoilReading(
+      farmId: widget.farm.farmId,
+    );
+    if (!mounted) return;
+    if (sample != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.simulatedReadingSaved(sample.soilMoisturePct.toString()),
+          ),
+        ),
+      );
+      Navigator.of(context).pop();
+    } else if (state.lastError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
+        ),
+      );
+    }
   }
 
   Future<void> _pairEsp32() async {
@@ -57,64 +142,6 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
     );
   }
 
-  Future<void> _saveManual() async {
-    if (!_manualFormKey.currentState!.validate()) return;
-    final l10n = AppLocalizations.of(context)!;
-    final moisture = double.tryParse(_moistureCtrl.text.trim());
-    final ph = double.tryParse(_phCtrl.text.trim());
-    if (moisture == null && ph == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.enterSoilReadingHint)),
-      );
-      return;
-    }
-
-    final state = context.read<AppState>();
-    final ok = await state.submitManualReading(
-      farmId: widget.farm.farmId,
-      soilMoisturePct: moisture,
-      soilPh: ph,
-    );
-    if (!mounted) return;
-    if (ok) {
-      Navigator.of(context).pop();
-    } else if (state.lastError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
-        ),
-      );
-    }
-  }
-
-  Future<void> _sendSimulated() async {
-    final l10n = AppLocalizations.of(context)!;
-    final state = context.read<AppState>();
-    final sample = await state.sendSimulatedSoilReading(
-      farmId: widget.farm.farmId,
-    );
-    if (!mounted) return;
-    if (sample != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.simulatedReadingSaved(
-              sample.soilMoisturePct.toString(),
-              sample.soilPh.toString(),
-            ),
-          ),
-        ),
-      );
-      Navigator.of(context).pop();
-    } else if (state.lastError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LocalizedErrorText.format(l10n, state.lastError)),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -125,6 +152,61 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Soil pH is always entered manually by the farmer (valid 30 days).
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _phFormKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.science_outlined, size: 28),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.soilPhCardTitle,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.soilPhHealthCardHint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _phCtrl,
+                      decoration: InputDecoration(
+                        labelText: l10n.soilPh,
+                        hintText: '6.5',
+                        prefixIcon: const Icon(Icons.science_outlined),
+                      ),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return l10n.requiredField;
+                        }
+                        return InputValidators.validatePh(v, l10n: l10n);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      onPressed: state.isBusy ? null : _savePhOnly,
+                      icon: const Icon(Icons.save),
+                      label: Text(l10n.saveSoilPh),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: SwitchListTile(
               secondary: const Icon(Icons.science),
@@ -171,13 +253,13 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Form(
-                  key: _manualFormKey,
+                  key: _manualMoistureFormKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.edit_note, size: 28),
+                          const Icon(Icons.water_drop_outlined, size: 28),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -187,6 +269,11 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.manualMoistureHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _moistureCtrl,
@@ -194,26 +281,19 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                           labelText: l10n.soilMoisturePct,
                           prefixIcon: const Icon(Icons.water_drop_outlined),
                         ),
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) =>
-                            InputValidators.validateMoisture(v, l10n: l10n),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return l10n.requiredField;
+                          }
+                          return InputValidators.validateMoisture(v,
+                              l10n: l10n);
+                        },
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _phCtrl,
-                        decoration: InputDecoration(
-                          labelText: l10n.soilPh,
-                          prefixIcon: const Icon(Icons.science_outlined),
-                        ),
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) =>
-                            InputValidators.validatePh(v, l10n: l10n),
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       FilledButton.icon(
-                        onPressed: state.isBusy ? null : _saveManual,
+                        onPressed: state.isBusy ? null : _saveManualMoisture,
                         icon: const Icon(Icons.save),
                         label: Text(l10n.saveReading),
                       ),
@@ -242,6 +322,11 @@ class _SensorPairingScreenState extends State<SensorPairingScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.esp32MoistureNote,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                       if (widget.farm.pairedDeviceId != null) ...[
                         const SizedBox(height: 8),
