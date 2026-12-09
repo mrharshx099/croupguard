@@ -90,7 +90,7 @@ A second-year B.Tech IT semester project (team of 4) built for farmers in **Maha
 
 2. **Weather Data (`weather_service.py`):**
    - On `POST /api/v1/farms/{farmId}/assess`, `WeatherService` rounds the farm's `(latitude, longitude)` to 2 decimal places (`gridKey`, e.g., `21.01_75.56`) and checks Firestore `weather_cache/{gridKey}`.
-   - Fresh cache (`< 30 min`) is reused without calling OpenWeatherMap. If expired or absent, live weather + 48h forecast is fetched from OpenWeatherMap (`air_temp_c`, `air_humidity_pct`, `rain_24h_mm`, `forecast_max_humidity_pct`, `forecast_rain_mm`).
+   - Fresh cache (`< 30 min`) is reused without calling external APIs. If expired or absent, live weather + 48h forecast is fetched from OpenWeatherMap (`air_temp_c`, `air_humidity_pct`, `forecast_max_humidity_pct`, `forecast_rain_mm`), and true past-24h observed rainfall (`rain_24h_mm` / `rain24hMm`, sum of the trailing 24 hours in mm) is fetched from Open-Meteo (`hourly=rain&past_days=1&forecast_days=1&timezone=UTC`, no API key; returns `None` / `missing` if unavailable or incomplete).
    - If the OpenWeatherMap API fails: cached weather `<= 24 hours` old is returned with `cached: true` / `stale: true`; cached weather `> 24 hours` old raises `WeatherCacheExpiredError` and marks temperature, humidity, and rainfall as `missing`.
    - Air temperature, humidity, and rainfall never come from hardware sensors.
 

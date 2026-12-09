@@ -83,7 +83,7 @@ ESP32 hardware sends **soil moisture only (`soilMoisturePct`)**. Manual entry an
     }
     ```
   - Fetches cached/live OpenWeatherMap weather + latest moisture (`<=24h`) and latest manual/simulated pH (`<=30d`) independently + farm NPK + crop stage + seasonal pest defaults + optional leaf analysis -> runs Python Risk Fusion Engine -> saves assessment. Expired soil values (`>24h` moisture, `>30d` pH) are set to `null` and marked `"missing"` (never treated as safe).
-  - Air temperature, humidity, and rainfall are read **only** from OpenWeatherMap (`weatherSnapshot`). If OpenWeatherMap fails and no cached weather exists, temperature, humidity, and rainfall are left `null` and marked `"missing"` (excluded from the score, never treated as safe).
+  - Air temperature, humidity, and forecast metrics are read **only** from OpenWeatherMap, and `rain24hMm` (`rain_24h_mm`) is the sum of the trailing 24 hours (mm) from Open-Meteo (`hourly=rain&past_days=1&forecast_days=1&timezone=UTC`). If OpenWeatherMap fails and no cached weather exists, temperature, humidity, and rainfall are left `null` and marked `"missing"`; if the Open-Meteo call fails or returns incomplete data (`< 24` hours or `null` entries), `rain24hMm` is set to `null` (never `0.0`) and marked `"missing"` (excluded from the score, never treated as safe).
   - **Push alert rule**: Sends FCM alert ONLY if `level == "high"` **and** `verifiedRule == true` **and** no alert was sent for `(farmId, diseaseId)` in the past `24` hours.
   - `201 Created`: Full `AssessmentResponse` with `weatherSnapshot` (`source`, `status`, `fetchedAt`, `cached`, `stale`), `sensorSnapshot` (`status`, `soilMoisturePct`, `soilPh`, `recordedAt`, `source`, plus independent `moisture` and `ph` snapshots), and `results[]`.
 
