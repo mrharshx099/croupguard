@@ -274,7 +274,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get leafSuggestionNote =>
-      'यह केवल प्रारंभिक दृश्य सुझाव है — पक्का निदान नहीं। छिड़काव से पहले पूरा जोखिम स्कोर देखें और कृषि अधिकारी से सलाह लें।';
+      'प्रायोगिक, पक्का निदान नहीं। यह केवल प्रारंभिक दृश्य सुझाव है — छिड़काव से पहले पूरा जोखिम स्कोर देखें और कृषि अधिकारी से सलाह लें।';
 
   @override
   String get leafRejectedLowConfidenceTitle =>

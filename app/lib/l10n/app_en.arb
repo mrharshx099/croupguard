@@ -101,7 +101,7 @@
   "@leafConfidencePct": {
     "placeholders": { "pct": { "type": "int" } }
   },
-  "leafSuggestionNote": "Automated visual suggestion only — not a confirmed diagnosis. Check the full risk score and consult an agriculture officer before spraying.",
+  "leafSuggestionNote": "Experimental, not a confirmed diagnosis. Automated visual suggestion only — check the full risk score and consult an agriculture officer before spraying.",
   "leafRejectedLowConfidenceTitle": "Photo unclear — could not classify",
   "leafRejectedLowConfidenceBody": "Confidence was only {pct}%. The photo was saved without guessing a disease. Please retake a sharp, well-lit close-up of a single leaf.",
   "@leafRejectedLowConfidenceBody": {

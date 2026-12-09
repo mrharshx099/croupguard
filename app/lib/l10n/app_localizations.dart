@@ -601,7 +601,7 @@ abstract class AppLocalizations {
   /// No description provided for @leafSuggestionNote.
   ///
   /// In en, this message translates to:
-  /// **'Automated visual suggestion only — not a confirmed diagnosis. Check the full risk score and consult an agriculture officer before spraying.'**
+  /// **'Experimental, not a confirmed diagnosis. Automated visual suggestion only — check the full risk score and consult an agriculture officer before spraying.'**
   String get leafSuggestionNote;
 
   /// No description provided for @leafRejectedLowConfidenceTitle.

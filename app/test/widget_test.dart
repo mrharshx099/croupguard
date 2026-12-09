@@ -1120,17 +1120,20 @@ void main() {
     await pumpLeafWithResult(acceptedResp, 'en');
     expect(find.text('Coming soon'), findsNothing);
     expect(find.text('Experimental'), findsOneWidget);
+    expect(find.textContaining('Experimental, not a confirmed diagnosis'), findsOneWidget);
     expect(find.text('Purple Blotch'), findsOneWidget);
     expect(find.text('Confidence: 91%'), findsOneWidget);
     expect(find.text('Detected crop: Onion'), findsOneWidget);
 
     await pumpLeafWithResult(acceptedResp, 'mr');
     expect(find.text('प्रायोगिक (Experimental)'), findsOneWidget);
+    expect(find.textContaining('प्रायोगिक, पक्के निदान नाही'), findsOneWidget);
     expect(find.text('जांभळा करपा'), findsOneWidget);
     expect(find.text('विश्वासार्हता: 91%'), findsOneWidget);
 
     await pumpLeafWithResult(acceptedResp, 'hi');
     expect(find.text('प्रायोगिक (Experimental)'), findsOneWidget);
+    expect(find.textContaining('प्रायोगिक, पक्का निदान नहीं'), findsOneWidget);
     expect(find.text('बैंगनी धब्बा'), findsOneWidget);
     expect(find.text('विश्वास: 91%'), findsOneWidget);
 

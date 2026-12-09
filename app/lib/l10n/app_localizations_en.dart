@@ -274,7 +274,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leafSuggestionNote =>
-      'Automated visual suggestion only — not a confirmed diagnosis. Check the full risk score and consult an agriculture officer before spraying.';
+      'Experimental, not a confirmed diagnosis. Automated visual suggestion only — check the full risk score and consult an agriculture officer before spraying.';
 
   @override
   String get leafRejectedLowConfidenceTitle =>

@@ -274,7 +274,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get leafSuggestionNote =>
-      'हा फक्त प्राथमिक दृश्य अंदाज आहे — पक्के निदान नाही. फवारणीपूर्वी पूर्ण धोका तपासणी पहा आणि कृषी अधिकाऱ्यांचा सल्ला घ्या.';
+      'प्रायोगिक, पक्के निदान नाही. हा फक्त प्राथमिक दृश्य अंदाज आहे — फवारणीपूर्वी पूर्ण धोका तपासणी पहा आणि कृषी अधिकाऱ्यांचा सल्ला घ्या.';
 
   @override
   String get leafRejectedLowConfidenceTitle => 'फोटो अस्पष्ट — ओळखता आले नाही';
