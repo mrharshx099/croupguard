@@ -34,6 +34,7 @@ class HealthStatus {
 }
 
 class CropGuardApiClient {
+  static const Duration _requestTimeout = Duration(seconds: 60);
   final http.Client _client;
 
   CropGuardApiClient({http.Client? client}) : _client = client ?? http.Client();
@@ -58,7 +59,7 @@ class CropGuardApiClient {
   Future<HealthStatus> checkHealth(String baseUrl) async {
     final resp = await _client
         .get(Uri.parse('$baseUrl/health'))
-        .timeout(const Duration(seconds: 8));
+        .timeout(_requestTimeout);
     final data = _decodeResponse(resp) as Map<String, dynamic>;
     return HealthStatus(
       status: (data['status'] ?? 'unknown') as String,
@@ -83,14 +84,14 @@ class CropGuardApiClient {
           headers: _headers(token),
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     _decodeResponse(resp);
   }
 
   Future<List<FarmModel>> listFarms(String baseUrl, String token) async {
     final resp = await _client
         .get(Uri.parse('$baseUrl/farms'), headers: _headers(token))
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final list = _decodeResponse(resp) as List<dynamic>;
     return list
         .map((e) => FarmModel.fromJson(e as Map<String, dynamic>))
@@ -108,7 +109,7 @@ class CropGuardApiClient {
           headers: _headers(token),
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final data = _decodeResponse(resp) as Map<String, dynamic>;
     return FarmModel.fromJson(data);
   }
@@ -125,7 +126,7 @@ class CropGuardApiClient {
           headers: _headers(token),
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final data = _decodeResponse(resp) as Map<String, dynamic>;
     return FarmModel.fromJson(data);
   }
@@ -143,7 +144,7 @@ class CropGuardApiClient {
           headers: _headers(token),
           body: jsonEncode({'deviceId': deviceId, 'deviceKey': deviceKey}),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     _decodeResponse(resp);
   }
 
@@ -196,7 +197,7 @@ class CropGuardApiClient {
           headers: _headers(token),
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     _decodeResponse(resp);
   }
 
@@ -210,7 +211,7 @@ class CropGuardApiClient {
           Uri.parse('$baseUrl/farms/$farmId/readings/latest'),
           headers: _headers(token),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final data = _decodeResponse(resp) as Map<String, dynamic>;
     final mStatus = (data['moisture'] as Map?)?['status'];
     final pStatus = (data['ph'] as Map?)?['status'];
@@ -238,7 +239,7 @@ class CropGuardApiClient {
             'leafImageId': leafImageId,
           }),
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(_requestTimeout);
     final data = _decodeResponse(resp) as Map<String, dynamic>;
     return AssessmentModel.fromJson(data);
   }
@@ -253,7 +254,7 @@ class CropGuardApiClient {
           Uri.parse('$baseUrl/farms/$farmId/assessments?limit=20'),
           headers: _headers(token),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final list = _decodeResponse(resp) as List<dynamic>;
     return list
         .map((e) => AssessmentModel.fromJson(e as Map<String, dynamic>))
@@ -270,7 +271,7 @@ class CropGuardApiClient {
           Uri.parse('$baseUrl/farms/$farmId/alerts'),
           headers: _headers(token),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final list = _decodeResponse(resp) as List<dynamic>;
     return list
         .map((e) => AlertModel.fromJson(e as Map<String, dynamic>))
@@ -288,7 +289,7 @@ class CropGuardApiClient {
           Uri.parse('$baseUrl/farms/$farmId/alerts/$alertId/read'),
           headers: _headers(token),
         )
-        .timeout(const Duration(seconds: 10));
+        .timeout(_requestTimeout);
     _decodeResponse(resp);
   }
 
@@ -323,9 +324,7 @@ class CropGuardApiClient {
         contentType: MediaType.parse(detected.mimeType),
       ),
     );
-    final streamed = await _client.send(request).timeout(
-          const Duration(seconds: 25),
-        );
+    final streamed = await _client.send(request).timeout(_requestTimeout);
     final resp = await http.Response.fromStream(streamed);
     return _decodeResponse(resp) as Map<String, dynamic>;
   }

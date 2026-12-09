@@ -119,7 +119,10 @@ class AppState extends ChangeNotifier {
       _languageCode = savedLang;
     }
     final savedUrl = await cacheService.loadBackendUrl();
-    if (savedUrl != null && savedUrl.trim().isNotEmpty) {
+    if (savedUrl != null &&
+        savedUrl.trim().isNotEmpty &&
+        !(AppConfig.hasExplicitEnvBackendUrl &&
+            AppConfig.isLocalFallbackUrl(savedUrl))) {
       _backendUrl = AppConfig.normalizeUrl(savedUrl);
     }
     _simulatedSensorMode = await cacheService.loadSimulatedSensorMode();

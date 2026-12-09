@@ -13,6 +13,7 @@ class AdminApiException implements Exception {
 }
 
 class AdminApiClient {
+  static const Duration _requestTimeout = Duration(seconds: 60);
   final http.Client _client;
 
   AdminApiClient({http.Client? client}) : _client = client ?? http.Client();
@@ -37,7 +38,7 @@ class AdminApiClient {
   Future<Map<String, dynamic>> getOverview(String baseUrl, String token) async {
     final resp = await _client
         .get(Uri.parse('$baseUrl/admin/overview'), headers: _headers(token))
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     return _decode(resp) as Map<String, dynamic>;
   }
 
@@ -45,7 +46,7 @@ class AdminApiClient {
       String baseUrl, String token) async {
     final resp = await _client
         .get(Uri.parse('$baseUrl/admin/analytics'), headers: _headers(token))
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     return _decode(resp) as Map<String, dynamic>;
   }
 
@@ -53,7 +54,7 @@ class AdminApiClient {
       String baseUrl, String token) async {
     final resp = await _client
         .get(Uri.parse('$baseUrl/admin/devices'), headers: _headers(token))
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final list = _decode(resp) as List<dynamic>;
     return list.cast<Map<String, dynamic>>();
   }
@@ -69,7 +70,7 @@ class AdminApiClient {
           headers: _headers(token),
           body: jsonEncode({'deviceId': deviceId}),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     return _decode(resp) as Map<String, dynamic>;
   }
 
@@ -83,7 +84,7 @@ class AdminApiClient {
           Uri.parse('$baseUrl/admin/devices/$deviceId/revoke'),
           headers: _headers(token),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     _decode(resp);
   }
 
@@ -95,7 +96,7 @@ class AdminApiClient {
     final query = crop == null || crop.isEmpty ? '' : '?crop=$crop';
     final resp = await _client
         .get(Uri.parse('$baseUrl/rules$query'), headers: _headers(token))
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     final list = _decode(resp) as List<dynamic>;
     return list.cast<Map<String, dynamic>>();
   }
@@ -112,7 +113,7 @@ class AdminApiClient {
           headers: _headers(token),
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(_requestTimeout);
     return _decode(resp) as Map<String, dynamic>;
   }
 }

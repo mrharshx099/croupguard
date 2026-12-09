@@ -11,6 +11,15 @@ class AppConfig {
     defaultValue: '',
   );
 
+  static bool get hasExplicitEnvBackendUrl => _envBaseUrl.trim().isNotEmpty;
+
+  static bool isLocalFallbackUrl(String url) {
+    final lower = url.toLowerCase();
+    return lower.contains('127.0.0.1') ||
+        lower.contains('localhost') ||
+        lower.contains('10.0.2.2');
+  }
+
   static String get defaultBackendBaseUrl {
     if (_envBaseUrl.trim().isNotEmpty) {
       return normalizeUrl(_envBaseUrl);
