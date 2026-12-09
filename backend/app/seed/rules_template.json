@@ -500,7 +500,7 @@
           "min": 21.0,
           "max": 30.0,
           "favourableValues": [],
-          "weight": 40.0,
+          "weight": 35.0,
           "source": "https://plantix.net/en/library/plant-diseases/100278/purple-blotch-of-onion/ (21-30 C, 80-90% RH); https://www.researchgate.net/publication/230180307_Purple_blotch_Alternaria_porri_of_onion_in_Kenya (optimum 21-30 C)",
           "verified": false
         },
@@ -514,7 +514,7 @@
           "min": 80.0,
           "max": 100.0,
           "favourableValues": [],
-          "weight": 60.0,
+          "weight": 65.0,
           "source": "https://plantix.net/en/library/plant-diseases/100278/purple-blotch-of-onion/ (80-90% RH); https://www.nunhems.com/in/en/disease-management/onion-disease-management (80-90% RH, Maharashtra)",
           "verified": false
         },
@@ -752,7 +752,7 @@
           "min": 18.0,
           "max": 26.0,
           "favourableValues": [],
-          "weight": 40.0,
+          "weight": 35.0,
           "source": "https://www.vri.org.nz/dmsdocument/10joy-tyson-stemphylium-leaf-blight-of-onion-infosheetfinal-amended (18-25 C); https://plantanimalia.com/index.php/journal/article/view/377 (17.5-26.5 C)",
           "verified": false
         },
@@ -766,7 +766,7 @@
           "min": 80.0,
           "max": 100.0,
           "favourableValues": [],
-          "weight": 60.0,
+          "weight": 65.0,
           "source": "https://plantanimalia.com/index.php/journal/article/view/377 (65-85% RH); https://www.agrobotany.in/2025/07/purple-blotch-and-stemphylium-blight.html (above 85% RH). Sources disagree; 80 is my own compromise.",
           "verified": false
         },

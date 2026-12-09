@@ -293,10 +293,11 @@ def test_onion_diseases_reach_low_medium_high_and_keep_unfilled_not_configured(
 
     temp_mid = 25.0 if rule_id == "onion__purple_blotch" else 22.0
     if target_level == "low":
-        values = {"air_temp_c": 40.0, "air_humidity_pct": 50.0}
-    elif target_level == "medium":
-        # Only air_temp_c (weight 40) matches -> 40 / 100 = 40.0 (Medium)
+        # Only air_temp_c (weight 35) matches -> 35 / 100 = 35.0 (Low)
         values = {"air_temp_c": temp_mid, "air_humidity_pct": 50.0}
+    elif target_level == "medium":
+        # Only air_humidity_pct (weight 65) matches -> 65 / 100 = 65.0 (Medium)
+        values = {"air_temp_c": 40.0, "air_humidity_pct": 88.0}
     else:
         values = {"air_temp_c": temp_mid, "air_humidity_pct": 88.0}
 
