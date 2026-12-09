@@ -7,11 +7,13 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, Sequence
-
+from typing import Any, Collection, Protocol, Sequence
 
 DEFAULT_MEAN = (0.485, 0.456, 0.406)
 DEFAULT_STD = (0.229, 0.224, 0.225)
+MIN_CONFIDENCE_THRESHOLD = 0.70
+DEFAULT_RAW_CONFIDENCE_THRESHOLD = 0.45
+DEFAULT_MIN_MAX_LOGIT = 2.0
 DEFAULT_NOT_SUPPORTED_DISEASES = (
     "onion__purple_blotch",
     "onion__stemphylium_blight",
@@ -29,12 +31,25 @@ class LeafModelRunner(Protocol):
     classes: tuple[str, ...]
     temperature: float
     confidence_threshold: float
+    raw_confidence_threshold: float
+    min_max_logit: float
     crop_match_min_sum: float
     model_version: str
     note: str
 
     def predict_logits(self, image_bytes: bytes) -> Sequence[float]:
         """Run forward pass and return raw class logits."""
+
+
+def find_healthy_only_crops(classes: Sequence[str]) -> tuple[str, ...]:
+    """Return crops whose active trained classes contain only `healthy` and no disease class."""
+    by_crop: dict[str, list[str]] = {}
+    for cls_name in classes:
+        if "__" not in cls_name:
+            continue
+        crop, label = cls_name.split("__", 1)
+        by_crop.setdefault(crop, []).append(label)
+    return tuple(sorted(crop for crop, labels in by_crop.items() if labels == ["healthy"]))
 
 
 def softmax_with_temperature(logits: Sequence[float], temperature: float = 1.0) -> list[float]:
@@ -54,21 +69,28 @@ def interpret_prediction(
     classes: Sequence[str],
     expected_crop: str,
     temperature: float = 1.0,
-    confidence_threshold: float = 0.70,
+    confidence_threshold: float = MIN_CONFIDENCE_THRESHOLD,
+    raw_confidence_threshold: float = DEFAULT_RAW_CONFIDENCE_THRESHOLD,
+    min_max_logit: float = DEFAULT_MIN_MAX_LOGIT,
     crop_match_min_sum: float = 0.50,
+    healthy_only_crops: Collection[str] = (),
     model_version: str = "mobilenet_v3_large_v1",
     note: str = NON_DIAGNOSTIC_NOTE,
 ) -> dict[str, Any]:
-    """Apply temperature scaling, confidence thresholding, and crop-mismatch rejection."""
+    """Apply temperature scaling, 0.70 + raw T=1.0 + max-logit guards, crop check, and healthy-only crop unsure policy."""
     if len(logits) != len(classes):
         raise ValueError(
             f"Logits length ({len(logits)}) does not match classes length ({len(classes)})."
         )
 
+    effective_threshold = max(float(confidence_threshold), MIN_CONFIDENCE_THRESHOLD)
+    raw_probs = softmax_with_temperature(logits, temperature=1.0)
     probs = softmax_with_temperature(logits, temperature=temperature)
     best_idx = max(range(len(probs)), key=lambda i: probs[i])
     best_class = classes[best_idx]
     best_prob = float(probs[best_idx])
+    best_raw_prob = float(raw_probs[best_idx])
+    best_logit = float(logits[best_idx])
 
     if "__" in best_class:
         pred_crop, pred_label = best_class.split("__", 1)
@@ -81,12 +103,19 @@ def interpret_prediction(
         if cls_name.startswith(f"{expected_crop}__")
     )
 
-    if best_prob < confidence_threshold:
+    failed_calibrated = best_prob < effective_threshold
+    failed_non_leaf_guard = (
+        best_raw_prob < float(raw_confidence_threshold)
+        or best_logit < float(min_max_logit)
+    )
+    if failed_calibrated or failed_non_leaf_guard:
+        reported_conf = best_prob if failed_calibrated else min(best_prob, best_raw_prob)
         return {
             "accepted": False,
+            "status": "unsure",
             "predictedLabel": None,
             "predictedCrop": pred_crop,
-            "confidence": round(best_prob, 4),
+            "confidence": round(reported_conf, 4),
             "modelVersion": model_version,
             "reason": "low_confidence",
             "note": note,
@@ -95,6 +124,7 @@ def interpret_prediction(
     if pred_crop != expected_crop or expected_crop_mass < crop_match_min_sum:
         return {
             "accepted": False,
+            "status": "unsure",
             "predictedLabel": None,
             "predictedCrop": pred_crop,
             "confidence": round(best_prob, 4),
@@ -103,8 +133,22 @@ def interpret_prediction(
             "note": note,
         }
 
+    healthy_only_set = set(healthy_only_crops)
+    if pred_crop in healthy_only_set or expected_crop in healthy_only_set:
+        return {
+            "accepted": False,
+            "status": "unsure",
+            "predictedLabel": None,
+            "predictedCrop": pred_crop,
+            "confidence": round(best_prob, 4),
+            "modelVersion": model_version,
+            "reason": "unsupported_crop_diseases",
+            "note": note,
+        }
+
     return {
         "accepted": True,
+        "status": "experimental",
         "predictedLabel": pred_label,
         "predictedCrop": pred_crop,
         "confidence": round(best_prob, 4),
@@ -155,8 +199,11 @@ class OnnxLeafModelRunner:
     model_path: Path
     classes: tuple[str, ...]
     not_supported: tuple[str, ...]
+    healthy_only_crops: tuple[str, ...]
     temperature: float
     confidence_threshold: float
+    raw_confidence_threshold: float
+    min_max_logit: float
     crop_match_min_sum: float
     model_version: str
     note: str
@@ -179,6 +226,17 @@ class OnnxLeafModelRunner:
             else list(DEFAULT_NOT_SUPPORTED_DISEASES)
         )
         not_supported = tuple(str(c) for c in not_supported_raw)
+
+        detected_healthy_only = set(find_healthy_only_crops(classes))
+        raw_healthy_only = (
+            cal_data.get("healthyOnlyCrops")
+            if isinstance(cal_data, dict) and "healthyOnlyCrops" in cal_data
+            else (labels_data.get("healthyOnlyCrops", []) if isinstance(labels_data, dict) else [])
+        )
+        healthy_only_crops = tuple(
+            sorted(detected_healthy_only | {str(c) for c in (raw_healthy_only or [])})
+        )
+
         mean_raw = cal_data.get("mean", list(DEFAULT_MEAN))
         std_raw = cal_data.get("std", list(DEFAULT_STD))
 
@@ -191,8 +249,16 @@ class OnnxLeafModelRunner:
             model_path=onnx_path,
             classes=classes,
             not_supported=not_supported,
+            healthy_only_crops=healthy_only_crops,
             temperature=float(cal_data.get("temperature", 1.0)),
-            confidence_threshold=float(cal_data.get("confidenceThreshold", 0.70)),
+            confidence_threshold=max(
+                float(cal_data.get("confidenceThreshold", MIN_CONFIDENCE_THRESHOLD)),
+                MIN_CONFIDENCE_THRESHOLD,
+            ),
+            raw_confidence_threshold=float(
+                cal_data.get("rawConfidenceThreshold", DEFAULT_RAW_CONFIDENCE_THRESHOLD)
+            ),
+            min_max_logit=float(cal_data.get("minMaxLogit", DEFAULT_MIN_MAX_LOGIT)),
             crop_match_min_sum=float(cal_data.get("cropMatchMinSum", 0.50)),
             model_version=str(cal_data.get("modelVersion", "mobilenet_v3_large_v1")),
             note=str(cal_data.get("note", NON_DIAGNOSTIC_NOTE)),
@@ -236,6 +302,7 @@ class LeafInferenceService:
         """Response when the trained model files are absent on disk."""
         return {
             "accepted": False,
+            "status": "unavailable",
             "predictedLabel": None,
             "predictedCrop": None,
             "confidence": 0.0,
@@ -268,13 +335,23 @@ class LeafInferenceService:
             return self.unavailable_result()
 
         logits = runner.predict_logits(image_bytes)
+        healthy_only = getattr(
+            runner, "healthy_only_crops", find_healthy_only_crops(runner.classes)
+        )
+        raw_th = getattr(
+            runner, "raw_confidence_threshold", DEFAULT_RAW_CONFIDENCE_THRESHOLD
+        )
+        min_logit = getattr(runner, "min_max_logit", DEFAULT_MIN_MAX_LOGIT)
         res = interpret_prediction(
             logits=logits,
             classes=runner.classes,
             expected_crop=expected_crop,
             temperature=runner.temperature,
             confidence_threshold=runner.confidence_threshold,
+            raw_confidence_threshold=raw_th,
+            min_max_logit=min_logit,
             crop_match_min_sum=runner.crop_match_min_sum,
+            healthy_only_crops=healthy_only,
             model_version=runner.model_version,
             note=runner.note,
         )

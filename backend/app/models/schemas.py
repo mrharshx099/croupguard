@@ -139,6 +139,7 @@ class AssessRiskRequest(BaseModel):
 class LeafAnalysisResponse(BaseModel):
     image_id: str = Field(alias="imageId")
     accepted: bool
+    status: Optional[str] = None
     predicted_label: Optional[str] = Field(default=None, alias="predictedLabel")
     predicted_crop: Optional[str] = Field(default=None, alias="predictedCrop")
     confidence: float = Field(ge=0.0, le=1.0)

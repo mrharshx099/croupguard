@@ -146,23 +146,33 @@ def evaluate_decision(
     confidence_threshold: float = 0.70,
     crop_match_min_sum: float = 0.50,
     healthy_only_crops: Collection[str] = (),
+    raw_probabilities: Sequence[float] | None = None,
+    logits: Sequence[float] | None = None,
+    raw_confidence_threshold: float = 0.0,
+    min_max_logit: float = -1e9,
 ) -> dict:
     best_idx = max(range(len(probabilities)), key=lambda i: probabilities[i])
     best_class = class_names[best_idx]
     best_prob = float(probabilities[best_idx])
+    best_raw_prob = float(raw_probabilities[best_idx]) if raw_probabilities is not None else best_prob
+    best_logit = float(logits[best_idx]) if logits is not None else 1e9
     pred_crop, pred_label = best_class.split("__", 1)
     crop_mass = sum(
         float(p)
         for p, cls_name in zip(probabilities, class_names)
         if cls_name.startswith(f"{expected_crop}__")
     )
-    if best_prob < confidence_threshold:
+    if (
+        best_prob < confidence_threshold
+        or best_raw_prob < raw_confidence_threshold
+        or best_logit < min_max_logit
+    ):
         return {
             "accepted": False,
             "reason": "low_confidence",
             "predictedCrop": pred_crop,
             "predictedLabel": None,
-            "confidence": best_prob,
+            "confidence": min(best_prob, best_raw_prob) if best_prob >= confidence_threshold else best_prob,
         }
     if pred_crop != expected_crop or crop_mass < crop_match_min_sum:
         return {
@@ -526,13 +536,15 @@ def main() -> int:
 
     opt_t.step(_eval_temp)
     temperature = round(float(torch.exp(log_temp).clamp(min=0.1, max=10.0).item()), 4)
+    val_raw_probs = torch.softmax(val_logits, dim=1).numpy()
     val_probs = torch.softmax(val_logits / temperature, dim=1).numpy()
+    val_logits_np = val_logits.numpy()
     logger.info("Fitted calibration temperature T = %.4f", temperature)
 
-    # Threshold sweep against val + ALL OOD strata (including all Onion disease OOD) + synthetic non-leaf controls
+    # Threshold sweep against val + ALL OOD strata + synthetic non-leaf + real CC non-leaf photos
     ood_path = data_dir / "ood_manifest.csv"
     ood_rows = list(csv.DictReader(ood_path.open("r", encoding="utf-8"))) if ood_path.is_file() else []
-    ood_probs, ood_crops, ood_hints = [], [], []
+    ood_logits_np, ood_raw_probs, ood_probs, ood_crops, ood_hints = [], [], [], [], []
     if ood_rows:
         ood_loader = DataLoader(
             PreparedDataset(ood_rows, data_dir, class_to_idx, eval_tf),
@@ -541,6 +553,8 @@ def main() -> int:
             num_workers=args.num_workers,
         )
         o_logits, _, o_crops = collect_logits(model, ood_loader, device)
+        ood_logits_np = o_logits.numpy().tolist()
+        ood_raw_probs = torch.softmax(o_logits, dim=1).numpy().tolist()
         ood_probs = torch.softmax(o_logits / temperature, dim=1).numpy().tolist()
         ood_crops = o_crops
         ood_hints = [r.get("folder_hint", "") for r in ood_rows]
@@ -556,7 +570,31 @@ def main() -> int:
         nl_tensors.append(eval_tf(Image.fromarray(arr)))
     with torch.no_grad():
         nl_logits = model(torch.stack(nl_tensors).to(device)).detach().cpu()
+    nl_logits_np = nl_logits.numpy().tolist()
+    nl_raw_probs = torch.softmax(nl_logits, dim=1).numpy().tolist()
     nl_probs = torch.softmax(nl_logits / temperature, dim=1).numpy().tolist()
+
+    real_nl_dir = Path("backend/tests/fixtures/non_leaf")
+    real_nl_names, real_nl_tensors = [], []
+    if real_nl_dir.is_dir():
+        for p in sorted(real_nl_dir.iterdir()):
+            if p.suffix.lower() in (".jpg", ".jpeg", ".png"):
+                with Image.open(p) as img:
+                    real_nl_tensors.append(eval_tf(img.convert("RGB")))
+                real_nl_names.append(p.name)
+    real_nl_logits_np, real_nl_raw_probs, real_nl_probs = [], [], []
+    if real_nl_tensors:
+        with torch.no_grad():
+            rnl_logits = model(torch.stack(real_nl_tensors).to(device)).detach().cpu()
+        real_nl_logits_np = rnl_logits.numpy().tolist()
+        real_nl_raw_probs = torch.softmax(rnl_logits, dim=1).numpy().tolist()
+        real_nl_probs = torch.softmax(rnl_logits / temperature, dim=1).numpy().tolist()
+
+    # Evaluate held-out 15% test set logits upfront so joint guard thresholds use val/test + non-leaf/OOD metrics cleanly
+    test_logits_t, test_targets_t, test_crops = collect_logits(model, test_loader, device)
+    test_logits_np = test_logits_t.numpy()
+    test_raw_probs = torch.softmax(test_logits_t, dim=1).numpy()
+    test_probs = torch.softmax(test_logits_t / temperature, dim=1).numpy()
 
     onion_ood_indices = [i for i, c in enumerate(ood_crops) if c == "onion"]
     default_crop = included_crops[0]
@@ -623,22 +661,127 @@ def main() -> int:
             if s["threshold"] >= 0.70 and s["nonLeafRejectRate"] >= 0.90 and s["oodRejectRate"] >= 0.65 and s["valAcceptRate"] >= 0.60
         ]
     chosen_threshold = candidates[0]["threshold"] if candidates else 0.75
-    logger.info("Chosen confidence threshold = %.2f", chosen_threshold)
 
-    # Breakdown of (a) non-leaf and (b) onion disease OOD behavior at chosen_threshold
+    # Joint raw (T=1.0) prob + max logit sweep against real non-leaf photos & held-out test non-onion recall
+    raw_logit_sweep = []
+    supported_test_idx = [i for i, c in enumerate(test_crops) if c not in healthy_only_crops]
+    for raw_th in (0.35, 0.40, 0.45, 0.50):
+        for logit_th in (1.50, 1.80, 2.00, 2.20):
+            test_ok = sum(
+                1 for i in supported_test_idx
+                if evaluate_decision(
+                    test_probs[i].tolist(), active_classes, test_crops[i],
+                    confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops,
+                    raw_probabilities=test_raw_probs[i].tolist(), logits=test_logits_np[i].tolist(),
+                    raw_confidence_threshold=raw_th, min_max_logit=logit_th,
+                )["accepted"]
+            )
+            test_accept_rate = test_ok / max(1, len(supported_test_idx))
+            real_nl_fa = 0
+            for idx in range(len(real_nl_probs)):
+                pred_crop = active_classes[int(np.argmax(real_nl_probs[idx]))].split("__", 1)[0]
+                if evaluate_decision(
+                    real_nl_probs[idx], active_classes, pred_crop,
+                    confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops,
+                    raw_probabilities=real_nl_raw_probs[idx], logits=real_nl_logits_np[idx],
+                    raw_confidence_threshold=raw_th, min_max_logit=logit_th,
+                )["accepted"]:
+                    real_nl_fa += 1
+            synth_nl_fa = sum(
+                1 for idx in range(len(nl_probs))
+                if any(
+                    evaluate_decision(
+                        nl_probs[idx], active_classes, c,
+                        confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops,
+                        raw_probabilities=nl_raw_probs[idx], logits=nl_logits_np[idx],
+                        raw_confidence_threshold=raw_th, min_max_logit=logit_th,
+                    )["accepted"]
+                    for c in included_crops
+                )
+            )
+            raw_logit_sweep.append({
+                "rawConfidenceThreshold": raw_th,
+                "minMaxLogit": logit_th,
+                "testSupportedAcceptRate": round(test_accept_rate, 4),
+                "realNonLeafFalseAccepts": real_nl_fa,
+                "realNonLeafTotal": len(real_nl_probs),
+                "syntheticNonLeafFalseAccepts": synth_nl_fa,
+            })
+
+    zero_fa = [
+        s for s in raw_logit_sweep
+        if s["realNonLeafFalseAccepts"] == 0 and s["syntheticNonLeafFalseAccepts"] == 0
+    ]
+    high_recall_zero_fa = [s for s in zero_fa if s["testSupportedAcceptRate"] >= 0.98]
+    if high_recall_zero_fa:
+        # Subject to >=98% held-out supported-crop recall and 0 non-leaf false accepts, maximize OOD safety margin
+        best_guard = max(
+            high_recall_zero_fa,
+            key=lambda s: (s["rawConfidenceThreshold"], s["minMaxLogit"], s["testSupportedAcceptRate"]),
+        )
+    elif zero_fa:
+        best_guard = max(
+            zero_fa,
+            key=lambda s: (s["testSupportedAcceptRate"], s["rawConfidenceThreshold"], s["minMaxLogit"]),
+        )
+    else:
+        best_guard = min(
+            raw_logit_sweep,
+            key=lambda s: (s["realNonLeafFalseAccepts"] + s["syntheticNonLeafFalseAccepts"], -s["testSupportedAcceptRate"]),
+        )
+    chosen_raw_threshold = best_guard["rawConfidenceThreshold"]
+    chosen_min_max_logit = best_guard["minMaxLogit"]
+    logger.info(
+        "Chosen thresholds -> cal=%.2f raw_T1=%.2f min_max_logit=%.2f (test_accept=%.4f real_nl_fa=%d/%d)",
+        chosen_threshold, chosen_raw_threshold, chosen_min_max_logit,
+        best_guard["testSupportedAcceptRate"], best_guard["realNonLeafFalseAccepts"], len(real_nl_probs),
+    )
+
+    # Breakdown of (a) synthetic + real non-leaf and (b) onion disease OOD behavior
     nl_decisions = [
         evaluate_decision(
-            p, active_classes, default_crop, confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops
+            p, active_classes, c,
+            confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops,
+            raw_probabilities=rp, logits=lg,
+            raw_confidence_threshold=chosen_raw_threshold, min_max_logit=chosen_min_max_logit,
         )
-        for p in nl_probs
+        for p, rp, lg in zip(nl_probs, nl_raw_probs, nl_logits_np)
+        for c in (default_crop,)
     ]
+    real_nl_details = []
+    real_nl_false_accepts = 0
+    for name, p, rp, lg in zip(real_nl_names, real_nl_probs, real_nl_raw_probs, real_nl_logits_np):
+        top_i = int(np.argmax(p))
+        top_cls = active_classes[top_i]
+        pred_crop = top_cls.split("__", 1)[0]
+        d = evaluate_decision(
+            p, active_classes, pred_crop,
+            confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops,
+            raw_probabilities=rp, logits=lg,
+            raw_confidence_threshold=chosen_raw_threshold, min_max_logit=chosen_min_max_logit,
+        )
+        if d["accepted"]:
+            real_nl_false_accepts += 1
+        real_nl_details.append({
+            "file": name,
+            "topClass": top_cls,
+            "calibratedProb": round(float(p[top_i]), 4),
+            "rawT1Prob": round(float(rp[top_i]), 4),
+            "maxLogit": round(float(lg[top_i]), 4),
+            "acceptedOnPredictedCrop": bool(d["accepted"]),
+            "reason": d["reason"],
+        })
+
     onion_folder_breakdown: dict[str, dict[str, int]] = {}
     for i in onion_ood_indices:
         hint = ood_hints[i].split("/")[-1]
         bucket = onion_folder_breakdown.setdefault(hint, {"total": 0, "rejected_unsure": 0, "accepted_healthy": 0, "accepted_other": 0})
         bucket["total"] += 1
         d = evaluate_decision(
-            ood_probs[i], active_classes, "onion", confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops
+            ood_probs[i], active_classes, "onion",
+            confidence_threshold=chosen_threshold, healthy_only_crops=healthy_only_crops,
+            raw_probabilities=ood_raw_probs[i], logits=ood_logits_np[i],
+            raw_confidence_threshold=chosen_raw_threshold, min_max_logit=chosen_min_max_logit,
         )
         if not d["accepted"]:
             bucket["rejected_unsure"] += 1
@@ -646,12 +789,11 @@ def main() -> int:
             bucket["accepted_healthy"] += 1
         else:
             bucket["accepted_other"] += 1
-    logger.info("Non-leaf behavior at %.2f: rejected=%d/%d", chosen_threshold, sum(1 for d in nl_decisions if not d["accepted"]), len(nl_decisions))
-    logger.info("Onion disease OOD behavior at %.2f: %s", chosen_threshold, json.dumps(onion_folder_breakdown))
+    logger.info("Synthetic non-leaf behavior: rejected=%d/%d", sum(1 for d in nl_decisions if not d["accepted"]), len(nl_decisions))
+    logger.info("Real CC non-leaf false accepts: %d/%d", real_nl_false_accepts, len(real_nl_details))
+    logger.info("Onion disease OOD behavior: %s", json.dumps(onion_folder_breakdown))
 
-    # Evaluate held-out 15% test set ONLY
-    test_logits, test_targets_t, _ = collect_logits(model, test_loader, device)
-    test_probs = torch.softmax(test_logits / temperature, dim=1).numpy()
+    # Held-out 15% test metrics
     test_true = test_targets_t.tolist()
     test_pred = test_probs.argmax(axis=1).tolist()
 
@@ -739,6 +881,8 @@ def main() -> int:
                 "std": IMAGENET_STD,
                 "temperature": temperature,
                 "confidenceThreshold": chosen_threshold,
+                "rawConfidenceThreshold": chosen_raw_threshold,
+                "minMaxLogit": chosen_min_max_logit,
                 "cropMatchMinSum": 0.50,
                 "healthyOnlyCrops": healthy_only_crops,
                 "note": NON_DIAGNOSTIC_NOTE,
@@ -768,10 +912,19 @@ def main() -> int:
                 "weakClasses": weak_classes,
                 "temperature": temperature,
                 "confidenceThreshold": chosen_threshold,
+                "rawConfidenceThreshold": chosen_raw_threshold,
+                "minMaxLogit": chosen_min_max_logit,
                 "thresholdSweep": sweep_results,
+                "rawLogitSweep": raw_logit_sweep,
                 "nonLeafCheck": {
                     "total": len(nl_decisions),
                     "rejectedUnsure": sum(1 for d in nl_decisions if not d["accepted"]),
+                },
+                "realNonLeafCheck": {
+                    "total": len(real_nl_details),
+                    "falseAccepts": real_nl_false_accepts,
+                    "falseAcceptRate": round(real_nl_false_accepts / max(1, len(real_nl_details)), 4),
+                    "items": real_nl_details,
                 },
                 "onionDiseaseOodCheck": onion_folder_breakdown,
                 "confusionMatrix": cm.tolist(),

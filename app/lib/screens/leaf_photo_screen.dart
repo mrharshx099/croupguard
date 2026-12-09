@@ -125,6 +125,12 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              Chip(
+                avatar: const Icon(Icons.science_outlined, size: 16),
+                label: Text(l10n.leafExperimentalBadge),
+                visualDensity: VisualDensity.compact,
+              ),
               const SizedBox(height: 8),
               Text(
                 displayLabel,
@@ -156,39 +162,18 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
       );
     }
 
+    final status = (result['status'] ?? '').toString();
+
     if (reason == 'low_confidence') {
-      return Card(
+      return _buildUnsureCard(
+        context: context,
+        l10n: l10n,
+        imageId: imageId,
         color: Colors.amber.shade50,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.leafRejectedLowConfidenceTitle,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.amber.shade900,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(l10n.leafRejectedLowConfidenceBody(pct)),
-              const SizedBox(height: 6),
-              Text(
-                l10n.leafImageSavedId(imageId),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
+        accentColor: Colors.amber.shade900,
+        icon: Icons.warning_amber_rounded,
+        title: l10n.leafRejectedLowConfidenceTitle,
+        body: l10n.leafRejectedLowConfidenceBody(pct),
       );
     }
 
@@ -198,38 +183,29 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
           : LocalizedRiskText.cropName(l10n, predictedCrop);
       final farmCropLabel = LocalizedRiskText.cropName(l10n, widget.farm.crop);
 
-      return Card(
+      return _buildUnsureCard(
+        context: context,
+        l10n: l10n,
+        imageId: imageId,
         color: Colors.deepOrange.shade50,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.error_outline, color: Colors.deepOrange.shade900),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.leafRejectedWrongCropTitle,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.deepOrange.shade900,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(l10n.leafRejectedWrongCropBody(detectedCropLabel, farmCropLabel)),
-              const SizedBox(height: 6),
-              Text(
-                l10n.leafImageSavedId(imageId),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
+        accentColor: Colors.deepOrange.shade900,
+        icon: Icons.error_outline,
+        title: l10n.leafRejectedWrongCropTitle,
+        body: l10n.leafRejectedWrongCropBody(detectedCropLabel, farmCropLabel),
+      );
+    }
+
+    if (reason == 'unsupported_crop_diseases' ||
+        (status == 'unsure' && reason != 'ml_model_not_trained_yet')) {
+      return _buildUnsureCard(
+        context: context,
+        l10n: l10n,
+        imageId: imageId,
+        color: Colors.amber.shade50,
+        accentColor: Colors.amber.shade900,
+        icon: Icons.help_outline,
+        title: l10n.leafUnsureUnsupportedTitle,
+        body: l10n.leafUnsureUnsupportedBody,
       );
     }
 
@@ -245,6 +221,57 @@ class _LeafPhotoScreenState extends State<LeafPhotoScreen> {
             ),
             const SizedBox(height: 6),
             Text(l10n.leafModelComingSoon),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUnsureCard({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required String imageId,
+    required Color color,
+    required Color accentColor,
+    required IconData icon,
+    required String title,
+    required String body,
+  }) {
+    return Card(
+      color: color,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: accentColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: accentColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Chip(
+              avatar: Icon(Icons.help_outline, size: 16, color: accentColor),
+              label: Text(l10n.leafUnsureBadge),
+              visualDensity: VisualDensity.compact,
+            ),
+            const SizedBox(height: 8),
+            Text(body),
+            const SizedBox(height: 6),
+            Text(
+              l10n.leafImageSavedId(imageId),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),
