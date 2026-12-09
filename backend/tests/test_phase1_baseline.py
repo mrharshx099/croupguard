@@ -131,9 +131,11 @@ def test_cors_allows_deployed_firebase_hosting_origins(
                 headers={
                     "Origin": origin,
                     "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Private-Network": "true",
                 },
             )
             assert resp.status_code == 200
             assert resp.headers.get("access-control-allow-origin") == origin
+            assert resp.headers.get("access-control-allow-private-network") == "true"
     finally:
         get_settings.cache_clear()
