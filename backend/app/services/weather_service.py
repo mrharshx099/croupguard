@@ -1,6 +1,8 @@
 """OpenWeatherMap weather service with Firestore caching and strict key checks."""
 
 from datetime import datetime, timedelta, timezone
+import logging
+import math
 from typing import Any, Optional
 
 import httpx
@@ -17,6 +19,82 @@ from app.db.firestore_repo import DatabaseRepository
 
 OWM_CURRENT_URL = "https://api.openweathermap.org/data/2.5/weather"
 OWM_FORECAST_URL = "https://api.openweathermap.org/data/2.5/forecast"
+OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_TIMEOUT_SECONDS = 5.0
+
+logger = logging.getLogger(__name__)
+
+
+def _parse_utc_hour(raw_time: Any) -> Optional[datetime]:
+    if not isinstance(raw_time, str) or not raw_time.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw_time.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return _ensure_utc(parsed)
+
+
+def compute_trailing_24h_rain(
+    payload: Any,
+    now: Optional[datetime] = None,
+) -> Optional[float]:
+    """Sum the trailing 24 hourly Open-Meteo rain entries ending at the current UTC hour.
+
+    Excludes any future hours (> current UTC hour), rejects stale fixed-date blocks,
+    gaps, < 24 eligible hours, or null/invalid entries by returning None.
+    """
+    if not isinstance(payload, dict):
+        return None
+    hourly = payload.get("hourly")
+    if not isinstance(hourly, dict):
+        return None
+    times = hourly.get("time")
+    rain_series = hourly.get("rain")
+    if (
+        not isinstance(times, list)
+        or not isinstance(rain_series, list)
+        or len(times) != len(rain_series)
+        or len(rain_series) < 24
+    ):
+        return None
+
+    ref_now = _ensure_utc(now) if now is not None else datetime.now(timezone.utc)
+    current_hour = ref_now.replace(minute=0, second=0, microsecond=0)
+
+    by_hour: dict[datetime, Any] = {}
+    for raw_t, val in zip(times, rain_series):
+        ts = _parse_utc_hour(raw_t)
+        if ts is None:
+            return None
+        if ts <= current_hour:
+            by_hour[ts] = val
+
+    eligible = sorted(by_hour.items(), key=lambda pair: pair[0])
+    if len(eligible) < 24:
+        return None
+
+    trailing = eligible[-24:]
+    latest_ts = trailing[-1][0]
+    # Must end at current UTC hour or immediately preceding completed hour
+    if latest_ts < current_hour - timedelta(hours=1) or latest_ts > current_hour:
+        return None
+    for idx in range(1, len(trailing)):
+        if (trailing[idx][0] - trailing[idx - 1][0]) != timedelta(hours=1):
+            return None
+
+    total = 0.0
+    for _, item in trailing:
+        if item is None or isinstance(item, bool):
+            return None
+        try:
+            value = float(item)
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(value) or value < 0.0:
+            return None
+        total += value
+    return round(total, 2)
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -125,7 +203,10 @@ class WeatherService:
                 f"Failed to fetch weather ({safe_reason})."
             ) from None
 
-        payload = self._normalize_weather(lat, lon, current_raw, forecast_raw, now)
+        rain_24h_mm = self._fetch_past_24h_rain(lat, lon, now=now)
+        payload = self._normalize_weather(
+            lat, lon, current_raw, forecast_raw, now, rain_24h_mm=rain_24h_mm
+        )
         ttl = timedelta(minutes=settings.weather_cache_ttl_minutes)
         cache_doc = {
             **payload,
@@ -157,6 +238,48 @@ class WeatherService:
             fc_resp.raise_for_status()
             return curr_resp.json(), fc_resp.json()
 
+    def _fetch_past_24h_rain(
+        self, lat: float, lon: float, now: Optional[datetime] = None
+    ) -> Optional[float]:
+        """Fetch past-24h hourly rain (mm) ending at current UTC hour from Open-Meteo."""
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "hourly": "rain",
+            "past_days": 1,
+            "forecast_days": 1,
+            "timezone": "UTC",
+        }
+        try:
+            if self._http_client is not None:
+                resp = self._http_client.get(
+                    OPEN_METEO_FORECAST_URL,
+                    params=params,
+                    timeout=OPEN_METEO_TIMEOUT_SECONDS,
+                )
+                resp.raise_for_status()
+                payload = resp.json()
+            else:
+                with httpx.Client(timeout=OPEN_METEO_TIMEOUT_SECONDS) as client:
+                    resp = client.get(OPEN_METEO_FORECAST_URL, params=params)
+                    resp.raise_for_status()
+                    payload = resp.json()
+        except httpx.HTTPStatusError as exc:
+            logger.warning(
+                "Open-Meteo past-24h rain lookup failed (HTTP %s).",
+                exc.response.status_code,
+            )
+            return None
+        except httpx.TimeoutException:
+            logger.warning("Open-Meteo past-24h rain lookup timed out.")
+            return None
+        except Exception as exc:
+            safe_name = sanitize_error_message(type(exc).__name__)
+            logger.warning("Open-Meteo past-24h rain lookup failed (%s).", safe_name)
+            return None
+
+        return compute_trailing_24h_rain(payload, now=now)
+
     @staticmethod
     def _normalize_weather(
         lat: float,
@@ -164,16 +287,15 @@ class WeatherService:
         current_raw: dict[str, Any],
         forecast_raw: dict[str, Any],
         fetched_at: datetime,
+        rain_24h_mm: Optional[float] = None,
     ) -> dict[str, Any]:
         main = current_raw.get("main") or {}
-        rain = current_raw.get("rain") or {}
         weather_list = current_raw.get("weather") or [{}]
 
-        rain_mm = float(rain.get("1h") or rain.get("3h") or 0.0)
         current = {
             "tempC": main.get("temp"),
             "humidityPct": main.get("humidity"),
-            "rain24hMm": round(rain_mm, 2),
+            "rain24hMm": rain_24h_mm,
             "description": weather_list[0].get("description", ""),
         }
 

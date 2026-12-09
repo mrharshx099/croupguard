@@ -28,9 +28,14 @@ from app.auth.firebase_auth import (
 )
 from app.config import get_settings
 from app.db.firestore_repo import DatabaseRepository
-from app.dependencies import get_db_repo, get_image_store
+from app.dependencies import (
+    get_db_repo,
+    get_image_store,
+    get_leaf_inference_service,
+)
 from app.main import app
-from app.services.weather_service import WeatherService
+from app.services.leaf_inference import LeafInferenceService
+from app.services.weather_service import WeatherService, compute_trailing_24h_rain
 from app.storage.image_store import LocalImageStore
 
 
@@ -253,6 +258,14 @@ def test_context(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     app.dependency_overrides[get_image_store] = lambda: store
     app.dependency_overrides[get_current_user] = override_user
     app.dependency_overrides[get_authenticated_device] = override_device
+    empty_model_dir = tmp_path / "no_model_dir"
+    empty_model_dir.mkdir(exist_ok=True)
+    app.dependency_overrides[get_leaf_inference_service] = lambda: LeafInferenceService(
+        model_dir=empty_model_dir
+    )
+
+    # Prevent tests that only stub _fetch_from_owm from hitting api.open-meteo.com.
+    monkeypatch.setattr(WeatherService, "_fetch_past_24h_rain", lambda self, lat, lon, now=None: 0.0)
 
     yield TestClient(app), repo, active_user, monkeypatch
 
@@ -1502,3 +1515,193 @@ def test_scheduled_risk_checks_and_verified_only_fcm_push_with_24h_cooldown(
     )
     assert bad_rule_resp.status_code == 422
     assert "partial configuration" in bad_rule_resp.json()["detail"].lower()
+
+
+_REAL_FETCH_PAST_24H_RAIN = WeatherService._fetch_past_24h_rain
+
+
+def test_open_meteo_24h_rain_sum_failure_and_partial_data(
+    test_context,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Verify trailing-24h Open-Meteo rain sum, error -> None/missing, and partial data -> None/missing."""
+    client, repo, _, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    monkeypatch.setattr(WeatherService, "_fetch_past_24h_rain", _REAL_FETCH_PAST_24H_RAIN)
+    get_settings.cache_clear()
+
+    def seed_cotton_rain_rule() -> None:
+        repo.upsert_rule(
+            "cotton__bacterial_blight",
+            {
+                "crop": "cotton",
+                "diseaseId": "bacterial_blight",
+                "names": {"en": "Bacterial Blight"},
+                "verified": False,
+                "source": "",
+                "parameters": [
+                    {
+                        "key": "air_temp_c",
+                        "label": {"en": "Air Temperature"},
+                        "type": "numeric",
+                        "unit": "°C",
+                        "min": 25.0,
+                        "max": 35.0,
+                        "weight": 50.0,
+                    },
+                    {
+                        "key": "rain_24h_mm",
+                        "label": {"en": "24h Rainfall"},
+                        "type": "numeric",
+                        "unit": "mm",
+                        "min": 10.0,
+                        "max": 30.0,
+                        "weight": 50.0,
+                    },
+                ],
+            },
+        )
+
+    seed_cotton_rain_rule()
+    farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Jalgaon Cotton",
+            "crop": "cotton",
+            "sowingDate": "2026-06-20",
+            "district": "Jalgaon",
+            "latitude": 21.01,
+            "longitude": 75.56,
+        },
+    ).json()["farmId"]
+
+    mode = {"open_meteo": "sum_24h"}
+    open_meteo_calls = {"count": 0}
+
+    def transport_handler(request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        if host == "api.openweathermap.org" and request.url.path.endswith("/weather"):
+            # Even if OWM includes rain.1h=99.0, rain24hMm must come from Open-Meteo.
+            return httpx.Response(
+                200,
+                json={
+                    "main": {"temp": 30.0, "humidity": 82.0},
+                    "rain": {"1h": 99.0},
+                    "weather": [{"description": "moderate rain"}],
+                },
+            )
+        if host == "api.openweathermap.org" and request.url.path.endswith("/forecast"):
+            return httpx.Response(
+                200,
+                json={"list": [{"main": {"temp": 29.0, "humidity": 85.0}, "rain": {"3h": 4.0}}]},
+            )
+        if host == "api.open-meteo.com":
+            open_meteo_calls["count"] += 1
+            q = request.url.params
+            assert q.get("hourly") == "rain"
+            assert q.get("past_days") == "1"
+            assert q.get("forecast_days") == "1"
+            assert q.get("timezone") == "UTC"
+            now_hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+            if mode["open_meteo"] == "sum_24h":
+                # 48h window: earlier hours (10.0), trailing 24h ending at current UTC hour (18.6 mm),
+                # PLUS future hours (> current UTC hour) containing 99.0 mm that MUST be excluded.
+                start_hour = now_hour - timedelta(hours=35)
+                times = [(start_hour + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(44)]
+                rains = [10.0] * 12 + [0.5] * 12 + [1.05] * 12 + [99.0] * 8
+                assert len(times) == len(rains)
+                return httpx.Response(200, json={"hourly": {"time": times, "rain": rains}})
+            if mode["open_meteo"] == "http_503":
+                return httpx.Response(503, text="Upstream Open-Meteo down")
+            if mode["open_meteo"] == "timeout":
+                raise httpx.ReadTimeout("timed out", request=request)
+            if mode["open_meteo"] == "too_few":
+                times = [(now_hour - timedelta(hours=22 - i)).strftime("%Y-%m-%dT%H:%M") for i in range(23)]
+                return httpx.Response(200, json={"hourly": {"time": times, "rain": [1.0] * 23}})
+            if mode["open_meteo"] == "has_null":
+                times = [(now_hour - timedelta(hours=23 - i)).strftime("%Y-%m-%dT%H:%M") for i in range(24)]
+                return httpx.Response(
+                    200, json={"hourly": {"time": times, "rain": [1.0] * 23 + [None]}}
+                )
+        raise AssertionError(f"Unexpected URL requested: {request.url}")
+
+    mock_client = httpx.Client(transport=httpx.MockTransport(transport_handler))
+    orig_init = WeatherService.__init__
+
+    def patched_init(self, repo_arg, http_client=None):
+        orig_init(self, repo_arg, http_client=http_client or mock_client)
+
+    monkeypatch.setattr(WeatherService, "__init__", patched_init)
+
+    # (a) Correct trailing-24h sum (18.6 mm) + cache reuse
+    resp_ok = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert resp_ok.status_code == 201
+    body_ok = resp_ok.json()
+    assert body_ok["weatherSnapshot"]["rain24hMm"] == 18.6
+    assert body_ok["weatherSnapshot"]["cached"] is False
+    assert open_meteo_calls["count"] == 1
+    assert body_ok["results"][0]["score"] == 100.0
+    assert {m["key"]: m["actual_value"] for m in body_ok["results"][0]["matched"]} == {
+        "air_temp_c": 30.0,
+        "rain_24h_mm": 18.6,
+    }
+
+    # Immediate re-assess uses fresh cache (<30m) and does NOT call Open-Meteo again
+    resp_cached = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+    assert resp_cached.status_code == 201
+    assert resp_cached.json()["weatherSnapshot"]["cached"] is True
+    assert resp_cached.json()["weatherSnapshot"]["rain24hMm"] == 18.6
+    assert open_meteo_calls["count"] == 1
+
+    # (b) Open-Meteo HTTP error & timeout -> None (never 0.0) & rain_24h_mm marked missing, no URL leak
+    caplog.set_level(logging.WARNING)
+    for err_mode in ("http_503", "timeout"):
+        repo.weather_cache.clear()
+        mode["open_meteo"] = err_mode
+        resp_err = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+        assert resp_err.status_code == 201
+        body_err = resp_err.json()
+        assert body_err["weatherSnapshot"]["rain24hMm"] is None
+        assert body_err["weatherSnapshot"]["tempC"] == 30.0
+        res_err = body_err["results"][0]
+        assert res_err["score"] == 100.0  # air_temp_c=50/50 matched; rain_24h_mm excluded
+        assert [m["key"] for m in res_err["missing"]] == ["rain_24h_mm"]
+        assert "api.open-meteo.com" not in caplog.text
+        assert "api.open-meteo.com" not in resp_err.text
+
+    # Confirm exceptions.py strips full Open-Meteo URLs as well
+    om_sanitized = sanitize_error_message(
+        "Failed GET https://api.open-meteo.com/v1/forecast?latitude=21.01&longitude=75.56"
+    )
+    assert "api.open-meteo.com" not in om_sanitized
+
+    # (c) Partial Open-Meteo payloads (<24 hours or containing null) -> None / missing
+    for partial_mode in ("too_few", "has_null"):
+        repo.weather_cache.clear()
+        mode["open_meteo"] = partial_mode
+        resp_part = client.post(f"/api/v1/farms/{farm_id}/assess", json={})
+        assert resp_part.status_code == 201
+        body_part = resp_part.json()
+        assert body_part["weatherSnapshot"]["rain24hMm"] is None
+        res_part = body_part["results"][0]
+        assert [m["key"] for m in res_part["missing"]] == ["rain_24h_mm"]
+
+
+def test_compute_trailing_24h_rain_excludes_future_hours_and_stale_date_blocks() -> None:
+    """Verify exact UTC window ending at current hour: future hours & yesterday-only blocks fail/exclude."""
+    fixed_now = datetime(2026, 12, 9, 14, 38, tzinfo=timezone.utc)
+
+    # 48-hour series (yesterday 00:00Z .. today 23:00Z):
+    # - 2026-12-08T00..14 (15h): 5.0 each -> older than 24h, excluded
+    # - 2026-12-08T15..2026-12-09T14 (24h): 0.25 each -> sum = 6.0 mm
+    # - 2026-12-09T15..23 (9h future): 50.0 each -> future hours, MUST be excluded
+    day_start = datetime(2026, 12, 8, 0, 0, tzinfo=timezone.utc)
+    times = [(day_start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(48)]
+    rains = [5.0] * 15 + [0.25] * 24 + [50.0] * 9
+    assert compute_trailing_24h_rain({"hourly": {"time": times, "rain": rains}}, now=fixed_now) == 6.0
+
+    # Stale fixed yesterday block (ends 2026-12-08T23:00Z, 15 hours before fixed_now) -> None
+    assert compute_trailing_24h_rain(
+        {"hourly": {"time": times[:24], "rain": [1.0] * 24}},
+        now=fixed_now,
+    ) is None
