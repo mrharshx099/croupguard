@@ -71,12 +71,17 @@ class CropGuardApiClient {
     String baseUrl,
     String token, {
     required String language,
+    String? fcmToken,
   }) async {
+    final payload = <String, dynamic>{'language': language};
+    if (fcmToken != null && fcmToken.trim().isNotEmpty) {
+      payload['fcmToken'] = fcmToken.trim();
+    }
     final resp = await _client
         .post(
           Uri.parse('$baseUrl/users/me/sync'),
           headers: _headers(token),
-          body: jsonEncode({'language': language}),
+          body: jsonEncode(payload),
         )
         .timeout(const Duration(seconds: 12));
     _decodeResponse(resp);

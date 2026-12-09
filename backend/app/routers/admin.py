@@ -9,6 +9,7 @@ from app.auth.firebase_auth import AuthenticatedUser, hash_device_key, require_a
 from app.db.firestore_repo import DatabaseRepository
 from app.dependencies import get_db_repo
 from app.models.schemas import DeviceCreateRequest
+from app.services.assessment_service import run_scheduled_risk_checks
 
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -150,3 +151,13 @@ def revoke_device(
             detail="Device not found.",
         )
     return {"status": "revoked", "deviceId": device_id}
+
+
+@router.post("/run-scheduled-checks")
+def trigger_scheduled_checks(
+    admin_user: AuthenticatedUser = Depends(require_admin),
+    repo: DatabaseRepository = Depends(get_db_repo),
+) -> dict[str, int]:
+    """Admin endpoint to trigger the periodic risk check across all active farms."""
+    _ = admin_user
+    return run_scheduled_risk_checks(repo)

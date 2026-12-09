@@ -29,6 +29,10 @@ class DatabaseRepository(ABC):
         pass
 
     @abstractmethod
+    def get_user(self, uid: str) -> Optional[dict[str, Any]]:
+        pass
+
+    @abstractmethod
     def list_farms_for_owner(self, owner_uid: str) -> list[dict[str, Any]]:
         pass
 
@@ -179,6 +183,12 @@ class FirestoreRepository(DatabaseRepository):
         }
         ref.set(data, merge=True)
         return data
+
+    def get_user(self, uid: str) -> Optional[dict[str, Any]]:
+        snap = self._db.collection("users").document(uid).get()
+        if not snap.exists:
+            return None
+        return {"uid": snap.id, **(snap.to_dict() or {})}
 
     def list_farms_for_owner(self, owner_uid: str) -> list[dict[str, Any]]:
         docs = self._db.collection("farms").where("ownerUid", "==", owner_uid).stream()

@@ -47,6 +47,7 @@ dependencies:
   geolocator: ^14.2.0
   flutter_tts: ^4.2.5
   image_picker: ^1.2.4
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:

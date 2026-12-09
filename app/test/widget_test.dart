@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -10,6 +11,7 @@ import 'package:cropguard_app/main.dart';
 import 'package:cropguard_app/services/api_client.dart';
 import 'package:cropguard_app/services/auth_service.dart';
 import 'package:cropguard_app/services/cache_service.dart';
+import 'package:cropguard_app/services/fcm_service.dart';
 import 'package:cropguard_app/services/soil_sensor_source.dart';
 import 'package:cropguard_app/services/tts_service.dart';
 import 'package:cropguard_app/state/app_state.dart';
@@ -985,4 +987,56 @@ void main() {
     expect(find.textContaining('Source: Manual'), findsOneWidget);
     expect(find.textContaining('2026-12-09 12:00 IST'), findsOneWidget);
   });
+
+  test('Farmer app registers initial and refreshed FCM tokens on user sync', () async {
+    final syncedPayloads = <Map<String, dynamic>>[];
+    final refreshController = StreamController<String>.broadcast();
+    addTearDown(refreshController.close);
+
+    final mockSync = MockClient((req) async {
+      final path = req.url.path;
+      if (path.endsWith('/users/me/sync')) {
+        syncedPayloads.add(jsonDecode(req.body) as Map<String, dynamic>);
+        return _jsonResponse({'uid': 'farmer-1', 'role': 'farmer'});
+      }
+      if (path.endsWith('/farms')) return _jsonResponse([]);
+      return _jsonResponse({}, 404);
+    });
+
+    final fcmRepo = _FakeFcmRepo(
+      initialToken: 'fcm-token-initial-123',
+      refreshStream: refreshController.stream,
+    );
+
+    final state = AppState(
+      authRepo: FakeAuthRepo(),
+      apiClient: CropGuardApiClient(client: mockSync),
+      cacheService: CacheService(),
+      ttsService: RecordingTtsService(),
+      fcmRepo: fcmRepo,
+      listenAuth: false,
+    );
+
+    await state.signInWithGoogle();
+    expect(syncedPayloads.length, 1);
+    expect(syncedPayloads.first['fcmToken'], 'fcm-token-initial-123');
+
+    refreshController.add('fcm-token-refreshed-456');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(syncedPayloads.length, 2);
+    expect(syncedPayloads.last['fcmToken'], 'fcm-token-refreshed-456');
+  });
+}
+
+class _FakeFcmRepo implements FcmTokenRepository {
+  final String? initialToken;
+  final Stream<String> refreshStream;
+
+  _FakeFcmRepo({this.initialToken, required this.refreshStream});
+
+  @override
+  Future<String?> requestPermissionAndGetToken() async => initialToken;
+
+  @override
+  Stream<String> onTokenRefresh() => refreshStream;
 }

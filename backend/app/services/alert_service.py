@@ -1,11 +1,12 @@
-"""Alert creation & 24-hour verified-only deduplication logic."""
+"""Alert creation, 24-hour verified-only deduplication, and FCM dispatch."""
 
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Optional
 
 from app.config import get_settings
 from app.db.firestore_repo import DatabaseRepository
 from app.engine.risk_engine import DiseaseRiskResult
+from app.services.fcm_service import FirebaseMessagingSender, NotificationSenderInterface
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -39,11 +40,17 @@ def record_eligible_alerts(
     farm: dict[str, Any],
     assessment_id: str,
     results: list[DiseaseRiskResult],
+    notifier: Optional[NotificationSenderInterface] = None,
 ) -> list[dict[str, Any]]:
-    """Create Firestore alerts for eligible verified High-risk diseases."""
+    """Create Firestore alerts and send FCM push for eligible verified High-risk diseases."""
     settings = get_settings()
     now = datetime.now(timezone.utc)
-    last_sent_map = farm.get("lastAlertSentAtByDisease") or {}
+    last_sent_map = dict(farm.get("lastAlertSentAtByDisease") or {})
+    sender = notifier if notifier is not None else FirebaseMessagingSender()
+
+    owner = repo.get_user(str(farm.get("ownerUid") or "")) if farm.get("ownerUid") else None
+    tokens = list((owner or {}).get("fcmTokens") or [])
+
     created_alerts: list[dict[str, Any]] = []
 
     for res in results:
@@ -64,5 +71,7 @@ def record_eligible_alerts(
                     "level": "high",
                 },
             )
-            created_alerts.append(alert)
+            last_sent_map[res.disease_id] = alert.get("sentAt", now)
+            pushed_count = sender.send_high_risk_push(tokens, farm, alert)
+            created_alerts.append({**alert, "pushSentCount": pushed_count})
     return created_alerts

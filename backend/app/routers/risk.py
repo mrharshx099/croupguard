@@ -1,74 +1,18 @@
 """Risk assessment, history, and alert endpoints."""
 
-from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth.firebase_auth import AuthenticatedUser, get_current_user
-from app.config import get_settings
-from app.core.exceptions import (
-    ExternalServiceError,
-    MissingConfigurationError,
-    WeatherCacheExpiredError,
-)
+from app.core.exceptions import MissingConfigurationError
 from app.db.firestore_repo import DatabaseRepository
 from app.dependencies import get_db_repo, get_owned_farm_or_403
-from app.engine.crop_stage import compute_crop_stage, merge_pest_observations
-from app.engine.risk_engine import EngineThresholds, FarmReadings, RiskFusionEngine
-from app.engine.rule_loader import parse_disease_rule
 from app.models.schemas import AssessRiskRequest
-from app.services.alert_service import record_eligible_alerts
-from app.services.soil_service import resolve_latest_soil_state
-from app.services.weather_service import WeatherService
+from app.services.assessment_service import evaluate_and_save_farm_assessment
 
 
 router = APIRouter(prefix="/farms", tags=["risk"])
-
-
-def _highest_risk_level(levels: list[str]) -> str:
-    priority = {"high": 3, "medium": 2, "low": 1, "insufficient_data": 0}
-    if not levels:
-        return "insufficient_data"
-    return max(levels, key=lambda lvl: priority.get(lvl, 0))
-
-
-def _serialize_param(item: Any) -> dict[str, Any]:
-    """Return structured parameter keys, values, and criteria without English prose."""
-    return {
-        "key": item.key,
-        "status": item.status,
-        "actual_value": item.actual_value,
-        "unit": item.unit,
-        "weight": item.weight,
-        "param_type": item.param_type,
-        "min_value": item.min_value,
-        "max_value": item.max_value,
-        "favourable_values": list(item.favourable_values),
-    }
-
-
-def _serialize_result(result: Any, raw_rule: dict[str, Any]) -> dict[str, Any]:
-    """Return keys, numeric/categorical values, level codes, and localized actions."""
-    actions = raw_rule.get("preventiveActions") or []
-    return {
-        "rule_id": result.rule_id,
-        "crop": result.crop,
-        "disease_id": result.disease_id,
-        "score": result.score,
-        "level": result.level,
-        "data_completeness_pct": result.data_completeness_pct,
-        "available_weight": result.available_weight,
-        "total_configured_weight": result.total_configured_weight,
-        "matched_weight": result.matched_weight,
-        "verified_rule": result.verified_rule,
-        "source": result.source,
-        "matched": [_serialize_param(p) for p in result.matched],
-        "unmatched": [_serialize_param(p) for p in result.unmatched],
-        "missing": [_serialize_param(p) for p in result.missing],
-        "not_configured": [_serialize_param(p) for p in result.not_configured],
-        "preventive_actions_localized": actions,
-    }
 
 
 @router.post("/{farm_id}/assess", status_code=status.HTTP_201_CREATED)
@@ -80,148 +24,19 @@ def run_risk_assessment(
 ) -> dict[str, Any]:
     """Combine live weather, latest sensor/manual reading, NPK, pests, stage, and rules."""
     farm = get_owned_farm_or_403(repo, farm_id, user.uid, is_admin=user.is_admin)
-    settings = get_settings()
-
-    weather_error: str | None = None
     try:
-        weather = WeatherService(repo).get_weather(farm["latitude"], farm["longitude"])
-        weather_status = "cached" if weather.get("cached") else "live"
+        return evaluate_and_save_farm_assessment(
+            repo,
+            farm,
+            insect_reports=body.insect_reports,
+            leaf_image_id=body.leaf_image_id,
+            triggered_by="manual",
+        )
     except MissingConfigurationError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
-    except WeatherCacheExpiredError as exc:
-        # Cached weather >24h old and live refresh failed:
-        # treat temp/humidity/rainfall as missing so Risk Engine excludes them.
-        weather = {
-            "current": {},
-            "forecastSummary": {},
-            "fetchedAt": None,
-            "cached": False,
-            "stale": False,
-        }
-        weather_status = "expired"
-        weather_error = str(exc)
-    except ExternalServiceError as exc:
-        # Weather API failed and no cached weather exists:
-        # leave temp/humidity/rainfall as None so Risk Engine marks them "missing".
-        weather = {
-            "current": {},
-            "forecastSummary": {},
-            "fetchedAt": None,
-            "cached": False,
-            "stale": False,
-        }
-        weather_status = "unavailable"
-        weather_error = str(exc)
-
-    soil_state = resolve_latest_soil_state(
-        repo,
-        farm_id,
-        moisture_max_hours=settings.soil_max_stale_hours,
-        ph_max_days=settings.soil_ph_max_stale_days,
-        allow_esp32=bool(farm.get("pairedDeviceId")),
-    )
-    moisture_snap = soil_state["moisture"]
-    ph_snap = soil_state["ph"]
-    soil_status = soil_state["combinedStatus"]
-    soil_moisture = moisture_snap["value"]
-    soil_ph = ph_snap["value"]
-    recorded_at = moisture_snap["recordedAt"] or ph_snap["recordedAt"]
-    soil_source = moisture_snap["source"] or ph_snap["source"]
-
-    npk = farm.get("soilNpk") or {}
-    sowing_str = farm.get("sowingDate")
-    sowing_dt = date.fromisoformat(sowing_str) if sowing_str else None
-    crop_stage = compute_crop_stage(sowing_dt)
-    pests = merge_pest_observations(body.insect_reports)
-
-    leaf_match = None
-    if body.leaf_image_id:
-        meta = repo.get_leaf_image_meta(farm_id, body.leaf_image_id)
-        if meta is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Referenced leafImageId not found for this farm.",
-            )
-        analysis = meta.get("analysis") or {}
-        if analysis.get("accepted"):
-            leaf_match = analysis.get("predictedLabel")
-
-    current_w = weather.get("current") or {}
-    forecast_w = weather.get("forecastSummary") or {}
-
-    # Temperature, humidity, and rainfall come ONLY from OpenWeatherMap weatherSnapshot.
-    readings_map = {
-        "air_temp_c": current_w.get("tempC"),
-        "air_humidity_pct": current_w.get("humidityPct"),
-        "rain_24h_mm": current_w.get("rain24hMm"),
-        "forecast_max_humidity_pct": forecast_w.get("maxHumidityPct"),
-        "forecast_rain_mm": forecast_w.get("rainMm"),
-        "soil_moisture_pct": soil_moisture,
-        "soil_ph": soil_ph,
-        "soil_n": npk.get("n"),
-        "soil_p": npk.get("p"),
-        "soil_k": npk.get("k"),
-        "crop_stage": crop_stage,
-        "leaf_disease_match": leaf_match,
-        **pests,
-    }
-
-    raw_rules = repo.list_rules(crop=farm["crop"])
-    raw_by_id = {r.get("ruleId", f"{r.get('crop')}__{r.get('diseaseId')}"): r for r in raw_rules}
-    disease_rules = [parse_disease_rule(r) for r in raw_rules]
-
-    engine = RiskFusionEngine(
-        EngineThresholds(
-            medium_min=settings.risk_medium_min,
-            high_min=settings.risk_high_min,
-            min_available_weight_ratio=settings.min_available_weight_ratio,
-        )
-    )
-    results = engine.evaluate_crop(disease_rules, FarmReadings(readings_map))
-
-    serialized_results = [
-        _serialize_result(r, raw_by_id.get(r.rule_id, {})) for r in results
-    ]
-    highest_level = _highest_risk_level([r.level for r in results])
-
-    assessment_payload = {
-        "crop": farm["crop"],
-        "cropStage": crop_stage,
-        "triggeredBy": "manual",
-        "weatherSnapshot": {
-            "source": "Weather API",
-            "status": weather_status,
-            "error": weather_error,
-            "tempC": current_w.get("tempC"),
-            "humidityPct": current_w.get("humidityPct"),
-            "rain24hMm": current_w.get("rain24hMm"),
-            "forecastMaxHumidityPct": forecast_w.get("maxHumidityPct"),
-            "forecastRainMm": forecast_w.get("rainMm"),
-            "fetchedAt": weather.get("fetchedAt"),
-            "cached": weather.get("cached", False),
-            "stale": weather.get("stale", False),
-        },
-        "sensorSnapshot": {
-            "status": soil_status,
-            "soilMoisturePct": soil_moisture,
-            "soilPh": soil_ph,
-            "recordedAt": recorded_at,
-            "source": soil_source,
-            "moisture": moisture_snap,
-            "ph": ph_snap,
-        },
-        "npkSnapshot": npk,
-        "insectReports": pests,
-        "leafImageId": body.leaf_image_id,
-        "results": serialized_results,
-        "highestLevel": highest_level,
-    }
-    saved = repo.save_assessment(farm_id, assessment_payload)
-    alerts = record_eligible_alerts(repo, farm, saved["assessmentId"], results)
-    return {**saved, "alertsTriggered": len(alerts)}
 
 
 @router.get("/{farm_id}/assessments")

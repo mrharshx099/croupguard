@@ -16,6 +16,8 @@ import httpx
 import pytest
 
 from app.core.exceptions import SanitizingLogFilter, sanitize_error_message
+from app.services.assessment_service import run_scheduled_risk_checks
+from app.services.fcm_service import NotificationSenderInterface
 
 from app.auth.firebase_auth import (
     AuthenticatedDevice,
@@ -70,6 +72,9 @@ class InMemoryRepo(DatabaseRepository):
         }
         self.users[uid] = doc
         return doc
+
+    def get_user(self, uid: str) -> Optional[dict[str, Any]]:
+        return self.users.get(uid)
 
     def list_farms_for_owner(self, owner_uid: str) -> list[dict[str, Any]]:
         return [f for f in self.farms.values() if f["ownerUid"] == owner_uid]
@@ -1341,3 +1346,139 @@ def test_unpaired_farm_ignores_esp32_and_shows_simulated_or_manual(
     latest_unpaired = client.get(f"/api/v1/farms/{farm_id}/readings/latest")
     assert latest_unpaired.json()["moisture"]["status"] == "unavailable"
     assert latest_unpaired.json()["moisture"]["source"] is None
+
+
+class RecordingNotifier(NotificationSenderInterface):
+    def __init__(self) -> None:
+        self.sent: list[tuple[list[str], str, str]] = []
+
+    def send_high_risk_push(
+        self, tokens, farm: dict[str, Any], alert: dict[str, Any]
+    ) -> int:
+        clean = list(tokens)
+        self.sent.append((clean, farm["farmId"], alert["diseaseId"]))
+        return len(clean)
+
+
+def test_scheduled_risk_checks_and_verified_only_fcm_push_with_24h_cooldown(
+    test_context,
+) -> None:
+    client, repo, active_user, monkeypatch = test_context
+    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-only-key")
+    get_settings.cache_clear()
+
+    def ok_owm(self, lat: float, lon: float, api_key: str):
+        return (
+            {"main": {"temp": 25.0, "humidity": 88.0}, "weather": [{"description": "humid"}]},
+            {"list": [{"main": {"temp": 24.0, "humidity": 90.0}}]},
+        )
+
+    monkeypatch.setattr(WeatherService, "_fetch_from_owm", ok_owm)
+
+    # Register farmer FCM token via /users/me/sync
+    assert (
+        client.post(
+            "/api/v1/users/me/sync",
+            json={"language": "en", "fcmToken": "fcm-device-tok-1"},
+        ).status_code
+        == 200
+    )
+
+    active_farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Active Nashik Onion",
+            "crop": "onion",
+            "sowingDate": "2026-10-15",
+            "district": "Nashik",
+            "latitude": 19.99,
+            "longitude": 73.79,
+        },
+    ).json()["farmId"]
+    inactive_farm_id = client.post(
+        "/api/v1/farms",
+        json={
+            "name": "Inactive Pune Onion",
+            "crop": "onion",
+            "sowingDate": "2026-10-15",
+            "district": "Pune",
+            "latitude": 18.52,
+            "longitude": 73.86,
+        },
+    ).json()["farmId"]
+    repo.update_farm(inactive_farm_id, {"active": False})
+
+    # Unverified High-risk rule -> 0 alerts and 0 FCM pushes
+    repo.upsert_rule(
+        "onion__purple_blotch",
+        {
+            "crop": "onion",
+            "diseaseId": "purple_blotch",
+            "names": {"en": "Purple Blotch"},
+            "verified": False,
+            "source": "",
+            "parameters": [
+                {
+                    "key": "air_temp_c",
+                    "label": {"en": "Air Temperature"},
+                    "type": "numeric",
+                    "unit": "°C",
+                    "min": 21.0,
+                    "max": 30.0,
+                    "weight": 35.0,
+                },
+                {
+                    "key": "air_humidity_pct",
+                    "label": {"en": "Air Relative Humidity"},
+                    "type": "numeric",
+                    "unit": "%",
+                    "min": 80.0,
+                    "max": 100.0,
+                    "weight": 65.0,
+                },
+            ],
+        },
+    )
+
+    notifier = RecordingNotifier()
+    first = run_scheduled_risk_checks(repo, notifier=notifier)
+    assert first["farmsChecked"] == 1
+    assert first["skippedInactive"] == 1
+    assert first["assessmentsSaved"] == 1
+    assert first["alertsTriggered"] == 0
+    assert first["pushesSent"] == 0
+    assert notifier.sent == []
+
+    # Verify the rule and its parameters -> High-risk alert created and pushed once
+    existing_rule = dict(repo.get_rule("onion__purple_blotch") or {})
+    verified_params = [
+        {**p, "verified": True, "source": "MPKV Verified Advisory"}
+        for p in existing_rule.get("parameters", [])
+    ]
+    repo.upsert_rule(
+        "onion__purple_blotch",
+        {
+            **existing_rule,
+            "verified": True,
+            "source": "MPKV Verified Advisory",
+            "parameters": verified_params,
+        },
+    )
+    second = run_scheduled_risk_checks(repo, notifier=notifier)
+    assert second["farmsChecked"] == 1
+    assert second["alertsTriggered"] == 1
+    assert second["pushesSent"] == 1
+    assert notifier.sent == [(["fcm-device-tok-1"], active_farm_id, "purple_blotch")]
+
+    # Re-run within 24 hours -> deduplicated (0 new alerts, 0 new pushes)
+    third = run_scheduled_risk_checks(repo, notifier=notifier)
+    assert third["alertsTriggered"] == 0
+    assert third["pushesSent"] == 0
+    assert len(notifier.sent) == 1
+
+    # Admin HTTP endpoint requires admin claim (farmer 403, admin 200)
+    assert client.post("/api/v1/admin/run-scheduled-checks").status_code == 403
+    active_user["user"] = AuthenticatedUser(uid="admin1", is_admin=True)
+    admin_run = client.post("/api/v1/admin/run-scheduled-checks")
+    assert admin_run.status_code == 200
+    assert admin_run.json()["farmsChecked"] == 1

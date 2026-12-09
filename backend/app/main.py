@@ -1,19 +1,58 @@
-"""CropGuard FastAPI application entrypoint."""
+"""CropGuard FastAPI application entrypoint with scheduled farm risk checks."""
 
+from contextlib import asynccontextmanager
+import logging
+
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.core.exceptions import configure_safe_logging
 from app.db.firebase_app import is_emulator_mode, is_firebase_configured
+from app.db.firestore_repo import FirestoreRepository
 from app.models.schemas import HealthResponse
 from app.routers import admin, farms, leaf, risk, rules, sensors, users
+from app.services.assessment_service import run_scheduled_risk_checks
+
+logger = logging.getLogger(__name__)
+
+
+def _scheduled_job() -> None:
+    """Periodic job executed by APScheduler across all active farms."""
+    if not is_firebase_configured():
+        return
+    try:
+        summary = run_scheduled_risk_checks(FirestoreRepository())
+        logger.info("Scheduled check finished: %s", summary)
+    except Exception as exc:
+        logger.warning("Scheduled check runner failed (%s).", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings = get_settings()
+    scheduler: BackgroundScheduler | None = None
+    if settings.app_env != "test" and settings.scheduler_interval_minutes > 0:
+        scheduler = BackgroundScheduler()
+        scheduler.add_job(
+            _scheduled_job,
+            "interval",
+            minutes=settings.scheduler_interval_minutes,
+            id="cropguard_farm_risk_checks",
+            replace_existing=True,
+        )
+        scheduler.start()
+    try:
+        yield
+    finally:
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
 
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application instance."""
     configure_safe_logging()
-    settings = get_settings()
     app = FastAPI(
         title="CropGuard API",
         description=(
@@ -21,6 +60,7 @@ def create_app() -> FastAPI:
             "Using AI, Weather, Soil and Insect Data"
         ),
         version="0.3.0",
+        lifespan=lifespan,
     )
 
     # Allow Flutter Web (dev Chrome/Brave) and local tooling to call API

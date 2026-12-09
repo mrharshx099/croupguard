@@ -11,6 +11,7 @@ import '../models/reading_model.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/cache_service.dart';
+import '../services/fcm_service.dart';
 import '../services/soil_sensor_source.dart';
 import '../services/tts_service.dart';
 
@@ -20,8 +21,10 @@ class AppState extends ChangeNotifier {
   final CacheService cacheService;
   final TtsService ttsService;
   final SoilSensorInterface simulatedSoilSensor;
+  final FcmTokenRepository fcmRepo;
 
   StreamSubscription<AuthUser?>? _authSub;
+  StreamSubscription<String>? _fcmSub;
 
   AuthUser? _user;
   String _languageCode = 'en';
@@ -46,8 +49,10 @@ class AppState extends ChangeNotifier {
     required this.cacheService,
     required this.ttsService,
     SoilSensorInterface? simulatedSoilSensor,
+    FcmTokenRepository? fcmRepo,
     bool listenAuth = true,
-  }) : simulatedSoilSensor = simulatedSoilSensor ?? SimulatedSoilSensor() {
+  })  : simulatedSoilSensor = simulatedSoilSensor ?? SimulatedSoilSensor(),
+        fcmRepo = fcmRepo ?? FirebaseFcmTokenRepository() {
     _user = authRepo.currentUser;
     if (listenAuth) {
       _authSub = authRepo.authStateChanges().listen((user) {
@@ -58,6 +63,18 @@ class AppState extends ChangeNotifier {
         }
       });
     }
+    _fcmSub = this.fcmRepo.onTokenRefresh().listen((newToken) async {
+      if (_user == null) return;
+      try {
+        final idToken = await authRepo.getIdToken();
+        await apiClient.syncUser(
+          _backendUrl,
+          idToken,
+          language: _languageCode,
+          fcmToken: newToken,
+        );
+      } catch (_) {}
+    });
   }
 
   AuthUser? get user => _user;
@@ -143,7 +160,13 @@ class AppState extends ChangeNotifier {
     try {
       _user = await authRepo.signInWithGoogle();
       final token = await authRepo.getIdToken();
-      await apiClient.syncUser(_backendUrl, token, language: _languageCode);
+      final fcmToken = await fcmRepo.requestPermissionAndGetToken();
+      await apiClient.syncUser(
+        _backendUrl,
+        token,
+        language: _languageCode,
+        fcmToken: fcmToken,
+      );
       await refreshAll();
     } catch (e) {
       _lastError = e;
@@ -458,6 +481,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _authSub?.cancel();
+    _fcmSub?.cancel();
     super.dispose();
   }
 }
