@@ -1,0 +1,42 @@
+{
+  "numClasses": 10,
+  "classes": [
+    "cotton__healthy",
+    "cotton__bacterial_blight",
+    "cotton__alternaria_leaf_spot",
+    "onion__healthy",
+    "turmeric__healthy",
+    "turmeric__leaf_blotch",
+    "groundnut__healthy",
+    "groundnut__early_leaf_spot",
+    "groundnut__late_leaf_spot",
+    "groundnut__rust"
+  ],
+  "notSupported": [
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
+    "turmeric__rhizome_rot"
+  ],
+  "unsupportedReasons": {
+    "onion__purple_blotch": "too_few_images",
+    "onion__stemphylium_blight": "ambiguous_mixed_label",
+    "turmeric__rhizome_rot": "soil_borne_not_foliar"
+  },
+  "stemphyliumActive": false,
+  "stemphyliumConfirmedManually": false,
+  "excludedClasses": [
+    "onion__purple_blotch",
+    "onion__stemphylium_blight",
+    "turmeric__rhizome_rot"
+  ],
+  "includedCrops": [
+    "cotton",
+    "groundnut",
+    "onion",
+    "turmeric"
+  ],
+  "skippedCrops": [],
+  "healthyOnlyCrops": [
+    "onion"
+  ]
+}

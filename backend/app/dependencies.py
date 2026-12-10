@@ -34,8 +34,11 @@ def get_image_store() -> ImageStorageInterface:
 
 
 @lru_cache
-def _cached_leaf_inference(model_dir: str) -> LeafInferenceService:
-    return LeafInferenceService(model_dir=model_dir)
+def _cached_leaf_inference(model_dir_override: str) -> LeafInferenceService:
+    return LeafInferenceService(
+        model_dir=model_dir_override or None,
+        env_override=model_dir_override,
+    )
 
 
 def get_leaf_inference_service() -> LeafInferenceService:

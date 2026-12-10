@@ -10,8 +10,9 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# Copy backend application source and non-secret seed files only
+# Copy backend application source, bundled leaf model, and non-secret seed files
 COPY app ./app
+COPY models ./models
 COPY scripts ./scripts
 
 # Runtime leaf image directory & optional mounted model directory

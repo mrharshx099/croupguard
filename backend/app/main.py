@@ -4,16 +4,18 @@ from contextlib import asynccontextmanager
 import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.core.exceptions import configure_safe_logging
 from app.db.firebase_app import is_emulator_mode, is_firebase_configured
 from app.db.firestore_repo import FirestoreRepository
+from app.dependencies import get_leaf_inference_service
 from app.models.schemas import HealthResponse
 from app.routers import admin, farms, leaf, risk, rules, sensors, users
 from app.services.assessment_service import run_scheduled_risk_checks
+from app.services.leaf_inference import LeafInferenceService
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,15 @@ def _scheduled_job() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
+    leaf_service = get_leaf_inference_service()
+    if leaf_service.is_model_loaded():
+        logger.info("Leaf ONNX model loaded from %s.", leaf_service.active_model_dir)
+    else:
+        logger.warning(
+            "Leaf ONNX model NOT loaded (checked %s); /leaf-analyze will return 'Coming soon'.",
+            leaf_service.active_model_dir,
+        )
+
     scheduler: BackgroundScheduler | None = None
     if settings.app_env != "test" and settings.scheduler_interval_minutes > 0:
         scheduler = BackgroundScheduler()
@@ -88,7 +99,9 @@ def create_app() -> FastAPI:
     api_v1 = APIRouter(prefix="/api/v1")
 
     @api_v1.get("/health", response_model=HealthResponse, tags=["health"])
-    def health_check() -> HealthResponse:
+    def health_check(
+        leaf_service: LeafInferenceService = Depends(get_leaf_inference_service),
+    ) -> HealthResponse:
         """Liveness and configuration readiness check."""
         current_settings = get_settings()
         return HealthResponse(
@@ -99,6 +112,7 @@ def create_app() -> FastAPI:
             firebaseConfigured=is_firebase_configured(),
             openweatherConfigured=bool(current_settings.openweather_api_key.strip()),
             emulatorMode=is_emulator_mode(),
+            modelLoaded=leaf_service.is_model_loaded(),
         )
 
     api_v1.include_router(users.router)

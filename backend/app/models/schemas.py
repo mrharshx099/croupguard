@@ -23,6 +23,7 @@ class HealthResponse(BaseModel):
     firebase_configured: bool = Field(alias="firebaseConfigured")
     openweather_configured: bool = Field(alias="openweatherConfigured")
     emulator_mode: bool = Field(alias="emulatorMode")
+    model_loaded: bool = Field(alias="modelLoaded")
 
     model_config = {"populate_by_name": True}
 

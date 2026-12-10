@@ -377,3 +377,60 @@ def test_real_onnx_leaf_nonleaf_and_onion_images(tmp_path: Path):
             assert body_on["predictedLabel"] is None
     finally:
         app.dependency_overrides.clear()
+
+
+def test_default_backend_model_dir_and_leaf_model_dir_override(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+):
+    import logging
+    from app.config import get_settings
+    from app.dependencies import _cached_leaf_inference
+    from app.main import create_app
+
+    backend_model_dir = Path(__file__).resolve().parents[1] / "models" / "leaf"
+    assert (backend_model_dir / "model.onnx").is_file()
+    assert (backend_model_dir / "model.onnx.data").is_file()
+    assert (backend_model_dir / "labels.json").is_file()
+    assert (backend_model_dir / "calibration.json").is_file()
+
+    # 1. Default (no LEAF_MODEL_DIR override) resolves backend/models/leaf/, logs startup load,
+    #    and /health reports modelLoaded: true.
+    monkeypatch.delenv("LEAF_MODEL_DIR", raising=False)
+    get_settings.cache_clear()
+    _cached_leaf_inference.cache_clear()
+    try:
+        caplog.set_level(logging.INFO)
+        with TestClient(create_app()) as client:
+            health = client.get("/api/v1/health")
+            assert health.status_code == 200
+            assert health.json()["modelLoaded"] is True
+        assert "Leaf ONNX model loaded from" in caplog.text
+
+        # Default LeafInferenceService also loads backend/models/leaf/ directly
+        default_service = LeafInferenceService()
+        assert default_service.active_model_dir == backend_model_dir
+        assert default_service.is_model_loaded() is True
+        leaf_out = default_service.analyze(
+            (FIXTURES_DIR / "groundnut_rust_test.jpg").read_bytes(),
+            expected_crop="groundnut",
+        )
+        assert leaf_out["accepted"] is True
+        assert leaf_out["predictedLabel"] == "rust"
+
+        # 2. LEAF_MODEL_DIR override pointing to missing folder disables model cleanly.
+        empty_dir = tmp_path / "override_missing"
+        empty_dir.mkdir()
+        monkeypatch.setenv("LEAF_MODEL_DIR", str(empty_dir))
+        get_settings.cache_clear()
+        _cached_leaf_inference.cache_clear()
+        caplog.clear()
+        with TestClient(create_app()) as override_client:
+            override_health = override_client.get("/api/v1/health")
+            assert override_health.status_code == 200
+            assert override_health.json()["modelLoaded"] is False
+        assert "Leaf ONNX model NOT loaded" in caplog.text
+    finally:
+        get_settings.cache_clear()
+        _cached_leaf_inference.cache_clear()

@@ -42,6 +42,12 @@ ml.zip
 *.ckpt
 *.onnx
 *.onnx.data
+!backend/models/
+!backend/models/leaf/
+!backend/models/leaf/model.onnx
+!backend/models/leaf/model.onnx.data
+!backend/models/leaf/labels.json
+!backend/models/leaf/calibration.json
 
 # Flutter / Dart
 .dart_tool/

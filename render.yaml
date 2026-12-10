@@ -24,8 +24,6 @@ services:
         value: local
       - key: LOCAL_IMAGE_STORAGE_DIR
         value: /tmp/cropguard_leaf_images
-      - key: LEAF_MODEL_DIR
-        value: /etc/secrets/leaf_model
       - key: WEATHER_CACHE_TTL_MINUTES
         value: "30"
       - key: WEATHER_MAX_STALE_HOURS

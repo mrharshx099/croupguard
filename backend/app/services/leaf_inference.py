@@ -5,10 +5,12 @@ from __future__ import annotations
 import io
 import json
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Collection, Protocol, Sequence
 
+DEFAULT_MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "leaf"
 DEFAULT_MEAN = (0.485, 0.456, 0.406)
 DEFAULT_STD = (0.229, 0.224, 0.225)
 MIN_CONFIDENCE_THRESHOLD = 0.70
@@ -282,6 +284,30 @@ class OnnxLeafModelRunner:
         return [float(v) for v in outputs[0][0]]
 
 
+def resolve_leaf_model_dir(
+    explicit_dir: str | Path | None = None,
+    env_override: str | None = None,
+) -> Path:
+    """Resolve leaf ONNX directory, preferring LEAF_MODEL_DIR override over backend/models/leaf."""
+    if explicit_dir is not None and str(explicit_dir).strip():
+        return Path(explicit_dir)
+
+    override = (
+        env_override
+        if env_override is not None
+        else os.getenv("LEAF_MODEL_DIR", "")
+    ).strip()
+    if override:
+        override_path = Path(override)
+        if not override_path.is_absolute():
+            backend_root = Path(__file__).resolve().parents[2]
+            if (backend_root / override_path).exists():
+                return backend_root / override_path
+        return override_path
+
+    return DEFAULT_MODEL_DIR
+
+
 class LeafInferenceService:
     """Runs leaf CNN inference when artifacts exist; otherwise returns 'Coming soon'."""
 
@@ -291,11 +317,27 @@ class LeafInferenceService:
         self,
         model_dir: str | Path | None = None,
         runner: LeafModelRunner | None = None,
+        env_override: str | None = None,
     ) -> None:
-        self._model_dir = Path(model_dir) if model_dir is not None else None
         self._explicit_runner = runner
+        self._model_dir: Path | None = (
+            None
+            if runner is not None
+            else resolve_leaf_model_dir(explicit_dir=model_dir, env_override=env_override)
+        )
         self._cached_runner: LeafModelRunner | None = None
         self._cached_mtimes: tuple[float, ...] | None = None
+
+    @property
+    def active_model_dir(self) -> Path | None:
+        return self._model_dir
+
+    def is_model_loaded(self) -> bool:
+        """Return True when the model artifacts exist and load cleanly."""
+        try:
+            return self._resolve_runner() is not None
+        except Exception:
+            return False
 
     @staticmethod
     def unavailable_result() -> dict[str, Any]:
