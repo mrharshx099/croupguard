@@ -69,14 +69,18 @@ def create_app() -> FastAPI:
         for origin in settings.cors_allowed_origins.split(",")
         if origin.strip()
     ]
+    is_dev_env = settings.app_env.strip().lower() == "development"
+    origin_regex = (
+        r"https?://(localhost|127\.0\.0\.1)(:\d+)?" if is_dev_env else None
+    )
 
-    # Allow Flutter Web (dev Chrome/Brave, Firebase Hosting) and local tooling to call API
+    # Allow listed web origins always; allow localhost/127.0.0.1 only when APP_ENV=development.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
-        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+        allow_origin_regex=origin_regex,
         allow_credentials=True,
-        allow_private_network=True,
+        allow_private_network=is_dev_env,
         allow_methods=["*"],
         allow_headers=["*"],
     )

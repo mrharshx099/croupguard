@@ -107,26 +107,58 @@ def test_emulator_mode_uses_anonymous_credentials_without_adc(
             firebase_admin.delete_app(firebase_admin._apps[name])  # noqa: SLF001
 
 
-def test_cors_allows_deployed_firebase_hosting_origins(
+def test_cors_restricts_localhost_to_development_mode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from fastapi.testclient import TestClient
     from app.config import get_settings
     from app.main import create_app
 
-    get_settings.cache_clear()
-    monkeypatch.setenv(
-        "CORS_ALLOWED_ORIGINS",
-        "https://cropguard-6f5d3.web.app,https://cropguard-6f5d3-admin.web.app",
+    listed_origins = (
+        "https://cropguard-6f5d3.web.app",
+        "https://cropguard-6f5d3.firebaseapp.com",
+        "https://cropguard-6f5d3-admin.web.app",
+        "https://cropguard-6f5d3-admin.firebaseapp.com",
     )
+
+    # 1. Production mode: only the 4 listed origins are allowed; localhost is rejected.
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", ",".join(listed_origins))
+    get_settings.cache_clear()
     try:
-        client = TestClient(create_app())
-        for origin in (
-            "https://cropguard-6f5d3.web.app",
-            "https://cropguard-6f5d3-admin.web.app",
+        prod_client = TestClient(create_app())
+        for origin in listed_origins:
+            resp = prod_client.options(
+                "/api/v1/health",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "GET",
+                },
+            )
+            assert resp.status_code == 200
+            assert resp.headers.get("access-control-allow-origin") == origin
+
+        for blocked in (
             "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "https://evil.example.com",
         ):
-            resp = client.options(
+            resp = prod_client.options(
+                "/api/v1/health",
+                headers={
+                    "Origin": blocked,
+                    "Access-Control-Request-Method": "GET",
+                },
+            )
+            assert resp.status_code == 400
+            assert resp.headers.get("access-control-allow-origin") is None
+
+        # 2. Development mode: localhost and listed origins are allowed.
+        monkeypatch.setenv("APP_ENV", "development")
+        get_settings.cache_clear()
+        dev_client = TestClient(create_app())
+        for origin in (*listed_origins, "http://localhost:8080", "http://127.0.0.1:8080"):
+            resp = dev_client.options(
                 "/api/v1/health",
                 headers={
                     "Origin": origin,
@@ -137,6 +169,12 @@ def test_cors_allows_deployed_firebase_hosting_origins(
             assert resp.status_code == 200
             assert resp.headers.get("access-control-allow-origin") == origin
             assert resp.headers.get("access-control-allow-private-network") == "true"
+
+        evil = dev_client.options(
+            "/api/v1/health",
+            headers={"Origin": "https://evil.example.com", "Access-Control-Request-Method": "GET"},
+        )
+        assert evil.status_code == 400
     finally:
         get_settings.cache_clear()
 
