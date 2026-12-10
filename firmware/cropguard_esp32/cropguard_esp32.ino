@@ -37,8 +37,8 @@ const unsigned long POST_INTERVAL_MS = 30000; // 30 seconds for testing
 // On a standard 3.3V resistive LM393 module, water conducts between the two
 // probe prongs and lowers the AO voltage: WET reads LOWER raw ADC than DRY.
 // Update both constants after measuring your own sensor in dry air and water.
-const int MOISTURE_RAW_DRY = 3800; // Open dry air default (0% moisture)
-const int MOISTURE_RAW_WET = 1500; // Clean water immersion default (100% moisture)
+const int MOISTURE_RAW_DRY = 4095; // Measured dry air baseline (0% moisture)
+const int MOISTURE_RAW_WET = 1857; // Measured clean tap water baseline (100% moisture)
 
 // Firmware metadata and NTP servers
 const char* FIRMWARE_VERSION = "1.0.0";
