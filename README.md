@@ -304,7 +304,7 @@ See [ml/README.md](ml/README.md) for dataset attribution, `ml/data/ml_prepared.z
 2. **Weather grid approximation & missing rain fallback:** Farm coordinates are rounded to `0.01°` (~1.1 km grid) and fetched from OpenWeatherMap point forecasts (`humidity`, `temp`) plus Open-Meteo trailing-24h hourly rainfall (`rain24hMm`). If Open-Meteo fails or returns incomplete hours, `rain24hMm` is `null` (`missing`), never defaulted to `0`.
 3. **Device-dependent TTS voices:** Marathi (`mr-IN`) and Hindi (`hi-IN`) Read-Aloud depend on voices installed in the browser or Android TTS engine; when missing, speaking is blocked cleanly and an explicit fallback button is shown (including optional approximate Hindi playback for Marathi).
 4. **Experimental Leaf AI only & unverified on real field photos:** MobileNetV3-Large was trained locally (`ml/train_local.py`) and wired experimentally into `ml/model/` (`model.onnx`, `model.onnx.data`, `labels.json`, `calibration.json`). Because **`onion__purple_blotch`**, **`onion__stemphylium_blight`**, and **`turmeric__rhizome_rot`** are marked **"not supported"**, `onion` is listed in `healthyOnlyCrops` so all Onion photos conservatively return **Unsure**. Although public Mendeley held-out accuracy is `99.72%` (`1,406` images) and CC-licensed non-leaf false-accept rate is `0/14` under the `cal >= 0.70` + `raw >= 0.45` + `max_logit >= 2.00` guard, real Maharashtra smartphone field photos remain unverified.
-5. **ESP32 moisture calibration & hardware untested:** Capacitive sensors require per-unit dry-air and clean-water calibration (`MOISTURE_RAW_DRY`, `MOISTURE_RAW_WET`). `cropguard_esp32.ino` has not been flashed or tested on physical ESP32 hardware (`0` devices currently paired in Firestore).
+5. **ESP32 moisture calibration & hardware untested:** The firmware supports resistive LM393 probes (`AO` on `GPIO 34`, `3.3V`, `MOISTURE_RAW_DRY`, `MOISTURE_RAW_WET`) and compiles via `arduino-cli`, **but `cropguard_esp32.ino` has not been flashed or tested on a physical ESP32 board yet** (`esp32-mh-003` is provisioned in Firestore, unpaired and with zero hardware readings). Also note that HTTPS uploads use `WiFiClientSecure.setInsecure()` for student demo convenience (skipping TLS root CA pinning, which should be replaced with CA pinning for production).
 6. **Live Android FCM, farmer evaluation & cloud hosting pending:** APScheduler and FCM push code exist and pass mocked unit tests (plus offline `backend/scripts/simulate_alert.py` proof), but no physical Android FCM token or live high-risk push has been tested yet; API latency is benchmarked only locally against emulators (`docs/PHASE8_BOM_COSTS_AND_EVALUATION.md`), farmer evaluation is **not measured**, and services currently run locally pending [DEPLOY.md](DEPLOY.md).
 
 ---
@@ -352,3 +352,17 @@ A capacitive soil moisture probe works reliably at `3.3V` on ESP32 ADC1 (`GPIO 3
 - **Pest Prediction Module (Stage 1 Proposed — Awaiting Approval):** Implement `pest_rules` + Stage 2 pest-pressure scoring reusing `RiskFusionEngine` (see [docs/PEST_PREDICTION_STAGE1.md](docs/PEST_PREDICTION_STAGE1.md)).
 - **Leaf AI Expansion:** Collect properly verified, field-captured Maharashtra images for Onion (*purple blotch* & confirmed *Stemphylium blight*), Cotton, and Turmeric.
 - **Cloud Deployment & Web Push:** Deploy FastAPI + swap `LocalImageStore` to cloud object storage ([DEPLOY.md](DEPLOY.md)), test physical Android FCM push + ESP32 hardware calibration ([HARDWARE_SETUP.md](HARDWARE_SETUP.md)), configure **VAPID keys** for browser/web push alerts, and complete farmer field evaluation ([docs/PHASE8_BOM_COSTS_AND_EVALUATION.md](docs/PHASE8_BOM_COSTS_AND_EVALUATION.md)).
+
+---
+
+## 11. Hardware Test Results *(Untested — Fill During Physical Board Bench Test)*
+
+> **Status:** Physical ESP32 hardware testing has **not been executed yet**. Fill in the blanks below after flashing and calibrating `firmware/cropguard_esp32/cropguard_esp32.ino`.
+
+| Measurement / Check | Status | Recorded Value *(Fill In Live)* | Notes |
+| :--- | :---: | :--- | :--- |
+| Provisioned Device ID | Provisioned *(Unpaired)* | `esp32-mh-003` | Provisioned in Firestore; pair in app before upload |
+| Dry-Air Raw ADC (`MOISTURE_RAW_DRY`) | **Untested** | `____________` *(default `3800`)* | Steady 10-sample average in dry open air (`CALIBRATION_MODE = true`) |
+| Tap-Water Raw ADC (`MOISTURE_RAW_WET`) | **Untested** | `____________` *(default `1500`)* | Lower probe forks only in clean tap water (`CALIBRATION_MODE = true`) |
+| First `HTTP 201` Upload Time (`s`) | **Untested** | `____________` seconds | First POST to Render may take `30–50+ s` if instance slept |
+| Farmer App Dashboard (`Source: Sensor`) | **Untested** | `____________` *(Yes / No)* | Confirm moisture %, IST timestamp & `Source: Sensor` on `cropguard-6f5d3.web.app` |

@@ -71,20 +71,19 @@ The ESP32 cannot reach `127.0.0.1` or `localhost` on your laptop — both the ES
 
 ---
 
-## 5. Step-by-Step Calibration (Dry Air, Then Water)
+## 5. Step-by-Step Calibration (`CALIBRATION_MODE` — Dry Air, Then Water)
 
-Resistive LM393 soil moisture probes vary slightly by unit and water conductivity, so calibrate before planting:
+Resistive LM393 soil moisture probes vary slightly by unit and water conductivity, so calibrate quickly with **`CALIBRATION_MODE`**:
 
-1. **Flash the sketch first**:
-   - Open `firmware/cropguard_esp32/cropguard_esp32.ino` in Arduino IDE.
-   - Select board **ESP32 Dev Module** and your USB serial port.
-   - Upload the sketch and open **Serial Monitor** at **115200 baud**.
-2. **Dry air reading (`MOISTURE_RAW_DRY`, default `3800`)**:
+1. **Enable `CALIBRATION_MODE`:**
+   - In `cropguard_esp32.ino`, set `const bool CALIBRATION_MODE = true;` (this prints raw ADC every **2 seconds** and disables HTTP POSTs).
+   - Flash the sketch (`arduino-cli` or Arduino IDE -> **ESP32 Dev Module**) and open **Serial Monitor** at **115200 baud**.
+2. **Dry air reading (`MOISTURE_RAW_DRY`, default `3800`):**
    - Wipe the two probe forks completely dry and hold the probe in open dry air (away from your hand/metal table).
-   - Watch Serial output `[SENSOR] Raw ADC avg=...` for 2–3 readings and note the steady high integer value (typically around `3400–4095`).
-3. **Wet water reading (`MOISTURE_RAW_WET`, default `1500`)**:
-   - Dip ONLY the metal soil-sensing prongs into a glass of clean tap water up to the top of the forks (**never wet the top solder pads, wires, or LM393 comparator board**).
-   - Watch Serial output for 2–3 readings and note the steady lower integer value (typically around `1000–2000`; wet reads lower than dry).
-4. **Update constants & re-upload**:
-   - Set `MOISTURE_RAW_DRY` and `MOISTURE_RAW_WET` near the top of `cropguard_esp32.ino`.
-   - Re-upload the sketch. Verify Serial prints ~`0%` in dry air and ~`100%` in water (clamped `0–100%`).
+   - Wait for 2–3 `[CALIBRATION] Raw ADC avg=...` lines and record the steady high integer (typically `3400–4095`).
+3. **Wet water reading (`MOISTURE_RAW_WET`, default `1500`):**
+   - Dip ONLY the two metal soil-sensing prongs into a glass of clean tap water (**never wet the top solder pads, jumper wires, or LM393 comparator board**).
+   - Wait for 2–3 `[CALIBRATION] Raw ADC avg=...` lines and record the steady lower integer (typically `1000–2000`; wet reads lower than dry).
+4. **Update constants & switch back to normal upload mode:**
+   - Put your measured integers into `MOISTURE_RAW_DRY` and `MOISTURE_RAW_WET` in `cropguard_esp32.ino`.
+   - Set `const bool CALIBRATION_MODE = false;` and re-upload. Verify dry air shows `~0.0%`, water shows `~100.0%`, and HTTP POST returns `201`.

@@ -25,8 +25,12 @@
 const int SOIL_MOISTURE_PIN = 34;
 
 // Sampling configuration
+// Set CALIBRATION_MODE to true to print raw ADC every 2s with NO HTTP POST.
+// Set back to false for normal 30-second live uploads to CropGuard.
+const bool CALIBRATION_MODE = false;
 const int NUM_SAMPLES = 10;
 const unsigned long SAMPLE_DELAY_MS = 15;
+const unsigned long CALIBRATION_INTERVAL_MS = 2000;
 const unsigned long POST_INTERVAL_MS = 30000; // 30 seconds for testing
 
 // Resistive LM393 AO calibration defaults (12-bit ESP32 ADC: 0..4095).
@@ -174,13 +178,16 @@ bool postMoistureReading(float moisturePct, const char* recordedAt) {
 
   HTTPClient http;
   WiFiClientSecure secureClient;
-  // 60s timeout allows Render free-tier cold starts (~30-50s) to finish cleanly.
+  // 60s connect/handshake/read timeouts allow Render free-tier cold starts (~50s+) cleanly.
+  http.setConnectTimeout(60000);
   http.setTimeout(60000);
 
   bool began = false;
   if (strncmp(BACKEND_INGEST_URL, "https://", 8) == 0) {
-    // Prototype TLS mode: skips fixed root CA pinning so rotating cloud CAs do not break uploads.
+    // Demo TLS mode: skips root CA pinning so rotating cloud certs do not break uploads.
+    // Replace with Root CA pinning before field production deployment.
     secureClient.setInsecure();
+    secureClient.setHandshakeTimeout(60);
     began = http.begin(secureClient, BACKEND_INGEST_URL);
   } else {
     began = http.begin(BACKEND_INGEST_URL);
@@ -212,7 +219,7 @@ bool postMoistureReading(float moisturePct, const char* recordedAt) {
   return (httpCode >= 200 && httpCode < 300);
 }
 
-void flushRetryQueue() {
+bool flushRetryQueue() {
   while (queueCount > 0 && WiFi.status() == WL_CONNECTED) {
     Serial.print("[RETRY] Sending buffered reading (remaining=");
     Serial.print(queueCount);
@@ -225,9 +232,10 @@ void flushRetryQueue() {
       queueCount--;
     } else {
       Serial.println("[RETRY] Backend unreachable; keeping buffered readings.");
-      break;
+      return false;
     }
   }
+  return true;
 }
 
 void setup() {
@@ -237,6 +245,11 @@ void setup() {
 
   analogReadResolution(12);       // 0 - 4095
   analogSetAttenuation(ADC_11db); // Full ~0 - 3.3V ADC range on ESP32
+
+  if (CALIBRATION_MODE) {
+    Serial.println("[CALIBRATION] Mode ENABLED: reading GPIO 34 every 2s (NO Wi-Fi/HTTP POST).");
+    return;
+  }
 
   if (ensureWifiConnected()) {
     configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2);
@@ -252,16 +265,26 @@ void setup() {
 
 void loop() {
   unsigned long now = millis();
-  if (!firstRun && (unsigned long)(now - lastSampleMillis) < POST_INTERVAL_MS) {
+  unsigned long intervalMs = CALIBRATION_MODE ? CALIBRATION_INTERVAL_MS : POST_INTERVAL_MS;
+  if (!firstRun && (unsigned long)(now - lastSampleMillis) < intervalMs) {
     delay(200);
     return;
   }
   firstRun = false;
   lastSampleMillis = now;
 
-  // 1. Read & convert resistive LM393 (AO) soil moisture sensor
+  // 1. Read & convert resistive LM393 (AO) soil moisture sensor (ADC1 GPIO 34)
   int rawValue = readAveragedMoistureRaw();
   float moisturePct = rawToMoisturePercent(rawValue);
+
+  if (CALIBRATION_MODE) {
+    Serial.print("[CALIBRATION] Raw ADC avg=");
+    Serial.print(rawValue);
+    Serial.print(" | Mapped moisture=");
+    Serial.print(moisturePct, 1);
+    Serial.println("% (NO POST)");
+    return;
+  }
 
   Serial.print("[SENSOR] Raw ADC avg=");
   Serial.print(rawValue);
@@ -280,19 +303,15 @@ void loop() {
     return;
   }
 
-  // 3. Flush any earlier failed readings, then POST current reading
-  flushRetryQueue();
-
-  bool sent = postMoistureReading(moisturePct, recordedAt);
-  if (!sent) {
-    delay(2000);
-    Serial.println("[POST] Retrying current reading once...");
+  // 3. Flush queued readings first; if backend fails, queue current reading without blocking next read
+  bool sent = false;
+  if (flushRetryQueue()) {
     sent = postMoistureReading(moisturePct, recordedAt);
   }
 
   if (!sent) {
     enqueueReading(moisturePct, recordedAt);
-    Serial.print("[QUEUE] Saved for retry later. Buffered count=");
+    Serial.print("[QUEUE] Saved for retry next cycle. Buffered count=");
     Serial.println(queueCount);
   }
 }
