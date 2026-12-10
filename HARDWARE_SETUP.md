@@ -11,11 +11,12 @@ Derived directly from [cropguard_esp32.ino](firmware/cropguard_esp32/cropguard_e
 Firmware pin constant in `cropguard_esp32.ino`:
 - `const int SOIL_MOISTURE_PIN = 34;` (`GPIO 34` / `ADC1_CH6`, 12-bit `analogReadResolution(12)`, `ADC_11db` full `0–3.3V` input range; safe to sample alongside Wi-Fi, unlike `ADC2`).
 
-| Capacitive Soil Moisture Sensor | ESP32 DevKit Pin | Purpose |
+| Resistive LM393 Sensor Pin | ESP32 DevKit Pin | Purpose |
 | :--- | :--- | :--- |
-| **VCC** | **3V3** | Keeps analog output within ESP32's safe `3.3V` ADC range |
+| **VCC** | **3V3** | Keeps `AO` output within ESP32's safe `3.3V` ADC range |
 | **GND** | **GND** | Shared ground |
-| **AOUT** *(or `AUOT`)* | **GPIO 34** (`ADC1_CH6`) | Analog soil moisture voltage read across `10` averaged samples (`15 ms` spacing) |
+| **AO** | **GPIO 34** (`ADC1_CH6`) | Analog soil moisture voltage read across `10` averaged samples (`15 ms` spacing) |
+| **DO** | *(Not connected)* | Leave digital comparator output unused |
 
 ---
 
@@ -57,7 +58,7 @@ An ESP32 on Wi-Fi cannot reach `127.0.0.1` on your laptop. Both laptop and ESP32
 
    #define WIFI_SSID "your-2.4ghz-wifi-ssid"
    #define WIFI_PASSWORD "your-wifi-password"
-   #define BACKEND_INGEST_URL "http://<LAPTOP_LAN_IP>:8000/api/v1/sensors/ingest"
+   #define BACKEND_INGEST_URL "https://cropguard-api-dlhw.onrender.com/api/v1/sensors/ingest"
    #define DEVICE_ID "esp32-mh-001"
    #define DEVICE_API_KEY "paste-provisioned-device-key-here"
    ```
@@ -66,7 +67,7 @@ An ESP32 on Wi-Fi cannot reach `127.0.0.1` on your laptop. Both laptop and ESP32
 
 ## 4. Ingest Endpoint Contract, Headers & Authentication
 
-- **URL:** `POST http://<LAPTOP_LAN_IP>:8000/api/v1/sensors/ingest`
+- **URL:** `POST https://cropguard-api-dlhw.onrender.com/api/v1/sensors/ingest` *(or `http://<LAPTOP_LAN_IP>:8000/api/v1/sensors/ingest` locally)*
 - **Headers:**
   - `Content-Type: application/json`
   - `X-Device-Id: <DEVICE_ID>`
@@ -90,51 +91,47 @@ An ESP32 on Wi-Fi cannot reach `127.0.0.1` on your laptop. Both laptop and ESP32
 
 Located in [cropguard_esp32.ino](firmware/cropguard_esp32/cropguard_esp32.ino#L27-L29):
 ```cpp
-const int MOISTURE_RAW_DRY = 3200; // Raw ADC value in dry air (0% moisture)
-const int MOISTURE_RAW_WET = 1400; // Raw ADC value in clean water (100% moisture)
+const int MOISTURE_RAW_DRY = 3800; // Open dry air default (0% moisture)
+const int MOISTURE_RAW_WET = 1500; // Clean water immersion default (100% moisture)
 ```
 
 Calibration steps:
 1. Upload the sketch and open Serial Monitor at **`115200` baud**.
-2. **Dry calibration (`MOISTURE_RAW_DRY`):** Wipe the probe dry, hold it in open air (away from skin/metal), and record the steady `[SENSOR] Raw ADC avg=...` value (typically `2900–3500`).
-3. **Wet calibration (`MOISTURE_RAW_WET`):** Dip **only** the lower blade into clean tap water up to the horizontal PCB white line (keep the top SMD components dry) and record the steady integer value (typically `1100–1700`).
+2. **Dry calibration (`MOISTURE_RAW_DRY`, default `3800`):** Wipe the two probe forks dry, hold the probe in open air (away from skin/metal), and record the steady `[SENSOR] Raw ADC avg=...` value (typically `3400–4095`).
+3. **Wet calibration (`MOISTURE_RAW_WET`, default `1500`):** Dip **only** the metal sensing forks into clean tap water (keep the top solder pads, wires, and LM393 module dry) and record the steady lower integer value (typically `1000–2000`; wet reads lower than dry).
 4. Update `MOISTURE_RAW_DRY` and `MOISTURE_RAW_WET` at lines `28–29` of `cropguard_esp32.ino`, re-flash, and verify Serial prints `~0%` in dry air and `~100%` in water (`POST_INTERVAL_MS = 30000` every 30s for testing).
 
 ---
 
 ## 6. `arduino-cli` Build & Flash Commands
 
-*(Note: `arduino-cli` is not installed on this Mac yet and no physical ESP32 board has been flashed; Arduino IDE with **ESP32 Dev Module** is an equivalent alternative.)*
+*(Note: `~/.local/bin/arduino-cli` v1.6.0 and `esp32:esp32@4.0.0` are installed on this Mac and compiled `cropguard_esp32.ino` with `0` errors; physical board flashing & calibration require connecting your ESP32 over USB. Arduino IDE with **ESP32 Dev Module** is an equivalent option.)*
 
 ```bash
-# 1. One-time ESP32 core setup (if arduino-cli is installed)
-arduino-cli config init
-arduino-cli core update-index
-arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+# 1. Check installed CLI + connected USB serial port
+~/.local/bin/arduino-cli version
+~/.local/bin/arduino-cli board list
 
-# 2. Find connected USB serial port
-arduino-cli board list
+# 2. Compile & upload firmware (after creating firmware/cropguard_esp32/secrets.h)
+~/.local/bin/arduino-cli compile --fqbn esp32:esp32:esp32 firmware/cropguard_esp32
+~/.local/bin/arduino-cli upload -p <SERIAL_PORT> --fqbn esp32:esp32:esp32 firmware/cropguard_esp32
 
-# 3. Compile & upload firmware (replace <SERIAL_PORT>, e.g. /dev/cu.usbserial-0001)
-arduino-cli compile --fqbn esp32:esp32:esp32 firmware/cropguard_esp32
-arduino-cli upload -p <SERIAL_PORT> --fqbn esp32:esp32:esp32 firmware/cropguard_esp32
-
-# 4. Watch Serial calibration & HTTP POST logs
-arduino-cli monitor -p <SERIAL_PORT> -c baudrate=115200
+# 3. Watch Serial calibration & HTTP POST logs
+~/.local/bin/arduino-cli monitor -p <SERIAL_PORT> -c baudrate=115200
 ```
 
 ---
 
 ## 7. `curl` Command to Simulate an ESP32 Reading
 
-After provisioning and pairing `esp32-mh-001` to a farm, test the backend before connecting hardware:
+After provisioning and pairing `esp32-mh-001` to a farm, test the Render API before flashing:
 
 ```bash
-curl -i -X POST http://127.0.0.1:8000/api/v1/sensors/ingest \
+curl -i -X POST https://cropguard-api-dlhw.onrender.com/api/v1/sensors/ingest \
   -H "Content-Type: application/json" \
   -H "X-Device-Id: esp32-mh-001" \
   -H "X-Device-Key: <DEVICE_API_KEY>" \
-  -d '{"soilMoisturePct": 58.5, "recordedAt": "2026-12-09T15:00:00Z", "firmwareVersion": "1.0.0"}'
+  -d '{"soilMoisturePct": 58.5, "recordedAt": "2026-12-10T04:00:00Z", "firmwareVersion": "1.0.0"}'
 ```
 
 Expected response: `201 Created` returning `{"readingId":"...","farmId":"...","source":"esp32","recordedAt":"2026-12-09T15:00:00+00:00"}`.

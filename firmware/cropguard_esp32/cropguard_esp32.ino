@@ -1,22 +1,27 @@
 /*
  * CropGuard ESP32 Firmware (Phase 5) — Soil Moisture ONLY
  *
- * Reads a capacitive soil moisture sensor on GPIO 34 (ADC1_CH6),
- * averages multiple samples, converts to 0-100% (clamped), syncs UTC time
- * via NTP, and POSTs JSON to /api/v1/sensors/ingest every 30 seconds.
+ * Reads a RESISTIVE soil moisture sensor with an LM393 comparator module
+ * using the analog output pin (AO) ONLY (leave the digital DO pin disconnected).
+ * Power the LM393 module from the ESP32 3V3 pin (3.3V) so AO stays within
+ * the safe 0-3.3V input limit of GPIO 34 (ADC1_CH6), averages multiple samples,
+ * converts to 0-100% (clamped), syncs UTC time via NTP, and POSTs JSON to
+ * /api/v1/sensors/ingest (HTTP or HTTPS, e.g. Render) every 30 seconds.
  *
  * Note: Air temperature, humidity, and rainfall come from OpenWeatherMap,
  * and soil pH is entered manually by the farmer in the CropGuard app.
  */
 
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <time.h>
 #include <math.h>
+#include <string.h>
 
 #include "secrets.h"
 
-// Hardware pin (GPIO 34 is ADC1_CH6 — safe to use alongside Wi-Fi)
+// Hardware pin (GPIO 34 is ADC1_CH6 — input-only ADC1 pin, safe alongside Wi-Fi)
 const int SOIL_MOISTURE_PIN = 34;
 
 // Sampling configuration
@@ -24,9 +29,12 @@ const int NUM_SAMPLES = 10;
 const unsigned long SAMPLE_DELAY_MS = 15;
 const unsigned long POST_INTERVAL_MS = 30000; // 30 seconds for testing
 
-// Calibration constants — update after dry-air and clean-water calibration
-const int MOISTURE_RAW_DRY = 3200; // Raw ADC value in dry air (0% moisture)
-const int MOISTURE_RAW_WET = 1400; // Raw ADC value in clean water (100% moisture)
+// Resistive LM393 AO calibration defaults (12-bit ESP32 ADC: 0..4095).
+// On a standard 3.3V resistive LM393 module, water conducts between the two
+// probe prongs and lowers the AO voltage: WET reads LOWER raw ADC than DRY.
+// Update both constants after measuring your own sensor in dry air and water.
+const int MOISTURE_RAW_DRY = 3800; // Open dry air default (0% moisture)
+const int MOISTURE_RAW_WET = 1500; // Clean water immersion default (100% moisture)
 
 // Firmware metadata and NTP servers
 const char* FIRMWARE_VERSION = "1.0.0";
@@ -165,8 +173,20 @@ bool postMoistureReading(float moisturePct, const char* recordedAt) {
       FIRMWARE_VERSION);
 
   HTTPClient http;
-  http.setTimeout(8000);
-  if (!http.begin(BACKEND_INGEST_URL)) {
+  WiFiClientSecure secureClient;
+  // 60s timeout allows Render free-tier cold starts (~30-50s) to finish cleanly.
+  http.setTimeout(60000);
+
+  bool began = false;
+  if (strncmp(BACKEND_INGEST_URL, "https://", 8) == 0) {
+    // Prototype TLS mode: skips fixed root CA pinning so rotating cloud CAs do not break uploads.
+    secureClient.setInsecure();
+    began = http.begin(secureClient, BACKEND_INGEST_URL);
+  } else {
+    began = http.begin(BACKEND_INGEST_URL);
+  }
+
+  if (!began) {
     Serial.println("[POST] Invalid BACKEND_INGEST_URL.");
     return false;
   }
@@ -213,7 +233,7 @@ void flushRetryQueue() {
 void setup() {
   Serial.begin(115200);
   delay(500);
-  Serial.println("\n=== CropGuard ESP32 Soil Moisture Node ===");
+  Serial.println("\n=== CropGuard ESP32 Soil Moisture Node (Resistive LM393 AO) ===");
 
   analogReadResolution(12);       // 0 - 4095
   analogSetAttenuation(ADC_11db); // Full ~0 - 3.3V ADC range on ESP32
@@ -239,7 +259,7 @@ void loop() {
   firstRun = false;
   lastSampleMillis = now;
 
-  // 1. Read & convert capacitive soil moisture sensor
+  // 1. Read & convert resistive LM393 (AO) soil moisture sensor
   int rawValue = readAveragedMoistureRaw();
   float moisturePct = rawToMoisturePercent(rawValue);
 
